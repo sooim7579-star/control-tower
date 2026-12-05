@@ -107,7 +107,7 @@ a{color:var(--green2)}
 .msg .who{display:block;font-size:13px;font-weight:800;margin-bottom:2px}
 .msg .who small{font-weight:500;color:var(--mute);margin-left:6px}
 .msg.sys{align-self:center;background:none;border:0;color:var(--mute);font-size:13px;padding:0}
-.msg.err{align-self:center;background:none;border:0;color:var(--red);font-size:13px;padding:0}
+.msg.err{align-self:flex-start;background:#fdecec;border:1px solid #f3b4b4;color:#b42318;font-size:14px;padding:8px 12px;border-radius:14px}
 .msg.lead{border:1.5px dashed var(--green2);background:rgba(240,250,248,.95)}
 .msg .manual{display:grid;gap:6px;margin-top:8px}
 form.send{display:flex;gap:8px;padding-top:10px;border-top:1px solid var(--line)}
@@ -532,7 +532,7 @@ $('#cmdForm').onsubmit=async e=>{
   e.preventDefault();const q=$('#cmdIn').value.trim();if(!q||$('#cmdBtn').disabled)return;
   $('#cmdIn').value='';$('#cmdBtn').disabled=true;
   bubble($('#cmdLog'),{who:'대표',text:q});const w=note($('#cmdLog'),'비서가 자산·메일·지시를 보고 정리하는 중…');
-  try{const r=await run('command',q);w.remove();bubble($('#cmdLog'),{who:'비서',model:r.model,text:r.reply+(r.added||r.updated?('\n\n(지시 '+(r.added)+'건 추가, '+(r.updated)+'건 갱신 → 할 일 탭)'):'')});if(r.added||r.updated)loadDash(false)}
+  try{const r=await run('command',q);w.remove();bubble($('#cmdLog'),{who:'비서',model:r.model,text:r.reply+(r.added||r.updated?('\n\n(지시 '+(r.added)+'건 추가, '+(r.updated)+'건 갱신 → 할 일 탭)'):'')});if(r.failed)note($('#cmdLog'),'⚠ 비서가 답을 정리하지 못해서 말씀을 원문 그대로 지시로 저장했어요.','err');if(r.added||r.updated)loadDash(false)}
   catch(err){w.remove();note($('#cmdLog'),errMsg(err),'err')}
   $('#cmdBtn').disabled=false;
 };
