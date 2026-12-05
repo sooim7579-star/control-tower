@@ -456,26 +456,28 @@ function drawVisits(v){
   drawVdCh(card,v.ch);
   drawVdRest(card,vdDone(v));
 }
-function vdDone(v){const ch=v.ch||{};return (v.sites||[]).concat((ch.ig||[]).map(x=>({name:x.u})),ch.yt?[{name:'유튜브'}]:[])}
+function vdDone(v){const ch=v.ch||{};return (v.sites||[]).concat((ch.ig||[]).map(x=>({name:x.u})),(ch.th||[]).map(x=>({name:x.u})),ch.yt?[{name:'유튜브'}]:[])}
 function vdSign(n){return n==null?'':(n>0?' (+'+n+')':n<0?' ('+n+')':' (±0)')}
 function drawVdCh(card,ch){
   if(!ch)return;
   if(ch.err){card.append(el('div',{class:'vd-m',text:'채널 숫자를 못 읽었어요 🥲 '+ch.err}));return}
-  if(!(ch.ig||[]).length&&!ch.yt){card.append(el('div',{class:'vd-m',text:'인스타·유튜브 숫자는 내일 아침 8시 반부터 쌓여요 🌱'}));return}
+  if(!(ch.ig||[]).length&&!(ch.th||[]).length&&!ch.yt){card.append(el('div',{class:'vd-m',text:'인스타·유튜브 숫자는 내일 아침 8시 반부터 쌓여요 🌱'}));return}
   const row=el('div',{class:'vd-row'});let i=0;
   if(ch.yt){const y=ch.yt;row.append(el('div',{class:'vd-s',style:'--c:#ffd6d6;--r:-1deg'},
     el('div',{class:'vd-n',text:'▶️ 유튜브 뭉치'}),
     y.dv!=null?el('div',{class:'vd-big'},el('b',{text:String(y.dv)}),el('span',{text:'번 봤어요 (하루)'})):el('div',{class:'vd-big'},el('b',{text:String(y.views==null?'-':y.views)}),el('span',{text:'번 누적 조회'})),
     el('div',{class:'vd-sm',text:'구독자 '+(y.subs==null?'-':y.subs)+'명'+vdSign(y.ds)+' · 영상 '+(y.videos==null?'-':y.videos)+'개'})));i++}
-  (ch.ig||[]).forEach(x=>{
+  const stk=(x,pre,unit)=>{
     const max=Math.max(1,...x.days),bars=el('div',{class:'vd-b'});
-    x.days.forEach((d,j)=>{const b=el('i',{title:d+'명',style:'height:'+Math.max(6,Math.round(d/max*100))+'%'});if(j===x.days.length-1)b.className='td';bars.append(b)});
+    x.days.forEach((d,j)=>{const b=el('i',{title:String(d),style:'height:'+Math.max(6,Math.round(d/max*100))+'%'});if(j===x.days.length-1)b.className='td';bars.append(b)});
     row.append(el('div',{class:'vd-s',style:'--c:'+VD_PAL[i%VD_PAL.length]+';--r:'+((i%2?1:-1)*(1+i%3)*.6)+'deg'},
-      el('div',{class:'vd-n',text:VD_STK[i%VD_STK.length]+' @'+x.u}),
-      el('div',{class:'vd-big'},el('b',{text:String(x.r==null?'-':x.r)}),el('span',{text:'명에게 닿았어요 (어제)'})),
+      el('div',{class:'vd-n',text:pre+' @'+x.u}),
+      el('div',{class:'vd-big'},el('b',{text:String(x.r==null?'-':x.r)}),el('span',{text:unit})),
       el('div',{class:'vd-sm',text:'팔로워 '+(x.f==null?'-':x.f)+'명'+vdSign(x.df)}),
-      x.days.length>1?bars:null));i++});
-  card.append(el('div',{class:'vd-sec',text:'📸 인스타·유튜브'}),row,el('div',{class:'vd-m',text:(ch.at||'')+' 기록 · 매일 아침 8시 반에 새로 적어요 🌼'}));
+      x.days.length>1?bars:null));i++};
+  (ch.ig||[]).forEach(x=>stk(x,'📸','명에게 닿았어요 (어제)'));
+  (ch.th||[]).forEach(x=>stk(x,'🧵','번 봤어요 (어제)'));
+  card.append(el('div',{class:'vd-sec',text:'📸 인스타 · 🧵 스레드 · ▶️ 유튜브'}),row,el('div',{class:'vd-m',text:(ch.at||'')+' 기록 · 매일 아침 8시 반에 새로 적어요 🌼'}));
 }
 const VD_NEED={'토스 인앱':'토스 콘솔 연결 필요','모바일 앱':'앱 통계 연결 필요','SNS·유튜브':'채널 통계 연결 필요','웹·스토어·콘텐츠':'애널리틱스 설치 필요'};
 function drawVdRest(card,sites){
