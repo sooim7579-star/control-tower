@@ -135,6 +135,11 @@ label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
 .vd-b i{flex:1;background:rgba(255,255,255,.9);border-radius:6px 6px 2px 2px}
 .vd-b i.td{background:#ff8fb1}
 .vd-m{text-align:center;font-size:13px;color:#9a7080;margin-top:2px}
+.vd-sec{font-family:"Jua";font-size:15px;color:#c0507a;margin:10px 4px 2px}
+.vd-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;padding:6px 4px 4px}
+.vd-c{background:var(--c);border-radius:12px;padding:7px 10px;opacity:.88;transform:rotate(var(--r))}
+.vd-c b{display:block;font-size:13.5px;color:#5a3d4a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vd-c span{font-size:12px;color:#9a7080}
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--green);display:flex;justify-content:space-around;padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:5;box-shadow:0 -4px 18px rgba(0,0,0,.18)}
 nav button{flex:1;border:0;background:none;color:rgba(255,255,255,.72);font:600 12px inherit;font-family:inherit;padding:4px 2px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;position:relative;max-width:120px}
 nav button i{font-style:normal;font-size:20px;line-height:1.1}
@@ -435,8 +440,8 @@ function drawVisits(v){
   const box=$('#visits');if(!box)return;box.textContent='';
   const card=el('div',{class:'vd'},el('div',{class:'vd-tape'}),el('div',{class:'vd-h',text:'🌷 오늘의 방문 일기'}));
   box.append(card);
-  if(!v){card.append(el('div',{class:'vd-m',text:'누가 다녀갔는지 세는 중… 🐾'}));return}
-  if(!v.sites.length){card.append(el('div',{class:'vd-m',text:v.err?(/permission|권한|scope|auth/i.test(v.err)?'애널리틱스 연결을 기다리는 중이에요 🔑':'오늘은 숫자를 못 가져왔어요 🥲 '+v.err):'아직 연결된 사이트가 없어요 🌱'}));return}
+  if(!v){card.append(el('div',{class:'vd-m',text:'누가 다녀갔는지 세는 중… 🐾'}));drawVdRest(card,[]);return}
+  if(!v.sites.length){card.append(el('div',{class:'vd-m',text:v.err?(/permission|권한|scope|auth/i.test(v.err)?'애널리틱스 연결을 기다리는 중이에요 🔑':'오늘은 숫자를 못 가져왔어요 🥲 '+v.err):'아직 연결된 사이트가 없어요 🌱'}));drawVdRest(card,[]);return}
   const row=el('div',{class:'vd-row'});
   v.sites.forEach((s,i)=>{
     const max=Math.max(1,...s.days.map(d=>d.u)),bars=el('div',{class:'vd-b'});
@@ -448,6 +453,18 @@ function drawVisits(v){
       bars,s.err?el('div',{class:'vd-sm',text:'⚠ '+s.err}):null));
   });
   card.append(row,el('div',{class:'vd-m',text:v.at+' 기준 · 1시간마다 새로 세요 💕'}));
+  drawVdRest(card,v.sites);
+}
+const VD_NEED={'토스 인앱':'토스 콘솔 연결 필요','모바일 앱':'앱 통계 연결 필요','SNS·유튜브':'채널 통계 연결 필요','웹·스토어·콘텐츠':'애널리틱스 설치 필요'};
+function drawVdRest(card,sites){
+  const a=((S.dash&&S.dash.assets)||[]).filter(x=>x.cat!=='Gmail'&&x.status!=='중단');if(!a.length)return;
+  const k=s=>String(s||'').toLowerCase().replace(/[^0-9a-z가-힣]/g,'');
+  const has=x=>sites.some(s=>{const p=k(s.name),q=k(x.name);return p&&q&&(p.indexOf(q)>=0||q.indexOf(p)>=0)});
+  const rest=a.filter(x=>!has(x));
+  card.append(el('div',{class:'vd-sec',text:'🔌 아직 숫자 연결 전 '+rest.length+'곳 (전체 '+a.length+'곳 중 '+(a.length-rest.length)+'곳 연결됨)'}));
+  const g=el('div',{class:'vd-grid'});
+  rest.forEach((x,i)=>g.append(el('div',{class:'vd-c',style:'--c:'+VD_PAL[(i+2)%VD_PAL.length]+';--r:'+((i%2?1:-1)*.5)+'deg'},el('b',{text:VD_STK[(i+3)%VD_STK.length]+' '+x.name}),el('span',{text:VD_NEED[x.cat]||'연결 필요'}))));
+  card.append(g);
 }
 
 /* ---------------- 공통 말풍선 ---------------- */
