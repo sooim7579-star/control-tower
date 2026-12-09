@@ -51,8 +51,12 @@
       ]
     ],
     "extra": {
-      "webUrl": "https://snap.sumandshim.com/"
+      "webUrl": "https://snap.sumandshim.com/",
+      "eas": {
+        "projectId": "3c31dc3d-1199-4274-abcb-ce21244c6a26"
+      }
     },
-    "backgroundColor": "#FBF6F2"
+    "backgroundColor": "#FBF6F2",
+    "owner": "sooim75"
   }
 }
