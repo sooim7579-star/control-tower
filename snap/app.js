@@ -282,10 +282,11 @@ function renderReel(){
       var lo=wrap(x,rl.outro||'저장해 두고 꼭 가 보세요',W-140).slice(0,3),yo=H/2-(lo.length-1)*38;
       lo.forEach(function(l,i){stroke(x,l,W/2,yo+i*78)});x.textAlign='left';
     }else if(s.txt){
-      x.font='700 44px "Noto Sans KR"';var tl=wrap(x,s.txt,W-140).slice(0,2);
-      var bh=tl.length*58+36,by=H*0.70;
-      x.fillStyle='rgba(0,0,0,.55)';rr(x,50,by,W-100,bh,22);x.fill();
-      x.fillStyle='#fff';x.textAlign='center';tl.forEach(function(l,i){x.fillText(l,W/2,by+54+i*58)});x.textAlign='left';
+      x.font='900 44px "Noto Sans KR"';var tl=wrap(x,s.txt,W-160).slice(0,2);
+      var a=Math.min(1,p*6),sc=0.92+0.08*a,by=H*0.70;
+      x.save();x.globalAlpha=a;x.translate(W/2,by);x.scale(sc,sc);x.textAlign='center';
+      tl.forEach(function(l,i){var w=x.measureText(l).width+44,yy=i*70;x.fillStyle='#fff';rr(x,-w/2,yy-50,w,66,14);x.fill();x.fillStyle='#17130f';x.fillText(l,0,yy)});
+      x.restore();x.textAlign='left';
     }
     if(CFG.MARK!==false&&CFG.MARK_TEXT){x.font='500 20px "Noto Sans KR"';x.fillStyle='rgba(255,255,255,.5)';x.textAlign='right';x.fillText(CFG.MARK_TEXT,W-28,H-30);x.textAlign='left'}
   }
