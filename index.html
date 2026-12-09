@@ -578,7 +578,7 @@ function buildMessages(p,role){
       if(mine)return;
       if(!keep.has(m)){parts.push({type:'text',text:'\n[예전 첨부: '+f.name+']'});return}
       if(f.kind==='img'){parts.push({type:'text',text:'\n[첨부 그림: '+f.name+']'});parts.push({type:'image_url',image_url:{url:f.data},name:f.name})}
-      else if(f.kind==='pdf'){parts.push({type:'text',text:'\n[첨부 PDF: '+f.name+']'});parts.push({type:'file',file:{filename:f.name,file_data:f.data}})}
+      else if(f.kind==='pdf'){parts.push({type:'text',text:'\n[첨부 PDF: '+f.name+']'+(f.text&&f.text.trim()?'\n'+f.text:'')});(f.pages||[]).forEach((u,k)=>parts.push({type:'image_url',image_url:{url:u},name:f.name+' '+(k+1)+'쪽'}))}
       else parts.push({type:'text',text:'\n[첨부 파일: '+f.name+']\n'+f.text});
     });
     add(role2,parts)});
@@ -652,6 +652,20 @@ async function shrinkImg(f){
   const k=Math.min(1,1600/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
   const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.85);
 }
+async function readPdf(f,n){
+  if(!window.pdfjsWorker)await loadLib(CDN+'pdfjs-dist@3.11.174/build/pdf.worker.min.js','pdfjsWorker');
+  const L=await loadLib(CDN+'pdfjs-dist@3.11.174/build/pdf.min.js','pdfjsLib');
+  const doc=await L.getDocument({data:new Uint8Array(await readAs(f,'ArrayBuffer'))}).promise;
+  const N=Math.min(doc.numPages,40);let text='';
+  for(let i=1;i<=N;i++){const pg=await doc.getPage(i);const tc=await pg.getTextContent();text+='\n[' +i+'쪽]\n'+tc.items.map(t=>t.str+(t.hasEOL?'\n':' ')).join('')}
+  const pages=[];
+  if(text.replace(/\[\d+쪽\]|\s/g,'').length<N*40){ /* 글자가 거의 없으면 스캔본: 앞 4쪽을 그림으로 */
+    for(let i=1;i<=Math.min(N,4);i++){const pg=await doc.getPage(i);const v0=pg.getViewport({scale:1});const vp=pg.getViewport({scale:Math.min(2,1400/Math.max(v0.width,v0.height))});
+      const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+      await pg.render({canvasContext:x,viewport:vp}).promise;pages.push(c.toDataURL('image/jpeg',.82))}
+  }
+  return {kind:'pdf',name:n,text:(doc.numPages>N?'(앞 '+N+'쪽만)\n':'')+text.slice(0,80000),pages};
+}
 async function addFiles(list){
   list=[...list];if(!list.length)return;gReading++;$('#gBtn').disabled=true;const w=note(gLog,'파일 읽는 중…');
   for(const f of list){
@@ -659,7 +673,7 @@ async function addFiles(list){
     if(gFiles.length>=8){note(gLog,'한 번에 8개까지 올릴 수 있어요.','err');break}
     try{
       if(/^image\//.test(f.type)||/\.(jpe?g|png|gif|webp|heic|bmp)$/i.test(n))gFiles.push({kind:'img',name:n,data:await shrinkImg(f)});
-      else if(f.type==='application/pdf'||/\.pdf$/i.test(n)){if(f.size>15e6)throw new Error('PDF는 15MB까지 돼요');gFiles.push({kind:'pdf',name:n,data:await readAs(f,'DataURL')})}
+      else if(f.type==='application/pdf'||/\.pdf$/i.test(n)){if(f.size>30e6)throw new Error('PDF는 30MB까지 돼요');gFiles.push(await readPdf(f,n))}
       else if(/\.xlsx?$/i.test(n)){const X=await loadLib(CDN+'xlsx@0.18.5/dist/xlsx.full.min.js','XLSX');const wb=X.read(await readAs(f,'ArrayBuffer'));
         gFiles.push({kind:'txt',name:n,text:wb.SheetNames.map(s=>'## '+s+'\n'+X.utils.sheet_to_csv(wb.Sheets[s])).join('\n\n').slice(0,60000)})}
       else if(/\.docx$/i.test(n)){const M=await loadLib(CDN+'mammoth@1.8.0/mammoth.browser.min.js','mammoth');const r=await M.extractRawText({arrayBuffer:await readAs(f,'ArrayBuffer')});gFiles.push({kind:'txt',name:n,text:r.value.slice(0,60000)})}
