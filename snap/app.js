@@ -162,7 +162,10 @@ $('#copyTh').onclick=function(){copyText($('#capTh').textContent)};
 /* ---------- 그리기 도구 ---------- */
 function ensureFonts(){
   if(!document.fonts||!document.fonts.load)return Promise.resolve();
-  return Promise.all(['900 40px "Noto Sans KR"','700 40px "Noto Sans KR"','400 40px "Noto Sans KR"','40px "Black Han Sans"'].map(function(f){return document.fonts.load(f,'가나다')})).catch(function(){});
+  // 구글 글꼴은 글자 묶음별로 받아지므로, 실제로 그릴 글자를 모두 넘겨서 미리 받아 둠
+  var txt='가나다0123456789/'+(CFG.MARK_TEXT||'');
+  if(result){var r=result,rl=r.reel||{};txt+=r.title+(r.cards||[]).map(function(c){return c.tag+c.title+c.body}).join('')+rl.hook+rl.outro+(rl.lines||[]).join('')}
+  return Promise.all(['900 40px "Noto Sans KR"','700 40px "Noto Sans KR"','500 40px "Noto Sans KR"','400 40px "Noto Sans KR"','40px "Black Han Sans"'].map(function(f){return document.fonts.load(f,txt)})).then(function(){return document.fonts.ready}).catch(function(){});
 }
 function cover(ctx,src,x,y,w,h,zoom,px,py){
   var sw=src.naturalWidth||src.videoWidth,sh=src.naturalHeight||src.videoHeight;if(!sw||!sh)return;
