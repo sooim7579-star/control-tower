@@ -27,8 +27,18 @@ function copyText(t){
   fallback();
   function fallback(){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('복사했어요')}catch(e){toast('복사가 안 돼요. 길게 눌러 복사해 주세요')}a.remove()}
 }
-function dl(blob,name){var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500)}
+function dl(blob,name){if(NATIVE){nativeFiles([blob instanceof File?blob:new File([blob],name,{type:blob.type})],'save');return}var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500)}
+/* 휴대폰 앱 안에서는 저장·공유를 앱 기능으로 */
+var NATIVE=!!window.ReactNativeWebView,nid=0,nwait={};
+window.__snapNative=function(r){var f=nwait[r.id];delete nwait[r.id];if(r.msg)toast(r.msg);if(f)f(r)};
+function toB64(blob){return new Promise(function(res){var fr=new FileReader();fr.onload=function(){res(String(fr.result).split(',')[1])};fr.readAsDataURL(blob)})}
+function nativeFiles(files,action){
+  return Promise.all(files.map(function(f){return toB64(f).then(function(b){return{name:f.name,base64:b}})})).then(function(arr){
+    var id=++nid;return new Promise(function(res){nwait[id]=res;window.ReactNativeWebView.postMessage(JSON.stringify({type:'files',action:action,id:id,files:arr}))});
+  });
+}
 function shareFiles(files,text){
+  if(NATIVE){if(text)copyText(text);return nativeFiles(files,'share')}
   if(navigator.canShare&&navigator.canShare({files:files})){
     return navigator.share({files:files,text:text||''}).catch(function(e){if(e&&e.name!=='AbortError')toast('보내기를 못 했어요. 저장 후 올려 주세요')});
   }
@@ -196,7 +206,7 @@ function renderCards(){
   });
 }
 function cardFiles(){return cardBlobs.filter(Boolean).map(function(b,i){return new File([b],'card_'+(i+1)+'.jpg',{type:'image/jpeg'})})}
-$('#saveCards').onclick=function(){cardFiles().forEach(function(f){dl(f,f.name)});toast('카드를 저장했어요')};
+$('#saveCards').onclick=function(){if(NATIVE){nativeFiles(cardFiles(),'save');return}cardFiles().forEach(function(f){dl(f,f.name)});toast('카드를 저장했어요')};
 $('#shareCards').onclick=function(){shareFiles(cardFiles(),$('#capIg').textContent)};
 
 /* ---------- 릴스 영상 720x1280 ---------- */
