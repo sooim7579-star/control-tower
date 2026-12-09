@@ -73,7 +73,7 @@ header.top{display:flex;align-items:center;justify-content:space-between;padding
 @keyframes pop{from{transform:scale(.9);opacity:0}}
 .th img,.th video{width:100%;height:100%;object-fit:cover;display:block}
 .th .n{position:absolute;left:6px;top:6px;background:rgba(23,19,15,.6);backdrop-filter:blur(6px);color:#fff;font-size:11px;border-radius:7px;padding:1px 7px;font-weight:700}
-.th:first-child:after{content:'대표';position:absolute;left:6px;bottom:6px;background:var(--main);color:#fff;font-size:10.5px;font-weight:800;border-radius:6px;padding:2px 6px}
+.th:first-child:after{content:var(--cover-label,'대표');position:absolute;left:6px;bottom:6px;background:var(--main);color:#fff;font-size:10.5px;font-weight:800;border-radius:6px;padding:2px 6px}
 .th .x{position:absolute;right:5px;top:5px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(23,19,15,.6);color:#fff;font-size:11px;line-height:22px;padding:0}
 .th .v{position:absolute;right:6px;bottom:6px;background:rgba(23,19,15,.6);color:#fff;font-size:10px;border-radius:6px;padding:1px 6px}
 label.f{display:block;font-weight:700;font-size:14px;margin:18px 0 8px}
@@ -144,96 +144,96 @@ textarea.t{min-height:76px;resize:vertical;line-height:1.55}
 <body>
 <div class="wrap">
   <header class="top">
-    <div class="logo"><i><svg viewBox="0 0 24 24" fill="none"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.3l1.2-1.6A1.5 1.5 0 0 1 10.2 4h3.6a1.5 1.5 0 0 1 1.2.4L16.2 6h1.3A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z" fill="#fff"/><circle cx="12" cy="12.4" r="3.6" fill="#ff6a45"/><circle cx="12" cy="12.4" r="1.9" fill="#fff"/></svg></i>찰칵로그</div>
+    <div class="logo"><i><svg viewBox="0 0 24 24" fill="none"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.3l1.2-1.6A1.5 1.5 0 0 1 10.2 4h3.6a1.5 1.5 0 0 1 1.2.4L16.2 6h1.3A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z" fill="#fff"/><circle cx="12" cy="12.4" r="3.6" fill="#ff6a45"/><circle cx="12" cy="12.4" r="1.9" fill="#fff"/></svg></i><span data-i="brand">찰칵로그</span></div>
     <div class="pill" id="credit">남은 횟수 <b>-</b></div>
   </header>
 
   <!-- 홈 / 만들기 -->
   <section id="vMake">
     <div class="hero">
-      <span class="eyebrow">✦ 사진 한 번에 콘텐츠 네 가지</span>
-      <h1>갤러리 속 사진이<br><em>오늘의 콘텐츠</em>가 돼요</h1>
-      <p>사진과 영상만 골라 주세요. 블로그 글, 인스타 카드, 릴스 영상, 캡션까지 30초 안팎이면 완성돼요.</p>
+      <span class="eyebrow" data-i="eyebrow">✦ 사진 한 번에 콘텐츠 네 가지</span>
+      <h1 data-ih="h1">갤러리 속 사진이<br><em>오늘의 콘텐츠</em>가 돼요</h1>
+      <p data-i="lead">사진과 영상만 골라 주세요. 블로그 글, 인스타 카드, 릴스 영상, 캡션까지 30초 안팎이면 완성돼요.</p>
       <div class="stage" aria-hidden="true">
         <div class="glow"></div>
         <div class="mk blog"><div class="ph"></div><div class="l h"></div><div class="l"></div><div class="l"></div><div class="l s"></div><div class="l"></div><div class="l s"></div></div>
-        <div class="mk card"><span class="tg">솔직 후기</span><b>웨이팅 해도<br>아깝지 않은 곳</b><div class="dots"><i></i><i></i><i></i><i></i></div></div>
-        <div class="mk reel"><div class="pl"></div><div class="sb">이 집, 줄 서는 이유</div><div class="pr"></div></div>
-        <span class="lb a">블로그 글</span><span class="lb b">인스타 카드</span><span class="lb c">릴스 영상</span>
+        <div class="mk card"><span class="tg" data-i="mkTag">솔직 후기</span><b data-ih="mkTitle">웨이팅 해도<br>아깝지 않은 곳</b><div class="dots"><i></i><i></i><i></i><i></i></div></div>
+        <div class="mk reel"><div class="pl"></div><div class="sb" data-i="mkSub">이 집, 줄 서는 이유</div><div class="pr"></div></div>
+        <span class="lb a" data-i="lbBlog">블로그 글</span><span class="lb b" data-i="lbCard">인스타 카드</span><span class="lb c" data-i="lbReel">릴스 영상</span>
       </div>
     </div>
 
     <div class="sec">
-      <h2><span class="no">1</span>사진·영상 고르기</h2>
-      <p class="hint">최대 10개. 고른 순서대로 글과 영상에 들어가고, 첫 사진이 대표 사진이 돼요.</p>
-      <div class="drop" id="drop"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div><b>사진·영상 넣기</b><small>여러 장을 한 번에 고를 수 있어요</small></div>
+      <h2><span class="no">1</span><span data-i="s1">사진·영상 고르기</span></h2>
+      <p class="hint" data-i="s1hint">최대 10개. 고른 순서대로 글과 영상에 들어가고, 첫 사진이 대표 사진이 돼요.</p>
+      <div class="drop" id="drop"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div><b data-i="dropT">사진·영상 넣기</b><small data-i="dropS">여러 장을 한 번에 고를 수 있어요</small></div>
       <input type="file" id="file" accept="image/*,video/*" multiple hidden>
       <div class="thumbs" id="thumbs"></div>
     </div>
 
     <div class="sec">
-      <h2><span class="no">2</span>어떤 콘텐츠인가요?</h2>
+      <h2><span class="no">2</span><span data-i="s2">어떤 콘텐츠인가요?</span></h2>
       <div class="seg" id="segUse">
-        <button data-v="review" class="on">체험단·리뷰</button>
-        <button data-v="shop">우리 가게 홍보</button>
-        <button data-v="travel">여행·나들이</button>
-        <button data-v="daily">일상 기록</button>
+        <button data-v="review" class="on" data-i="use_review">체험단·리뷰</button>
+        <button data-v="shop" data-i="use_shop">우리 가게 홍보</button>
+        <button data-v="travel" data-i="use_travel">여행·나들이</button>
+        <button data-v="daily" data-i="use_daily">일상 기록</button>
       </div>
-      <label class="f" for="place">장소·상품 이름</label>
-      <input class="t" id="place" placeholder="예) 성수동 ○○식당 / 수제 캔들 세트">
-      <label class="f" for="memo">꼭 넣을 내용 <small>(선택)</small></label>
-      <textarea class="t" id="memo" placeholder="예) 웨이팅 20분, 시그니처는 갈비, 주차 2시간 무료"></textarea>
-      <label class="f">말투</label>
+      <label class="f" for="place" data-i="place">장소·상품 이름</label>
+      <input class="t" id="place" data-ip="placePh" placeholder="예) 성수동 ○○식당 / 수제 캔들 세트">
+      <label class="f" for="memo"><span data-i="memo">꼭 넣을 내용</span> <small data-i="opt">(선택)</small></label>
+      <textarea class="t" id="memo" data-ip="memoPh" placeholder="예) 웨이팅 20분, 시그니처는 갈비, 주차 2시간 무료"></textarea>
+      <label class="f" data-i="tone">말투</label>
       <div class="seg" id="segTone">
-        <button data-v="friendly" class="on">친근하게</button>
-        <button data-v="calm">차분하게</button>
-        <button data-v="pro">정보 위주</button>
-        <button data-v="cute">발랄하게</button>
+        <button data-v="friendly" class="on" data-i="tone_friendly">친근하게</button>
+        <button data-v="calm" data-i="tone_calm">차분하게</button>
+        <button data-v="pro" data-i="tone_pro">정보 위주</button>
+        <button data-v="cute" data-i="tone_cute">발랄하게</button>
       </div>
-      <label class="f">광고 표기</label>
+      <label class="f" data-i="ad">광고 표기</label>
       <div class="seg" id="segAd">
-        <button data-v="sponsored" class="on">협찬·체험단</button>
-        <button data-v="own">내돈내산</button>
-        <button data-v="none">표기 없음</button>
+        <button data-v="sponsored" class="on" data-i="ad_sponsored">협찬·체험단</button>
+        <button data-v="own" data-i="ad_own">내돈내산</button>
+        <button data-v="none" data-i="ad_none">표기 없음</button>
       </div>
-      <div class="switch"><span>내 말투로 쓰기<small>예전에 쓴 글을 넣으면 그 말투를 따라 써요</small></span><input type="checkbox" id="styleOn" aria-label="내 말투로 쓰기"></div>
-      <textarea class="t hide" id="styleTxt" style="margin-top:8px" placeholder="내가 예전에 쓴 글 한두 개를 붙여 넣어 주세요. 이 기기에만 저장돼요."></textarea>
+      <div class="switch"><span><span data-i="styleT">내 말투로 쓰기</span><small data-i="styleS">예전에 쓴 글을 넣으면 그 말투를 따라 써요</small></span><input type="checkbox" id="styleOn" aria-label="내 말투로 쓰기"></div>
+      <textarea class="t hide" id="styleTxt" style="margin-top:8px" data-ip="stylePh" placeholder="내가 예전에 쓴 글 한두 개를 붙여 넣어 주세요. 이 기기에만 저장돼요."></textarea>
     </div>
 
     <div class="feat">
-      <div><span class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h10l4 4v12H5z"/><path d="M9 12h6M9 16h4"/></svg></span><b>블로그 글</b><small>소제목과 사진 자리까지 잡힌 완성 글</small></div>
-      <div><span class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M4 15l4-4 4 4 3-3 5 5"/></svg></span><b>인스타 카드</b><small>바로 올리는 1080×1350 카드뉴스</small></div>
-      <div><span class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M10.5 9.5v5l4-2.5z" fill="currentColor"/></svg></span><b>릴스 영상</b><small>자막이 들어간 세로 영상</small></div>
-      <div><span class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4L7 20M17 4l-2 16M4 9h16M3.5 15h16"/></svg></span><b>캡션·해시태그</b><small>광고 표기까지 알아서</small></div>
+      <div><span class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h10l4 4v12H5z"/><path d="M9 12h6M9 16h4"/></svg></span><b data-i="f1t">블로그 글</b><small data-i="f1s">소제목과 사진 자리까지 잡힌 완성 글</small></div>
+      <div><span class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M4 15l4-4 4 4 3-3 5 5"/></svg></span><b data-i="f2t">인스타 카드</b><small data-i="f2s">바로 올리는 1080×1350 카드뉴스</small></div>
+      <div><span class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M10.5 9.5v5l4-2.5z" fill="currentColor"/></svg></span><b data-i="f3t">릴스 영상</b><small data-i="f3s">자막이 들어간 세로 영상</small></div>
+      <div><span class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4L7 20M17 4l-2 16M4 9h16M3.5 15h16"/></svg></span><b data-i="f4t">캡션·해시태그</b><small data-i="f4s">광고 표기까지 알아서</small></div>
     </div>
-    <p class="foot">사진은 콘텐츠를 만드는 데만 쓰고 보관하지 않아요.</p>
+    <p class="foot" data-i="foot">사진은 콘텐츠를 만드는 데만 쓰고 보관하지 않아요.</p>
   </section>
 
   <!-- 결과 -->
   <section id="vResult" class="hide">
     <div class="tabs"><div class="in" id="tabs">
-      <button data-t="blog" class="on">블로그</button>
-      <button data-t="cards">카드</button>
-      <button data-t="reel">릴스</button>
-      <button data-t="caption">캡션</button>
+      <button data-t="blog" class="on" data-i="tBlog">블로그</button>
+      <button data-t="cards" data-i="tCards">카드</button>
+      <button data-t="reel" data-i="tReel">릴스</button>
+      <button data-t="caption" data-i="tCap">캡션</button>
     </div></div>
 
     <div class="sec blog" data-p="blog">
       <div id="blogBody"></div>
       <div class="tags" id="blogTags"></div>
       <div class="row" style="margin-top:16px">
-        <button class="btn ghost" id="copyBlog">글 복사</button>
-        <button class="btn ghost" id="savePhotos">사진 저장</button>
+        <button class="btn ghost" id="copyBlog" data-i="copyBlog">글 복사</button>
+        <button class="btn ghost" id="savePhotos" data-i="savePhotos">사진 저장</button>
       </div>
-      <button class="btn dark" style="margin-top:8px" id="openNaver">네이버 블로그 글쓰기 열기</button>
-      <p class="note">글을 복사한 뒤 네이버 블로그 앱에서 붙여 넣고, [사진 1] 자리에 사진을 넣어 주세요.</p>
+      <button class="btn dark" style="margin-top:8px" id="openNaver" data-i="openNaver">네이버 블로그 글쓰기 열기</button>
+      <p class="note" data-i="blogNote">글을 복사한 뒤 네이버 블로그 앱에서 붙여 넣고, [사진 1] 자리에 사진을 넣어 주세요.</p>
     </div>
 
     <div class="sec hide" data-p="cards">
       <div class="cards" id="cardsBox"></div>
       <div class="row" style="margin-top:14px">
-        <button class="btn ghost" id="saveCards">카드 저장</button>
-        <button class="btn dark" id="shareCards">인스타로 보내기</button>
+        <button class="btn ghost" id="saveCards" data-i="saveCards">카드 저장</button>
+        <button class="btn dark" id="shareCards" data-i="shareIg">인스타로 보내기</button>
       </div>
     </div>
 
@@ -241,44 +241,45 @@ textarea.t{min-height:76px;resize:vertical;line-height:1.55}
       <div class="reel" id="reelBox">
         <canvas id="reelCv" width="720" height="1280"></canvas>
         <div class="bar"><i id="reelBar"></i></div>
-        <small id="reelMsg" style="color:var(--sub)">영상을 만드는 중이에요. 화면을 켜 두세요.</small>
+        <small id="reelMsg" style="color:var(--sub)" data-i="reelMaking">영상을 만드는 중이에요. 화면을 켜 두세요.</small>
       </div>
       <div class="row" style="margin-top:14px">
-        <button class="btn ghost" id="saveReel" disabled>영상 저장</button>
-        <button class="btn dark" id="shareReel" disabled>인스타로 보내기</button>
+        <button class="btn ghost" id="saveReel" disabled data-i="saveReel">영상 저장</button>
+        <button class="btn dark" id="shareReel" disabled data-i="shareIg">인스타로 보내기</button>
       </div>
-      <button class="btn ghost" style="margin-top:8px" id="remakeReel">영상 다시 만들기</button>
+      <button class="btn ghost" style="margin-top:8px" id="remakeReel" data-i="remakeReel">영상 다시 만들기</button>
     </div>
 
     <div class="sec hide" data-p="caption">
-      <h2>인스타 캡션</h2>
+      <h2 data-i="capIg">인스타 캡션</h2>
       <div class="cap" id="capIg"></div>
-      <button class="btn ghost" style="margin-top:10px" id="copyIg">캡션 복사</button>
-      <h2 style="margin-top:18px">스레드용 짧은 글</h2>
+      <button class="btn ghost" style="margin-top:10px" id="copyIg" data-i="copyIg">캡션 복사</button>
+      <h2 style="margin-top:18px" data-i="capTh">스레드용 짧은 글</h2>
       <div class="cap" id="capTh"></div>
-      <button class="btn ghost" style="margin-top:10px" id="copyTh">스레드 글 복사</button>
+      <button class="btn ghost" style="margin-top:10px" id="copyTh" data-i="copyTh">스레드 글 복사</button>
     </div>
   </section>
 
   <!-- 이용권 -->
   <section id="vShop" class="hide">
     <div class="sec">
-      <h2>이용권</h2>
-      <p class="hint">1회 = 블로그 글 + 인스타 카드 + 릴스 영상 + 캡션 한 세트</p>
+      <h2 data-i="shopH">이용권</h2>
+      <p class="hint" data-i="shopHint">1회 = 블로그 글 + 인스타 카드 + 릴스 영상 + 캡션 한 세트</p>
       <div id="plans"></div>
-      <p class="note">결제 후 이용권은 자동으로 들어와요. 문의는 앱 안 문의하기로 남겨 주세요.</p>
+      <p class="note" data-i="shopNote">결제 후 이용권은 자동으로 들어와요.</p>
     </div>
-    <button class="btn ghost" id="backFromShop">돌아가기</button>
+    <button class="btn ghost" id="backFromShop" data-i="back">돌아가기</button>
   </section>
 </div>
 
-<div class="sticky" id="stickyMake"><div class="in"><button class="btn" id="go" disabled>사진을 넣어 주세요</button></div></div>
-<div class="sticky hide" id="stickyRes"><div class="in row"><button class="btn ghost" id="newOne">새로 만들기</button></div></div>
+<div class="sticky" id="stickyMake"><div class="in"><button class="btn" id="go" disabled data-i="goEmpty">사진을 넣어 주세요</button></div></div>
+<div class="sticky hide" id="stickyRes"><div class="in row"><button class="btn ghost" id="newOne" data-i="newOne">새로 만들기</button></div></div>
 
-<div class="loading hide" id="loading"><div><div class="orb"><svg viewBox="0 0 24 24" fill="none"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.3l1.2-1.6A1.5 1.5 0 0 1 10.2 4h3.6a1.5 1.5 0 0 1 1.2.4L16.2 6h1.3A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z" fill="#fff"/><circle cx="12" cy="12.4" r="3.6" fill="#ff6a45"/><circle cx="12" cy="12.4" r="1.9" fill="#fff"/></svg></div><b id="ldT">사진을 살펴보는 중…</b><p id="ldS">보통 20~40초 걸려요</p><div class="dots"><i></i><i></i><i></i></div></div></div>
+<div class="loading hide" id="loading"><div><div class="orb"><svg viewBox="0 0 24 24" fill="none"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.3l1.2-1.6A1.5 1.5 0 0 1 10.2 4h3.6a1.5 1.5 0 0 1 1.2.4L16.2 6h1.3A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z" fill="#fff"/><circle cx="12" cy="12.4" r="3.6" fill="#ff6a45"/><circle cx="12" cy="12.4" r="1.9" fill="#fff"/></svg></div><b id="ldT" data-i="ld1T">사진을 살펴보는 중…</b><p id="ldS" data-i="ld1S">보통 20~40초 걸려요</p><div class="dots"><i></i><i></i><i></i></div></div></div>
 <div class="toast" id="toast"></div>
 
 <script src="config.js"></script>
+<script src="i18n.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

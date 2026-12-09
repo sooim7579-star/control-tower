@@ -152,6 +152,11 @@ function snapPrompt_(a, imgs) {
     'title: 블로그 제목.',
     '출력은 JSON 하나만: {"title":"","blog":[{"type":"p|sub|photo","text":"","n":0}],"tags":[],"cards":[],"reel":{"hook":"","lines":[],"outro":""},"ig_caption":"","hashtags":[],"threads":""}'
   ].join('\n');
+  var LN = { en: 'English (US)', ja: 'Japanese', 'zh-CN': 'Simplified Chinese', 'zh-TW': 'Traditional Chinese (Taiwan)', es: 'Spanish', pt: 'Portuguese (Brazil)', fr: 'French', de: 'German', id: 'Indonesian', vi: 'Vietnamese', th: 'Thai' };
+  var ADX = { en: '#ad / "Gifted" (FTC)', ja: '「PR」「提供」(ステマ規制)', 'zh-CN': '「广告」「合作」', 'zh-TW': '「廣告」「合作」', es: '#publi / #colaboración', pt: '#publi / "recebido"', fr: '#sponsorisé / "Collaboration commerciale"', de: '"Werbung" / "Anzeige"', id: '#ad / #sponsored', vi: '#quangcao / "Được tài trợ"', th: '#โฆษณา / #ได้รับการสนับสนุน' };
+  if (LN[a.lang]) {
+    sys += '\n\n[LANGUAGE OVERRIDE — highest priority] The user\'s language is ' + LN[a.lang] + '. Write EVERY output field (title, blog, tags, cards, reel, ig_caption, hashtags, threads) natively in ' + LN[a.lang] + ', as a local creator would. Ignore the Korean/Naver specifics above: optimise the blog for Google search instead of Naver; 내돈내산 means "paid for it myself" (say it naturally in that language); for sponsored posts use the local disclosure convention ' + (ADX[a.lang] || '#ad') + ' at the very start of the blog and caption. Character limits above are for Korean: for alphabetic languages allow about 1.8x the characters (card cover title ≤ 36 chars, other card titles ≤ 26, reel lines ≤ 30). Hashtags in that language. Same JSON format.';
+  }
   if (a.style) sys += '\n\n[사용자 말투 예시 — 문체·어미·이모지 습관을 따라 하되 내용은 베끼지 마라]\n' + String(a.style).slice(0, 3000);
   var info = '장소·상품 이름: ' + String(a.place || '').slice(0, 80) + '\n메모: ' + (String(a.memo || '').slice(0, 500) || '없음') +
     '\n사진 종류: ' + (a.kinds || []).slice(0, n).map(function (k, i) { return '사진' + (i + 1) + '=' + (k === 'video' ? '영상의 한 장면' : '사진'); }).join(', ');
@@ -166,12 +171,12 @@ function snapClean_(r, n) {
   var blog = (r.blog || []).map(function (b) { return b.type === 'photo' ? { type: 'photo', n: Math.max(1, Math.min(n, parseInt(b.n, 10) || 1)) } : { type: b.type === 'sub' ? 'sub' : 'p', text: s(b.text, 1500) }; });
   var seen = {}; blog.forEach(function (b) { if (b.type === 'photo') seen[b.n] = 1; });
   for (var i = 1; i <= n; i++) if (!seen[i]) blog.push({ type: 'photo', n: i });
-  var rl = r.reel || {}, lines = (rl.lines || []).map(function (x) { return s(x, 40); });
+  var rl = r.reel || {}, lines = (rl.lines || []).map(function (x) { return s(x, 60); });
   while (lines.length < n) lines.push('');
   return {
     title: s(r.title, 120), blog: blog, tags: (r.tags || []).slice(0, 15).map(function (x) { return s(x, 30); }),
-    cards: (r.cards || []).slice(0, 10).map(function (c) { return { tag: s(c.tag, 12), title: s(c.title, 40), body: s(c.body, 160) }; }),
-    reel: { hook: s(rl.hook, 40), lines: lines.slice(0, n), outro: s(rl.outro, 40) },
+    cards: (r.cards || []).slice(0, 10).map(function (c) { return { tag: s(c.tag, 24), title: s(c.title, 60), body: s(c.body, 220) }; }),
+    reel: { hook: s(rl.hook, 60), lines: lines.slice(0, n), outro: s(rl.outro, 60) },
     ig_caption: s(r.ig_caption, 2000), hashtags: (r.hashtags || []).slice(0, 25).map(function (x) { return s(x, 30); }), threads: s(r.threads, 500)
   };
 }
