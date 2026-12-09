@@ -2,7 +2,7 @@
 window.SNAP_CONFIG = {
   API: 'https://script.google.com/macros/s/AKfycbxXzU6fuxtZ060ynuIS10mZQtL-QbfJ_YcvJMFKBUqEeH6SHnVPszccm7XIH0P1AK_L/exec',
   MARK: true,
-  MARK_TEXT: '찰칵로그로 만듦',
+  MARK_TEXT: 'made with WannaStar',
   PLANS: [] // 가격 승인 후 채움: {name, desc, price, url}
 };
 

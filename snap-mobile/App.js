@@ -1,4 +1,4 @@
-// 찰칵로그 앱: 웹앱 화면을 그대로 쓰고, 저장·공유·외부 앱 열기는 휴대폰 기능으로 처리
+// WannaStar 앱: 웹앱 화면을 그대로 쓰고, 저장·공유·외부 앱 열기는 휴대폰 기능으로 처리
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { View, Text, Pressable, StatusBar, Platform, BackHandler, Linking, ActivityIndicator, StyleSheet } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
@@ -12,7 +12,7 @@ import Constants from 'expo-constants';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
-const WEB_URL = Constants.expoConfig?.extra?.webUrl || 'https://snap.sumandshim.com/';
+const WEB_URL = Constants.expoConfig?.extra?.webUrl || 'https://wannastar.sumandshim.com/';
 const HOST = WEB_URL.replace(/^https?:\/\//, '').split('/')[0];
 const START = WEB_URL + (WEB_URL.includes('?') ? '&' : '?') + 'native=' + Platform.OS;
 const C = { bg: '#fbf6f2', ink: '#17130f', sub: '#7a716a', main: '#ff5f3f' };
@@ -110,7 +110,7 @@ function Shell() {
         overScrollMode="never"
         decelerationRate="normal"
         textZoom={100}
-        applicationNameForUserAgent={'SnaplogApp/' + (Constants.expoConfig?.version || '1')}
+        applicationNameForUserAgent={'WannaStarApp/' + (Constants.expoConfig?.version || '1')}
       />
       {!ready && (
         <View style={[StyleSheet.absoluteFill, s.center]}>

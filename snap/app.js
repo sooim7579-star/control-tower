@@ -1,4 +1,4 @@
-/* 찰칵로그 웹앱 */
+/* WannaStar 웹앱 */
 (function(){
 'use strict';
 var CFG = window.SNAP_CONFIG || {};
