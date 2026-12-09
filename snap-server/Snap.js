@@ -1,0 +1,160 @@
+/**
+ * 찰칵로그 서버 (고객용 공개 요청 처리)
+ * - doPost 에서 b.app === 'snap' 이면 snapHandle_ 로 넘어옴 (연결 코드 필요 없음)
+ * - 고객별 무료 3회·이용권 횟수는 '찰칵로그 데이터' 시트에 기록
+ */
+var SNAP_FREE = 3;            // 처음 무료 횟수
+var SNAP_DAY_LIMIT = 400;     // 하루 전체 생성 상한(비용 보호)
+var SNAP_USER_DAY = 15;       // 한 사람 하루 상한
+var SNAP_MODELS = ['anthropic/claude-sonnet-5.5', 'google/gemini-3.8-flash', 'openai/gpt-5.4-mini'];
+
+function snapHandle_(b) {
+  var out;
+  try {
+    var uid = String(b.uid || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40);
+    if (uid.length < 8) throw new Error('잘못된 요청이에요.');
+    var a = b.args || {};
+    if (b.fn === 'credits') out = { credits: snapUser_(uid).left };
+    else if (b.fn === 'generate') out = snapGenerate_(uid, a);
+    else throw new Error('허용되지 않은 요청이에요.');
+  } catch (err) {
+    out = { error: String((err && err.message) || err) };
+  }
+  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function snapSS_() {
+  var p = props_(), id = p.getProperty('SNAP_DATA_ID'), ss = null;
+  if (id) { try { ss = SpreadsheetApp.openById(id); } catch (e) { ss = null; } }
+  if (!ss) {
+    ss = SpreadsheetApp.create('📸 찰칵로그 데이터');
+    p.setProperty('SNAP_DATA_ID', ss.getId());
+    var u = ss.getSheets()[0]; u.setName('고객');
+    u.appendRow(['고객ID', '가입', '무료사용', '이용권남음', '총생성', '마지막사용', '메모']);
+    u.setFrozenRows(1);
+    var g = ss.insertSheet('생성기록');
+    g.appendRow(['시각', '고객ID', '용도', '장소·상품', '사진수', '모델', '결과', '초']);
+    g.setFrozenRows(1);
+  }
+  return ss;
+}
+
+/** 고객 줄 찾기(없으면 만들기) */
+function snapUser_(uid) {
+  var sh = snapSS_().getSheetByName('고객');
+  var f = sh.createTextFinder(uid).matchEntireCell(true).findNext();
+  var row;
+  if (f) row = f.getRow();
+  else { sh.appendRow([uid, now_(), 0, 0, 0, '', '']); row = sh.getLastRow(); }
+  var v = sh.getRange(row, 1, 1, 6).getValues()[0];
+  var freeUsed = Number(v[2]) || 0, paid = Number(v[3]) || 0;
+  return { sh: sh, row: row, freeUsed: freeUsed, paid: paid, total: Number(v[4]) || 0, left: Math.max(0, SNAP_FREE - freeUsed) + paid };
+}
+
+function snapUse_(u) {
+  if (u.freeUsed < SNAP_FREE) u.freeUsed++; else u.paid--;
+  u.total++;
+  u.sh.getRange(u.row, 3, 1, 4).setValues([[u.freeUsed, u.paid, u.total, now_()]]);
+  u.left = Math.max(0, SNAP_FREE - u.freeUsed) + u.paid;
+}
+
+/** 이용권 넣기 (결제 확인 후 서버 쪽에서만 부름) */
+function snapAddCredits(uid, n, memo) {
+  var u = snapUser_(uid);
+  u.paid += Number(n) || 0;
+  u.sh.getRange(u.row, 4).setValue(u.paid);
+  if (memo) u.sh.getRange(u.row, 7).setValue(String(memo));
+  return u.paid;
+}
+
+function snapGenerate_(uid, a) {
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  var u;
+  try {
+    var cache = CacheService.getScriptCache(), dk = 'snapday_' + today_(), uk = 'snapu_' + uid + today_();
+    var day = Number(cache.get(dk) || 0), ud = Number(cache.get(uk) || 0);
+    if (day >= SNAP_DAY_LIMIT) throw new Error('오늘은 요청이 너무 많아요. 내일 다시 시도해 주세요.');
+    if (ud >= SNAP_USER_DAY) throw new Error('오늘 만들 수 있는 횟수를 다 썼어요. 내일 다시 만나요.');
+    u = snapUser_(uid);
+    if (u.left <= 0) return { need_pay: true, credits: 0 };
+    cache.put(dk, String(day + 1), 90000); cache.put(uk, String(ud + 1), 90000);
+  } finally { lock.releaseLock(); }
+
+  var t0 = Date.now();
+  var imgs = (a.images || []).filter(function (s) { return /^data:image\/(jpeg|png|webp);base64,/.test(s) && s.length < 600000; }).slice(0, 10);
+  if (!imgs.length) throw new Error('사진을 읽지 못했어요. 다시 넣어 주세요.');
+  var msgs = snapPrompt_(a, imgs);
+  var res = null, used = '', lastErr = '';
+  for (var i = 0; i < SNAP_MODELS.length && !res; i++) {
+    try {
+      var txt = llm_(SNAP_MODELS[i], msgs, 6000, { temperature: 0.8 });
+      res = snapClean_(json_(txt), imgs.length);
+      used = SNAP_MODELS[i];
+    } catch (e) { lastErr = String(e.message || e); }
+  }
+  var log = snapSS_().getSheetByName('생성기록');
+  if (!res) {
+    log.appendRow([now_(), uid, a.use, String(a.place || '').slice(0, 60), imgs.length, '', '실패: ' + lastErr.slice(0, 200), Math.round((Date.now() - t0) / 1000)]);
+    throw new Error('만들기에 실패했어요. 잠시 후 다시 시도해 주세요. (횟수는 차감되지 않았어요)');
+  }
+  snapUse_(u);
+  log.appendRow([now_(), uid, a.use, String(a.place || '').slice(0, 60), imgs.length, used, '성공', Math.round((Date.now() - t0) / 1000)]);
+  return { credits: u.left, result: res };
+}
+
+function snapPrompt_(a, imgs) {
+  var USE = {
+    review: '체험단·협찬 또는 방문 리뷰. 방문자(손님) 시점의 솔직한 후기. 체험단 사장님이 보고 만족할 만큼 정성스럽게.',
+    shop: '가게·브랜드 사장님이 직접 쓰는 홍보 글. 사장님 시점(저희 가게, 저희 제품). 과장 광고 대신 진심과 정보.',
+    travel: '여행·나들이 기록. 다녀온 사람 시점, 동선·분위기·꿀팁 위주.',
+    daily: '일상 기록. 담백하고 공감 가는 브이로그 같은 글.'
+  };
+  var TONE = { friendly: '친근한 구어체(~했어요, ~더라구요), 이모지는 문단마다 0~1개만.', calm: '차분하고 따뜻한 존댓말, 이모지 거의 없음.', pro: '정보 위주의 깔끔한 존댓말, 항목 정리.', cute: '발랄하고 생기 있는 말투, 이모지 적당히.' };
+  var AD = {
+    sponsored: '협찬·체험단 글이다. 블로그 글 맨 앞 문단과 인스타 캡션 맨 앞에 "업체로부터 제품(서비스)을 제공받아 작성한 후기"임을 분명히 밝혀라(공정위 추천·보증 심사지침). 캡션 첫 줄은 "[협찬]"으로 시작.',
+    own: '직접 돈 내고 이용한 글이다. 제목이나 첫 문단에 "내돈내산"을 넣어라. 협찬·광고·제공받았다는 표현은 절대 쓰지 마라.',
+    none: '광고 관련 문구는 넣지 마라.'
+  };
+  var n = imgs.length;
+  var sys = [
+    '너는 한국 네이버 블로그·인스타그램 콘텐츠를 아주 잘 만드는 에디터다. 사용자가 올린 사진 ' + n + '장(순서대로 사진 1~' + n + ')을 자세히 보고 콘텐츠 한 세트를 만든다.',
+    '용도: ' + (USE[a.use] || USE.review),
+    '말투: ' + (TONE[a.tone] || TONE.friendly),
+    '광고 표기: ' + (AD[a.ad] || AD.none),
+    '절대 규칙:',
+    '- 사진에 보이는 것과 사용자가 준 정보만 쓴다. 가격·영업시간·주소·전화번호·메뉴 이름처럼 확인 안 된 사실은 지어내지 마라. 모르면 "가격은 방문 전 확인해 보세요"처럼 쓴다.',
+    '- 사진 속 사람의 외모를 평가하지 마라. 경쟁 가게 비방, 의학적 효능, "최고·1등" 같은 과장 금지.',
+    '- AI가 쓴 티가 나는 상투어(여러분 안녕하세요 오늘은~, 결론적으로, 마무리하자면, ~라고 할 수 있습니다) 금지. 진짜 사람이 쓴 것처럼 구체적인 감상과 작은 디테일을 넣어라.',
+    '- 맞춤법을 지켜라.',
+    '블로그 글(blog): 네이버 검색에 잘 걸리게. 제목에 핵심 검색어(장소·상품 이름 + 지역/종류)를 자연스럽게 넣고 30~45자. 본문 1500~2500자. 소제목(sub) 3~5개. 사진 1~' + n + '을 모두 한 번씩, 내용과 맞는 자리에 순서대로 배치({"type":"photo","n":번호}). 문단(p)은 2~4문장씩 짧게. 끝에 총평과 한 줄 추천.',
+    'tags: 블로그 태그 8~12개(# 없이).',
+    'cards: 인스타 카드뉴스 6~8장. 첫 장은 표지 {"tag":"6자 이내 말머리","title":"20자 이내 후킹 제목","body":"25자 이내 부제"}. 나머지 장 {"title":"14자 이내","body":"60자 이내, 핵심만"}. 마지막 장은 요약+저장 유도.',
+    'reel: 릴스 자막. hook = 첫 2초에 멈추게 하는 18자 이내 문장(줄바꿈 \\n 1번 가능). lines = 사진 순서와 똑같이 정확히 ' + n + '개, 각 16자 이내, 그 사진 장면에 맞는 말. outro = 16자 이내 마무리(저장·방문 유도, 줄바꿈 1번 가능).',
+    'ig_caption: 인스타 캡션 본문 300~600자, 첫 줄은 궁금증을 주는 한 줄, 줄바꿈으로 읽기 쉽게, 해시태그는 넣지 마라. hashtags: 12~18개(# 없이, 큰 태그와 작은 태그 섞어서).',
+    'threads: 스레드용 2~4문장, 대화하듯 짧게, 해시태그 없이.',
+    'title: 블로그 제목.',
+    '출력은 JSON 하나만: {"title":"","blog":[{"type":"p|sub|photo","text":"","n":0}],"tags":[],"cards":[],"reel":{"hook":"","lines":[],"outro":""},"ig_caption":"","hashtags":[],"threads":""}'
+  ].join('\n');
+  if (a.style) sys += '\n\n[사용자 말투 예시 — 문체·어미·이모지 습관을 따라 하되 내용은 베끼지 마라]\n' + String(a.style).slice(0, 3000);
+  var info = '장소·상품 이름: ' + String(a.place || '').slice(0, 80) + '\n메모: ' + (String(a.memo || '').slice(0, 500) || '없음') +
+    '\n사진 종류: ' + (a.kinds || []).slice(0, n).map(function (k, i) { return '사진' + (i + 1) + '=' + (k === 'video' ? '영상의 한 장면' : '사진'); }).join(', ');
+  var content = [{ type: 'text', text: info }];
+  imgs.forEach(function (d, i) { content.push({ type: 'text', text: '사진 ' + (i + 1) }); content.push({ type: 'image_url', image_url: { url: d } }); });
+  return [{ role: 'system', content: sys }, { role: 'user', content: content }];
+}
+
+function snapClean_(r, n) {
+  if (!r || !r.title || !r.blog || !r.cards) throw new Error('결과가 비었어요');
+  var s = function (x, m) { return String(x == null ? '' : x).slice(0, m || 4000); };
+  var blog = (r.blog || []).map(function (b) { return b.type === 'photo' ? { type: 'photo', n: Math.max(1, Math.min(n, parseInt(b.n, 10) || 1)) } : { type: b.type === 'sub' ? 'sub' : 'p', text: s(b.text, 1500) }; });
+  var seen = {}; blog.forEach(function (b) { if (b.type === 'photo') seen[b.n] = 1; });
+  for (var i = 1; i <= n; i++) if (!seen[i]) blog.push({ type: 'photo', n: i });
+  var rl = r.reel || {}, lines = (rl.lines || []).map(function (x) { return s(x, 40); });
+  while (lines.length < n) lines.push('');
+  return {
+    title: s(r.title, 120), blog: blog, tags: (r.tags || []).slice(0, 15).map(function (x) { return s(x, 30); }),
+    cards: (r.cards || []).slice(0, 10).map(function (c) { return { tag: s(c.tag, 12), title: s(c.title, 40), body: s(c.body, 160) }; }),
+    reel: { hook: s(rl.hook, 40), lines: lines.slice(0, n), outro: s(rl.outro, 40) },
+    ig_caption: s(r.ig_caption, 2000), hashtags: (r.hashtags || []).slice(0, 25).map(function (x) { return s(x, 30); }), threads: s(r.threads, 500)
+  };
+}
