@@ -163,7 +163,7 @@ $('#copyTh').onclick=function(){copyText($('#capTh').textContent)};
 function ensureFonts(){
   if(!document.fonts||!document.fonts.load)return Promise.resolve();
   // 구글 글꼴은 글자 묶음별로 받아지므로, 실제로 그릴 글자를 모두 넘겨서 미리 받아 둠
-  var txt='가나다0123456789/'+(CFG.MARK_TEXT||'');
+  var txt='가나다0123456789/●→옆으로 넘겨 보세요'+(CFG.MARK_TEXT||'')+(($('#place')||{}).value||'');
   if(result){var r=result,rl=r.reel||{};txt+=r.title+(r.cards||[]).map(function(c){return c.tag+c.title+c.body}).join('')+rl.hook+rl.outro+(rl.lines||[]).join('')}
   return Promise.all(['900 40px "Noto Sans KR"','700 40px "Noto Sans KR"','500 40px "Noto Sans KR"','400 40px "Noto Sans KR"','40px "Black Han Sans"'].map(function(f){return document.fonts.load(f,txt)})).then(function(){return document.fonts.ready}).catch(function(){});
 }
@@ -191,23 +191,33 @@ function renderCards(){
   cards.forEach(function(cd,i){
     var c=document.createElement('canvas');c.width=W;c.height=H;var x=c.getContext('2d');
     var src=srcOf(i);
+    var place=($('#place').value||'').trim();
     if(i===0){
       x.fillStyle='#222';x.fillRect(0,0,W,H);if(src)cover(x,src,0,0,W,H,1.02);
-      var g=x.createLinearGradient(0,H*.35,0,H);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.82)');x.fillStyle=g;x.fillRect(0,0,W,H);
-      if(cd.tag){x.font='700 34px "Noto Sans KR"';var tw=x.measureText(cd.tag).width+40;x.fillStyle='#ff6b4a';rr(x,70,H-560,tw,60,30);x.fill();x.fillStyle='#fff';x.fillText(cd.tag,90,H-518)}
-      x.fillStyle='#fff';x.font='88px "Black Han Sans"';var ls=wrap(x,cd.title,W-140).slice(0,3);
-      ls.forEach(function(l,k){x.fillText(l,70,H-420+k*104)});
-      x.font='500 36px "Noto Sans KR"';x.fillStyle='rgba(255,255,255,.88)';wrap(x,cd.body,W-140).slice(0,2).forEach(function(l,k){x.fillText(l,70,H-100-(1-k)*52)});
+      var g=x.createLinearGradient(0,H*.3,0,H);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.55,'rgba(0,0,0,.45)');g.addColorStop(1,'rgba(0,0,0,.86)');x.fillStyle=g;x.fillRect(0,0,W,H);
+      x.font='500 36px "Noto Sans KR"';var bl=wrap(x,cd.body||'',W-150).slice(0,2);
+      x.font='92px "Black Han Sans"';var ls=wrap(x,cd.title||'',W-150).slice(0,3);
+      var y=H-110-(bl.length-1)*54;
+      x.font='500 36px "Noto Sans KR"';x.fillStyle='rgba(255,255,255,.86)';bl.forEach(function(l,k){x.fillText(l,72,y+k*54)});
+      var ty=y-(bl.length?78:20)-(ls.length-1)*108;
+      x.fillStyle='#fff';x.font='92px "Black Han Sans"';ls.forEach(function(l,k){x.fillText(l,72,ty+k*108)});
+      if(cd.tag){x.font='700 32px "Noto Sans KR"';var tw=x.measureText(cd.tag).width+44;var tgy=ty-92-70;x.fillStyle='#ff5f3f';rr(x,72,tgy,tw,58,29);x.fill();x.fillStyle='#fff';x.fillText(cd.tag,94,tgy+40)}
+      if(N>1){x.font='700 28px "Noto Sans KR"';x.fillStyle='rgba(255,255,255,.92)';x.textAlign='right';x.fillText('옆으로 넘겨 보세요 →',W-72,112);x.textAlign='left'}
     }else{
-      x.fillStyle='#fff8f4';x.fillRect(0,0,W,H);
-      var ph=Math.round(H*.56);if(src)cover(x,src,0,0,W,ph,1.0);else{x.fillStyle='#ffe2d8';x.fillRect(0,0,W,ph)}
-      x.fillStyle='#fff';rr(x,50,ph-70,W-100,H-ph+20,36);x.fill();
-      x.fillStyle='#ff6b4a';x.font='700 30px "Noto Sans KR"';x.fillText(String(i).padStart(2,'0')+' / '+String(N-1).padStart(2,'0'),100,ph+10);
-      x.fillStyle='#1d1b1a';x.font='900 58px "Noto Sans KR"';var tl=wrap(x,cd.title,W-200).slice(0,2);tl.forEach(function(l,k){x.fillText(l,100,ph+95+k*72)});
-      x.fillStyle='#57514d';x.font='400 38px "Noto Sans KR"';var by=ph+95+tl.length*72+30;
-      wrap(x,cd.body,W-200).slice(0,5).forEach(function(l,k){x.fillText(l,100,by+k*58)});
+      x.fillStyle='#fbf6f2';x.fillRect(0,0,W,H);
+      var m=56,ph=760;x.save();rr(x,m,m,W-m*2,ph,44);x.clip();
+      if(src)cover(x,src,m,m,W-m*2,ph,1.0);else{x.fillStyle='#ffe2d8';x.fillRect(m,m,W-m*2,ph)}x.restore();
+      x.font='900 58px "Noto Sans KR"';var tl=wrap(x,cd.title||'',W-200).slice(0,2);
+      x.font='400 37px "Noto Sans KR"';var bd=wrap(x,cd.body||'',W-200).slice(0,4);
+      var blockH=52+tl.length*74+20+bd.length*56;var top0=m+ph+40,bot0=H-110;var y0=top0+Math.max(0,(bot0-top0-blockH)/2);
+      x.font='900 34px "Noto Sans KR"';x.fillStyle='#ff5f3f';var nn=String(i).padStart(2,'0');x.fillText(nn,100,y0+34);
+      var nw=x.measureText(nn).width;x.font='500 26px "Noto Sans KR"';x.fillStyle='#c9bdb4';x.fillText('/ '+String(N-1).padStart(2,'0'),100+nw+12,y0+33);
+      x.fillStyle='#17130f';x.font='900 58px "Noto Sans KR"';tl.forEach(function(l,k){x.fillText(l,100,y0+52+58+k*74)});
+      x.fillStyle='#5a514b';x.font='400 37px "Noto Sans KR"';var by=y0+52+tl.length*74+30+38;
+      bd.forEach(function(l,k){x.fillText(l,100,by+k*56)});
+      if(place){x.font='500 26px "Noto Sans KR"';x.fillStyle='#b0a399';x.fillText('● '+place.slice(0,24),100,H-58)}
     }
-    if(CFG.MARK!==false){x.font='500 24px "Noto Sans KR"';x.fillStyle=i===0?'rgba(255,255,255,.55)':'rgba(0,0,0,.28)';x.textAlign='right';x.fillText(CFG.MARK_TEXT||'',W-40,H-36);x.textAlign='left'}
+    if(CFG.MARK!==false){x.font='500 24px "Noto Sans KR"';x.fillStyle=i===0?'rgba(255,255,255,.55)':'rgba(0,0,0,.26)';x.textAlign='right';x.fillText(CFG.MARK_TEXT||'',W-56,H-58);x.textAlign='left'}
     box.appendChild(c);
     c.toBlob(function(b){cardBlobs[i]=b},'image/jpeg',0.92);
   });

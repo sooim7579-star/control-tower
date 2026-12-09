@@ -13,18 +13,23 @@
         "NSPhotoLibraryUsageDescription": "콘텐츠를 만들 사진·영상을 고르기 위해 사진 보관함에 접근해요.",
         "NSPhotoLibraryAddUsageDescription": "만든 카드와 영상을 사진 보관함에 저장해요.",
         "NSCameraUsageDescription": "사진을 바로 찍어 콘텐츠를 만들 때 카메라를 써요."
+      },
+      "buildNumber": "1",
+      "config": {
+        "usesNonExemptEncryption": false
       }
     },
     "android": {
       "package": "com.aprilsoom.snaplog",
       "adaptiveIcon": {
-        "backgroundColor": "#FF6B4A",
+        "backgroundColor": "#FF7A4D",
         "foregroundImage": "./assets/android-icon-foreground.png"
       },
       "permissions": [
         "READ_MEDIA_IMAGES",
         "READ_MEDIA_VIDEO"
-      ]
+      ],
+      "versionCode": 1
     },
     "plugins": [
       "expo-sharing",
@@ -34,10 +39,20 @@
           "photosPermission": "만든 카드와 영상을 사진 보관함에 저장해요.",
           "savePhotosPermission": "만든 카드와 영상을 사진 보관함에 저장해요."
         }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 140,
+          "resizeMode": "contain",
+          "backgroundColor": "#FBF6F2"
+        }
       ]
     ],
     "extra": {
-      "webUrl": "https://example.com/"
-    }
+      "webUrl": "https://snap.sumandshim.com/"
+    },
+    "backgroundColor": "#FBF6F2"
   }
 }
