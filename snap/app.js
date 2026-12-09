@@ -100,7 +100,11 @@ $('#go').onclick=function(){
   if(style)localStorage.setItem('snap_style',style);else localStorage.removeItem('snap_style');
   loading(true,'사진을 살펴보는 중…','보통 20~40초 걸려요');
   Promise.all(media.map(function(m){return m.ready})).then(function(){
-    var imgs=media.map(function(m){return m.kind==='image'?(m.el?snap(m.el,768):null):m.frame}).filter(Boolean).slice(0,MAX);
+    media.forEach(function(m){m.up=m.kind==='image'?(m.el?snap(m.el,768):null):m.frame});
+    var bad=media.filter(function(m){return !m.up}).length;
+    if(bad){media=media.filter(function(m){return m.up});drawThumbs();toast('읽을 수 없는 파일 '+bad+'개는 빼고 만들어요')}
+    if(!media.length)throw new Error('no media');
+    var imgs=media.map(function(m){return m.up});
     var lt=setTimeout(function(){if(!$('#loading').classList.contains('hide'))loading(true,'글을 쓰는 중…','사진 순서에 맞춰 블로그 글과 카드 문구를 만들고 있어요')},6000);
     return api('generate',{images:imgs,kinds:media.map(function(m){return m.kind}),use:opts.use,tone:opts.tone,ad:opts.ad,place:place,memo:$('#memo').value.trim().slice(0,500),style:style});
   }).then(function(j){

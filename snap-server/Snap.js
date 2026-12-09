@@ -30,7 +30,7 @@ function snapSS_() {
     ss = SpreadsheetApp.create('📸 찰칵로그 데이터');
     p.setProperty('SNAP_DATA_ID', ss.getId());
     var u = ss.getSheets()[0]; u.setName('고객');
-    u.appendRow(['고객ID', '가입', '무료사용', '이용권남음', '총생성', '마지막사용', '메모']);
+    u.appendRow(['고객ID', '가입', '무료사용', '이용권남음', '총생성', '마지막사용', '메모', '오늘날짜', '오늘횟수']);
     u.setFrozenRows(1);
     var g = ss.insertSheet('생성기록');
     g.appendRow(['시각', '고객ID', '용도', '장소·상품', '사진수', '모델', '결과', '초']);
@@ -45,10 +45,11 @@ function snapUser_(uid) {
   var f = sh.createTextFinder(uid).matchEntireCell(true).findNext();
   var row;
   if (f) row = f.getRow();
-  else { sh.appendRow([uid, now_(), 0, 0, 0, '', '']); row = sh.getLastRow(); }
-  var v = sh.getRange(row, 1, 1, 6).getValues()[0];
+  else { sh.appendRow([uid, now_(), 0, 0, 0, '', '', '', 0]); row = sh.getLastRow(); }
+  var v = sh.getRange(row, 1, 1, 9).getValues()[0];
   var freeUsed = Number(v[2]) || 0, paid = Number(v[3]) || 0;
-  return { sh: sh, row: row, freeUsed: freeUsed, paid: paid, total: Number(v[4]) || 0, left: Math.max(0, SNAP_FREE - freeUsed) + paid };
+  var dd = v[7] instanceof Date ? Utilities.formatDate(v[7], TZ, 'yyyy-MM-dd') : String(v[7] || '');
+  return { sh: sh, row: row, freeUsed: freeUsed, paid: paid, total: Number(v[4]) || 0, dayDate: dd, dayCount: Number(v[8]) || 0, left: Math.max(0, SNAP_FREE - freeUsed) + paid };
 }
 
 function snapUse_(u) {
@@ -56,6 +57,17 @@ function snapUse_(u) {
   u.total++;
   u.sh.getRange(u.row, 3, 1, 4).setValues([[u.freeUsed, u.paid, u.total, now_()]]);
   u.left = Math.max(0, SNAP_FREE - u.freeUsed) + u.paid;
+}
+
+/** 실패하면 쓴 횟수 되돌리기 */
+function snapRefund_(uid, wasFree) {
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var u = snapUser_(uid);
+    if (wasFree) u.freeUsed = Math.max(0, u.freeUsed - 1); else u.paid++;
+    u.total = Math.max(0, u.total - 1);
+    u.sh.getRange(u.row, 3, 1, 3).setValues([[u.freeUsed, u.paid, u.total]]);
+  } finally { lock.releaseLock(); }
 }
 
 /** 이용권 넣기 (결제 확인 후 서버 쪽에서만 부름) */
@@ -68,21 +80,25 @@ function snapAddCredits(uid, n, memo) {
 }
 
 function snapGenerate_(uid, a) {
+  // 횟수 확인·차감을 잠금 안에서 먼저 하고, 실패하면 되돌림 (동시 요청 대비)
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
-  var u;
+  var u, today = today_(), p = props_(), dk = 'SNAP_DAY_' + today;
   try {
-    var cache = CacheService.getScriptCache(), dk = 'snapday_' + today_(), uk = 'snapu_' + uid + today_();
-    var day = Number(cache.get(dk) || 0), ud = Number(cache.get(uk) || 0);
+    var day = Number(p.getProperty(dk) || 0);
     if (day >= SNAP_DAY_LIMIT) throw new Error('오늘은 요청이 너무 많아요. 내일 다시 시도해 주세요.');
-    if (ud >= SNAP_USER_DAY) throw new Error('오늘 만들 수 있는 횟수를 다 썼어요. 내일 다시 만나요.');
     u = snapUser_(uid);
+    var ud = u.dayDate === today ? u.dayCount : 0;
+    if (ud >= SNAP_USER_DAY) throw new Error('오늘 만들 수 있는 횟수를 다 썼어요. 내일 다시 만나요.');
     if (u.left <= 0) return { need_pay: true, credits: 0 };
-    cache.put(dk, String(day + 1), 90000); cache.put(uk, String(ud + 1), 90000);
+    p.setProperty(dk, String(day + 1));
+    u.sh.getRange(u.row, 8, 1, 2).setValues([[today, ud + 1]]);
+    u.usedFree = u.freeUsed < SNAP_FREE;
+    snapUse_(u);
   } finally { lock.releaseLock(); }
 
   var t0 = Date.now();
   var imgs = (a.images || []).filter(function (s) { return /^data:image\/(jpeg|png|webp);base64,/.test(s) && s.length < 600000; }).slice(0, 10);
-  if (!imgs.length) throw new Error('사진을 읽지 못했어요. 다시 넣어 주세요.');
+  if (!imgs.length) { snapRefund_(uid, u.usedFree); throw new Error('사진을 읽지 못했어요. 다시 넣어 주세요.'); }
   var msgs = snapPrompt_(a, imgs);
   var res = null, used = '', lastErr = '';
   for (var i = 0; i < SNAP_MODELS.length && !res; i++) {
@@ -95,9 +111,9 @@ function snapGenerate_(uid, a) {
   var log = snapSS_().getSheetByName('생성기록');
   if (!res) {
     log.appendRow([now_(), uid, a.use, String(a.place || '').slice(0, 60), imgs.length, '', '실패: ' + lastErr.slice(0, 200), Math.round((Date.now() - t0) / 1000)]);
+    snapRefund_(uid, u.usedFree);
     throw new Error('만들기에 실패했어요. 잠시 후 다시 시도해 주세요. (횟수는 차감되지 않았어요)');
   }
-  snapUse_(u);
   log.appendRow([now_(), uid, a.use, String(a.place || '').slice(0, 60), imgs.length, used, '성공', Math.round((Date.now() - t0) / 1000)]);
   return { credits: u.left, result: res };
 }
