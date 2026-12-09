@@ -110,6 +110,17 @@ a{color:var(--green2)}
 .msg.err{align-self:flex-start;background:#fdecec;border:1px solid #f3b4b4;color:#b42318;font-size:14px;padding:8px 12px;border-radius:14px}
 .msg.lead{border:1.5px dashed var(--green2);background:rgba(240,250,248,.95)}
 .msg .manual{display:grid;gap:6px;margin-top:8px}
+.attach{display:flex;gap:6px;flex-wrap:wrap;padding-top:8px}.attach:empty{display:none}
+.attach .f{display:flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:4px 4px 4px 6px;font-size:13px;max-width:230px}
+.attach .f img{width:38px;height:38px;object-fit:cover;border-radius:8px}
+.attach .f .ic{font-size:22px;width:38px;text-align:center}
+.attach .f b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.attach .f button{border:0;background:none;cursor:pointer;font-size:18px;color:var(--mute);padding:0 4px}
+.msg .files{display:flex;gap:6px;flex-wrap:wrap;align-items:flex-start;margin-top:6px}
+.msg .files img{max-width:170px;max-height:170px;border-radius:10px;display:block;cursor:zoom-in}
+.msg .files span{background:rgba(255,255,255,.22);border-radius:8px;padding:3px 8px;font-size:13px}
+.chat.drag{outline:3px dashed var(--green);outline-offset:-6px}
+form.send .clip{flex:0 0 48px;width:48px;min-width:48px;padding:0;border-radius:14px;border:1px solid var(--line);background:#fff;font-size:22px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}
 form.send{display:flex;gap:8px;padding-top:10px;border-top:1px solid var(--line)}
 .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
 .roster{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
@@ -122,13 +133,14 @@ form.send{display:flex;gap:8px;padding-top:10px;border-top:1px solid var(--line)
 label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
 /* bottom nav */
+/* 방문 일기 (다꾸 카드) */
 .vd{position:relative;margin:6px 0 14px;padding:20px 14px 10px;background:#fffaf3;border-radius:18px;border:2px dashed #f4b8c8;box-shadow:0 6px 18px rgba(120,60,80,.15);font-family:"Gowun Dodum","Pretendard","Malgun Gothic",sans-serif}
 .vd-tape{position:absolute;top:-11px;left:50%;width:120px;height:22px;margin-left:-60px;background:repeating-linear-gradient(45deg,rgba(255,170,195,.9) 0 8px,rgba(255,232,240,.9) 8px 16px);transform:rotate(-3deg);border-radius:3px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
-.vd-h{font-family:"Jua";font-size:21px;font-weight:400;color:#c0507a;text-align:center;letter-spacing:.02em}
+.vd-h{font-family:"Jua","Gowun Dodum",sans-serif;font-size:21px;font-weight:400;color:#c0507a;text-align:center;letter-spacing:.02em}
 .vd-row{display:flex;gap:12px;overflow-x:auto;padding:12px 6px 8px;scrollbar-width:none}
 .vd-s{flex:none;width:196px;background:var(--c);border-radius:14px;padding:10px 12px 8px;transform:rotate(var(--r));box-shadow:0 3px 8px rgba(0,0,0,.08)}
 .vd-n{font-weight:700;font-size:15.5px;color:#5a3d4a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.vd-big b{font-family:"Jua";font-size:32px;font-weight:400;color:#c0507a;line-height:1.05;margin-right:4px}
+.vd-big b{font-family:"Jua","Gowun Dodum",sans-serif;font-weight:400;font-size:32px;color:#c0507a;line-height:1.05;margin-right:4px}
 .vd-big span{font-size:13.5px;color:#7a5563}
 .vd-sm{font-size:13px;color:#7a5563}
 .vd-b{display:flex;align-items:flex-end;gap:4px;height:42px;margin-top:6px}
@@ -145,7 +157,6 @@ nav button{flex:1;border:0;background:none;color:rgba(255,255,255,.72);font:600 
 nav button i{font-style:normal;font-size:20px;line-height:1.1}
 nav button[aria-selected=true]{color:#f6d77a}
 nav .n{position:absolute;top:0;right:calc(50% - 22px);min-width:18px;padding:0 5px;border-radius:9px;background:#e8584b;color:#fff;font-size:11px;line-height:18px}
-
 </style>
 </head>
 <body>
@@ -202,7 +213,8 @@ nav .n{position:absolute;top:0;right:calc(50% - 22px);min-width:18px;padding:0 5
   </div>
   <div class="glass chat">
     <div class="log" id="gLog"></div>
-    <form class="send" id="gForm"><textarea id="gIn" rows="2" placeholder="AI 직원들에게. @클부장 처럼 부르면 그 직원만 답해요."></textarea><button class="btn" id="gBtn">보내기</button></form>
+    <div class="attach" id="gAtt"></div>
+    <form class="send" id="gForm"><button type="button" class="clip" id="gClip" title="파일·그림 올리기">📎</button><input type="file" id="gFile" multiple hidden accept="image/*,.pdf,.txt,.csv,.tsv,.md,.json,.html,.log,.xlsx,.xls,.docx"><textarea id="gIn" rows="2" placeholder="AI 직원들에게. 📎로 파일·그림도 올려요(붙여넣기·끌어놓기 가능)."></textarea><button class="btn" id="gBtn">보내기</button></form>
   </div>
 </section>
 
@@ -432,7 +444,6 @@ $('#homeAdd').onclick=async()=>{
   catch(e){b.textContent='📲 홈 화면에 추가';alert('열기 실패: '+errMsg(e))}
 };
 
-
 /* ---------------- 방문 일기 ---------------- */
 const VD_STK=['🌷','🍓','🐰','🌼','🧸','🍑','🌈','🐣','🍀','💌'];
 const VD_PAL=['#ffd6e0','#ffecc0','#d9f2d4','#d8e7ff','#ecdfff','#ffdccb'];
@@ -521,7 +532,9 @@ function bubble(log,m){
     const w=el('span',{class:'who',text:p?p.title:m.who});if(p)w.style.color=p.color;if(m.who==='진행자')w.style.color='var(--green2)';
     if(p||m.model)w.append(el('small',{text:(p?p.who:'')+(m.model?' · '+m.model.split('/').pop():'')}));d.append(w);
   }
-  d.append(rich(m.text,cls==='me'||cls==='sys'||cls==='err'));log.append(d);clampIt(d);log.scrollTop=log.scrollHeight;return d;
+  d.append(rich(m.text,cls==='me'||cls==='sys'||cls==='err'));
+  if(m.files&&m.files.length){const fb=el('div',{class:'files'});m.files.forEach(f=>{if(f.kind==='img'){const im=el('img',{src:f.data,alt:f.name});im.onclick=()=>window.open().document.write('<img src="'+f.data+'" style="max-width:100%">');fb.append(im)}else fb.append(el('span',{text:(f.kind==='pdf'?'📕 ':'📄 ')+f.name}))});d.append(fb)}
+  log.append(d);clampIt(d);log.scrollTop=log.scrollHeight;return d;
 }
 const note=(log,text,cls='sys')=>bubble(log,{text,cls});
 
@@ -545,7 +558,8 @@ async function loadCmdLog(){
 /* ---------------- AI 단톡방 ---------------- */
 let gMsgs=[],busy=false,stop=false;const gLog=$('#gLog');
 const staffOn=()=>S.staff.filter(p=>p.on&&(p.manual||p.model));
-function transcript(n=40){return gMsgs.slice(-n).map(m=>('['+(m.who==='나'?'대표':m.who)+'] '+(m.text))).join('\n\n')}
+const fileNote=m=>m.files&&m.files.length?'\n[첨부: '+m.files.map(f=>f.name).join(', ')+']':'';
+function transcript(n=40){return gMsgs.slice(-n).map(m=>('['+(m.who==='나'?'대표':m.who)+'] '+(m.text)+fileNote(m))).join('\n\n')}
 function drawRoster(){
   const r=$('#roster');r.innerHTML='';
   S.staff.forEach(p=>{const b=el('button',{class:p.on?'on':'',text:p.title+(p.manual?' ✂':'')});if(p.on)b.style.background=p.color,b.style.borderColor=p.color;
@@ -556,11 +570,25 @@ function buildMessages(p,role){
   const others=staffOn().filter(x=>x.key!==p.key).map(x=>x.title);
   const notice=$('#notice').value.trim();
   const sys=('너는 에이프릴숨 AI 단톡방의 직원 "'+(p.title)+'"('+(p.who)+')이다. 방에는 대표와 '+(others.join(', '))+'가 있다.\n'+(notice?'[공지]\n'+notice+'\n':'')+(role?'[이번에 네가 맡은 일] '+role+'\n':'')+'규칙: 한국어 존댓말. 맡은 일에 집중하고 앞사람 말을 직급으로 짚어 보완·반박. 반복 금지.\n형식(꼭 지켜): 첫 줄은 핵심 결론 한 문장(40자 이내). 그다음 줄마다 \'- \'로 시작하는 짧은 항목 2~4개(각 한 줄, 숫자·금액·날짜는 구체적으로). 인사말·서론·이름표 금지.');
-  const out=[];
-  gMsgs.slice(-40).forEach(m=>{const mine=m.who===p.title;const role2=mine?'assistant':'user';const content=mine?m.text:('['+(m.who==='나'?'대표':m.who)+'] '+(m.text));const last=out[out.length-1];if(last&&last.role===role2)last.content+='\n\n'+content;else out.push({role:role2,content})});
-  if(!out.length||out[0].role!=='user')out.unshift({role:'user',content:'(대화 시작)'});
-  if(out[out.length-1].role!=='user')out.push({role:'user',content:'(네 차례예요. 이어서 말해 주세요.)'});
-  return [{role:'system',content:sys},...out];
+  const out=[],hist=gMsgs.slice(-40);
+  const keep=new Set(hist.filter(m=>m.files&&m.files.length).slice(-3));
+  const add=(role2,parts)=>{const last=out[out.length-1];if(last&&last.role===role2){last.parts.push({type:'text',text:'\n\n'});last.parts.push(...parts)}else out.push({role:role2,parts})};
+  hist.forEach(m=>{const mine=m.who===p.title;const role2=mine?'assistant':'user';const parts=[{type:'text',text:mine?m.text:('['+(m.who==='나'?'대표':m.who)+'] '+(m.text))}];
+    (m.files||[]).forEach(f=>{
+      if(mine)return;
+      if(!keep.has(m)){parts.push({type:'text',text:'\n[예전 첨부: '+f.name+']'});return}
+      if(f.kind==='img'){parts.push({type:'text',text:'\n[첨부 그림: '+f.name+']'});parts.push({type:'image_url',image_url:{url:f.data},name:f.name})}
+      else if(f.kind==='pdf'){parts.push({type:'text',text:'\n[첨부 PDF: '+f.name+']'+(f.text&&f.text.trim()?'\n'+f.text:'')});(f.pages||[]).forEach((u,k)=>parts.push({type:'image_url',image_url:{url:u},name:f.name+' '+(k+1)+'쪽'}))}
+      else parts.push({type:'text',text:'\n[첨부 파일: '+f.name+']\n'+f.text});
+    });
+    add(role2,parts)});
+  if(!out.length||out[0].role!=='user')out.unshift({role:'user',parts:[{type:'text',text:'(대화 시작)'}]});
+  if(out[out.length-1].role!=='user')out.push({role:'user',parts:[{type:'text',text:'(네 차례예요. 이어서 말해 주세요.)'}]});
+  const msgs=out.map(o=>{const allText=o.parts.every(x=>x.type==='text');
+    if(allText)return {role:o.role,content:o.parts.map(x=>x.text).join('')};
+    const c=[];o.parts.forEach(x=>{const l=c[c.length-1];if(x.type==='text'&&l&&l.type==='text')l.text+=x.text;else c.push(Object.assign({},x))});
+    return {role:o.role,content:c}});
+  return [{role:'system',content:sys+(keep.size?'\n첨부된 그림·파일이 있으면 직접 보고 구체적으로 언급해라.':'')},...msgs];
 }
 function manualTurn(p,role){
   return new Promise(res=>{
@@ -584,7 +612,7 @@ async function speak(p,role){
     setTx(w,text);model=p.model}
   const m={who:p.title,model,text};gMsgs.push(m);run('logGroup',m.who,m.model,m.text).catch(()=>{});
 }
-function gBusy(b){busy=b;['#gBtn','#gLead','#gSum','#gClear'].forEach(s=>$(s).disabled=b);$('#gStop').disabled=!b}
+function gBusy(b){busy=b;['#gBtn','#gLead','#gSum','#gClear'].forEach(s=>$(s).disabled=b);if(!b&&gReading)$('#gBtn').disabled=true;$('#gStop').disabled=!b}
 async function gRun(list,question){
   if(busy)return;if(!list.length){note(gLog,'설정 탭에서 키를 저장하고 직원을 켜 주세요.','err');return}
   gBusy(true);stop=false;
@@ -606,12 +634,69 @@ async function gRun(list,question){
 }
 $('#gIn').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('#gForm').requestSubmit()}});
 $('#gForm').onsubmit=e=>{
-  e.preventDefault();const q=$('#gIn').value.trim();if(!q||busy)return;$('#gIn').value='';
+  e.preventDefault();if(busy||gReading)return;let q=$('#gIn').value.trim();const files=gFiles.slice();if(!q&&!files.length)return;$('#gIn').value='';
+  if(!q)q='올린 파일을 보고 의견 주세요.';gFiles=[];drawAtt();
   if(!gMsgs.length)gLog.innerHTML='';
-  const m={who:'나',text:q};gMsgs.push(m);bubble(gLog,m);run('logGroup','나','',q).catch(()=>{});
+  const m={who:'나',text:q,files};gMsgs.push(m);bubble(gLog,m);run('logGroup','나','',q+(files.length?'\n📎 '+files.map(f=>f.name).join(', '):'')).catch(()=>{});
   const called=staffOn().filter(p=>q.includes('@'+p.title)||new RegExp('@'+p.who+'(?![\\w가-힣])','i').test(q));
-  called.length?gRun(called,null):gRun(staffOn(),q);
+  called.length?gRun(called,null):gRun(staffOn(),q+fileNote(m));
 };
+/* ---- 첨부: 그림·PDF·엑셀·워드·글 파일 ---- */
+let gFiles=[],gReading=0;
+const CDN='https:'+'/'+'/cdn.jsdelivr.net/npm/';
+const readAs=(f,how)=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(r.error||new Error('파일을 못 읽었어요'));r['readAs'+how](f)});
+const loadLib=(src,name)=>window[name]?Promise.resolve(window[name]):new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=()=>ok(window[name]);s.onerror=()=>no(new Error('읽기 도구를 못 불러왔어요'));document.head.append(s)});
+async function shrinkImg(f){
+  const url=await readAs(f,'DataURL');const img=new Image();
+  await new Promise((ok,no)=>{img.onload=ok;img.onerror=()=>no(new Error('그림을 못 열었어요'));img.src=url});
+  const k=Math.min(1,1600/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.85);
+}
+async function readPdf(f,n){
+  if(!window.pdfjsWorker)await loadLib(CDN+'pdfjs-dist@3.11.174/build/pdf.worker.min.js','pdfjsWorker');
+  const L=await loadLib(CDN+'pdfjs-dist@3.11.174/build/pdf.min.js','pdfjsLib');
+  const doc=await L.getDocument({data:new Uint8Array(await readAs(f,'ArrayBuffer'))}).promise;
+  const N=Math.min(doc.numPages,40);let text='';
+  for(let i=1;i<=N;i++){const pg=await doc.getPage(i);const tc=await pg.getTextContent();text+='\n[' +i+'쪽]\n'+tc.items.map(t=>t.str+(t.hasEOL?'\n':' ')).join('')}
+  const pages=[];
+  if(text.replace(/\[\d+쪽\]|\s/g,'').length<N*40){ /* 글자가 거의 없으면 스캔본: 앞 4쪽을 그림으로 */
+    for(let i=1;i<=Math.min(N,4);i++){const pg=await doc.getPage(i);const v0=pg.getViewport({scale:1});const vp=pg.getViewport({scale:Math.min(2,1400/Math.max(v0.width,v0.height))});
+      const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+      await pg.render({canvasContext:x,viewport:vp}).promise;pages.push(c.toDataURL('image/jpeg',.82))}
+  }
+  return {kind:'pdf',name:n,text:(doc.numPages>N?'(앞 '+N+'쪽만)\n':'')+text.slice(0,80000),pages};
+}
+async function addFiles(list){
+  list=[...list];if(!list.length)return;gReading++;$('#gBtn').disabled=true;const w=note(gLog,'파일 읽는 중…');
+  for(const f of list){
+    const n=f.name&&f.name!=='image.png'?f.name:'붙여넣은 그림 '+(gFiles.length+1)+'.jpg';
+    if(gFiles.length>=8){note(gLog,'한 번에 8개까지 올릴 수 있어요.','err');break}
+    try{
+      if(/^image\//.test(f.type)||/\.(jpe?g|png|gif|webp|heic|bmp)$/i.test(n))gFiles.push({kind:'img',name:n,data:await shrinkImg(f)});
+      else if(f.type==='application/pdf'||/\.pdf$/i.test(n)){if(f.size>30e6)throw new Error('PDF는 30MB까지 돼요');gFiles.push(await readPdf(f,n))}
+      else if(/\.xlsx?$/i.test(n)){const X=await loadLib(CDN+'xlsx@0.18.5/dist/xlsx.full.min.js','XLSX');const wb=X.read(await readAs(f,'ArrayBuffer'));
+        gFiles.push({kind:'txt',name:n,text:wb.SheetNames.map(s=>'## '+s+'\n'+X.utils.sheet_to_csv(wb.Sheets[s])).join('\n\n').slice(0,60000)})}
+      else if(/\.docx$/i.test(n)){const M=await loadLib(CDN+'mammoth@1.8.0/mammoth.browser.min.js','mammoth');const r=await M.extractRawText({arrayBuffer:await readAs(f,'ArrayBuffer')});gFiles.push({kind:'txt',name:n,text:r.value.slice(0,60000)})}
+      else if(/^text\//.test(f.type)||/\.(txt|csv|tsv|md|json|html?|log|xml)$/i.test(n)){if(f.size>2e6)throw new Error('글 파일은 2MB까지 돼요');gFiles.push({kind:'txt',name:n,text:(await readAs(f,'Text')).slice(0,60000)})}
+      else throw new Error('이 종류는 아직 못 읽어요 (그림·PDF·엑셀·워드·글 파일 가능)');
+    }catch(e){note(gLog,n+': '+errMsg(e),'err')}
+  }
+  w.remove();gReading--;if(!busy)$('#gBtn').disabled=false;drawAtt();$('#gIn').focus();
+}
+function drawAtt(){
+  const box=$('#gAtt');box.innerHTML='';
+  gFiles.forEach((f,i)=>{const x=el('button',{type:'button',title:'빼기',text:'×'});x.onclick=()=>{gFiles.splice(i,1);drawAtt()};
+    box.append(el('div',{class:'f'},f.kind==='img'?el('img',{src:f.data,alt:''}):el('span',{class:'ic',text:f.kind==='pdf'?'📕':'📄'}),el('b',{text:f.name}),x))});
+}
+$('#gClip').onclick=()=>$('#gFile').click();
+$('#gFile').onchange=e=>{addFiles(e.target.files);e.target.value=''};
+$('#gIn').addEventListener('paste',e=>{const fs=e.clipboardData&&e.clipboardData.files;if(fs&&fs.length){e.preventDefault();addFiles(fs)}});
+(()=>{const box=$('#gLog').closest('.chat');let n=0;
+  box.addEventListener('dragenter',e=>{e.preventDefault();n++;box.classList.add('drag')});
+  box.addEventListener('dragover',e=>e.preventDefault());
+  box.addEventListener('dragleave',()=>{if(--n<=0){n=0;box.classList.remove('drag')}});
+  box.addEventListener('drop',e=>{e.preventDefault();n=0;box.classList.remove('drag');addFiles(e.dataTransfer.files)});
+})();
 $('#gStop').onclick=()=>{stop=true;note(gLog,'이번 답이 끝나면 멈춰요.')};
 $('#gLead').onclick=async()=>{
   if(busy)return;const goal=[...gMsgs].reverse().find(m=>m.who==='나')?.text;
