@@ -101,9 +101,10 @@ function snapGenerate_(uid, a) {
   if (!imgs.length) { snapRefund_(uid, u.usedFree); throw new Error('사진을 읽지 못했어요. 다시 넣어 주세요.'); }
   var msgs = snapPrompt_(a, imgs);
   var res = null, used = '', lastErr = '';
+  SNAP_COST = 0;
   for (var i = 0; i < SNAP_MODELS.length && !res; i++) {
     try {
-      var txt = llm_(SNAP_MODELS[i], msgs, 6000, { temperature: 0.8 });
+      var txt = snapLlm_(SNAP_MODELS[i], msgs);
       res = snapClean_(json_(txt), imgs.length);
       used = SNAP_MODELS[i];
     } catch (e) { lastErr = String(e.message || e); }
@@ -114,7 +115,7 @@ function snapGenerate_(uid, a) {
     snapRefund_(uid, u.usedFree);
     throw new Error('만들기에 실패했어요. 잠시 후 다시 시도해 주세요. (횟수는 차감되지 않았어요)');
   }
-  log.appendRow([now_(), uid, a.use, String(a.place || '').slice(0, 60), imgs.length, used, '성공', Math.round((Date.now() - t0) / 1000)]);
+  log.appendRow([now_(), uid, a.use, String(a.place || '').slice(0, 60), imgs.length, used, '성공 $' + SNAP_COST.toFixed(4), Math.round((Date.now() - t0) / 1000)]);
   return { credits: u.left, result: res };
 }
 
@@ -173,4 +174,19 @@ function snapClean_(r, n) {
     reel: { hook: s(rl.hook, 40), lines: lines.slice(0, n), outro: s(rl.outro, 40) },
     ig_caption: s(r.ig_caption, 2000), hashtags: (r.hashtags || []).slice(0, 25).map(function (x) { return s(x, 30); }), threads: s(r.threads, 500)
   };
+}
+
+var SNAP_COST = 0;
+/** AI 호출 (사용 비용도 받아서 기록) */
+function snapLlm_(model, messages) {
+  var r = UrlFetchApp.fetch(API_BASE + '/chat/completions', {
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    headers: { Authorization: 'Bearer ' + key_() },
+    payload: JSON.stringify({ model: model, messages: messages, max_tokens: 6000, temperature: 0.8, usage: { include: true } })
+  });
+  var code = r.getResponseCode(), j;
+  try { j = JSON.parse(r.getContentText()); } catch (e) { throw new Error('HTTP ' + code); }
+  if (code !== 200 || j.error) throw new Error((j.error && j.error.message) || ('HTTP ' + code));
+  if (j.usage && j.usage.cost) SNAP_COST += Number(j.usage.cost) || 0;
+  return ((j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '').trim();
 }
