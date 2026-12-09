@@ -6,7 +6,7 @@
 var SNAP_FREE = 3;            // 처음 무료 횟수
 var SNAP_DAY_LIMIT = 400;     // 하루 전체 생성 상한(비용 보호)
 var SNAP_USER_DAY = 15;       // 한 사람 하루 상한
-var SNAP_MODELS = ['anthropic/claude-sonnet-5.5', 'google/gemini-3.8-flash', 'openai/gpt-5.4-mini'];
+var SNAP_MODELS = ['google/gemini-3.8-flash', 'anthropic/claude-sonnet-5.5', 'openai/gpt-5.4-mini'];
 
 function snapHandle_(b) {
   var out;
@@ -107,7 +107,7 @@ function snapGenerate_(uid, a) {
       var txt = snapLlm_(SNAP_MODELS[i], msgs);
       res = snapClean_(json_(txt), imgs.length);
       used = SNAP_MODELS[i];
-    } catch (e) { lastErr = String(e.message || e); }
+    } catch (e) { lastErr += SNAP_MODELS[i] + ': ' + String(e.message || e).slice(0, 120) + ' / '; }
   }
   var log = snapSS_().getSheetByName('생성기록');
   if (!res) {
@@ -115,7 +115,7 @@ function snapGenerate_(uid, a) {
     snapRefund_(uid, u.usedFree);
     throw new Error('만들기에 실패했어요. 잠시 후 다시 시도해 주세요. (횟수는 차감되지 않았어요)');
   }
-  log.appendRow([now_(), uid, a.use, String(a.place || '').slice(0, 60), imgs.length, used, '성공 $' + SNAP_COST.toFixed(4), Math.round((Date.now() - t0) / 1000)]);
+  log.appendRow([now_(), uid, a.use, String(a.place || '').slice(0, 60), imgs.length, used, '성공 $' + SNAP_COST.toFixed(4) + (lastErr ? ' (앞 실패: ' + lastErr.slice(0, 200) + ')' : ''), Math.round((Date.now() - t0) / 1000)]);
   return { credits: u.left, result: res };
 }
 
