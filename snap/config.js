@@ -5,3 +5,5 @@ window.SNAP_CONFIG = {
   MARK_TEXT: '찰칵로그로 만듦',
   PLANS: [] // 가격 승인 후 채움: {name, desc, price, url}
 };
+
+/* build 2026-12-10a */

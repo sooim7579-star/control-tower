@@ -128,3 +128,5 @@ window.I18N={lang:L,name:NAMES[L],T:T,apply:apply,body:F[0],display:F[1],display
 window.T=T;
 if(document.readyState!=='loading')apply();else document.addEventListener('DOMContentLoaded',function(){apply()});
 })();
+
+/* build 2026-12-10a */
