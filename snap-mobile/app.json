@@ -68,7 +68,9 @@
       "webUrl": "https://wannastar.sumandshim.com/",
       "eas": {
         "projectId": "3c31dc3d-1199-4274-abcb-ce21244c6a26"
-      }
+      },
+      "rcIosKey": "",
+      "rcAndroidKey": ""
     },
     "backgroundColor": "#15122b",
     "owner": "sooim75"

@@ -806,11 +806,27 @@ $('#remakeReel').onclick=function(){renderReel()};
 function openShop(){
   $('#vMake').classList.add('hide');$('#vResult').classList.add('hide');$('#vShop').classList.remove('hide');
   $('#stickyMake').classList.add('hide');$('#stickyRes').classList.add('hide');
-  var ps=NATIVE?[]:(LANG==='ko'?(CFG.PLANS||[]):intlPlans());var sn=document.querySelector('[data-i=shopNote]');if(sn)sn.classList.toggle('hide',NATIVE);
+  var ps=NATIVE?iapPlans():(LANG==='ko'?(CFG.PLANS||[]):intlPlans());var sn=document.querySelector('[data-i=shopNote]');if(sn)sn.classList.toggle('hide',NATIVE&&!ps.length);
+  var rs=$('#iapRestore');if(NATIVE&&ps.length&&!rs){rs=document.createElement('button');rs.id='iapRestore';rs.className='lnk';rs.style.cssText='display:block;margin:10px auto 0;font-size:13px';rs.textContent=T('iapRestore');$('#plans').parentNode.appendChild(rs);rs.onclick=function(){nativeCall({type:'restore'}).then(function(r){if(r.ok)toast(T('iapRestored'));refreshCredits()})}}
   $('#plans').innerHTML=ps.length?ps.map(function(p,i){return '<div class="plan'+(p.best?' best':'')+'"><div>'+(p.best?'<span class="bestTag">'+T('planBest')+'</span>':'')+'<b>'+esc(p.name)+'</b><small>'+esc(p.desc)+'</small></div><button class="btn" style="width:auto;padding:11px 16px;font-size:15px" data-k="'+i+'">'+esc(p.price)+'</button></div>'}).join(''):'<p class="hint">'+T(NATIVE?'shopApp':'shopSoon')+'</p>';
-  $$('#plans [data-k]').forEach(function(b){b.onclick=function(){var p=ps[+b.dataset.k];if(!p)return;if(p.amount)return payPlan(p);if(p.rc)return payIntl(p);if(p.url)location.href=p.url.replace('{uid}',encodeURIComponent(ownerId()))}});
+  $$('#plans [data-k]').forEach(function(b){b.onclick=function(){var p=ps[+b.dataset.k];if(!p)return;if(p.iap)return buyIap(p);if(p.amount)return payPlan(p);if(p.rc)return payIntl(p);if(p.url)location.href=p.url.replace('{uid}',encodeURIComponent(ownerId()))}});
 }
 $('#credit').onclick=function(){if(TOK&&!DEMO)openMy();else openShop()};
+/* 앱(애플·구글 인앱결제): 로그인한 계정에 횟수 충전 */
+function iapPlans(){return (window.__IAP||[]).map(function(x){var c=(CFG.PLANS||[]).filter(function(p){return p.id===x.id})[0]||{};return {id:x.id,iap:true,price:x.price,best:x.id==='s30',name:planLabel(x.id),desc:LANG==='ko'?String(c.desc||'').replace(/^출시 기념 가격 · /,''):''}})}
+function nativeCall(m){var id=++nid;m.id=id;return new Promise(function(res){nwait[id]=res;window.ReactNativeWebView.postMessage(JSON.stringify(m))})}
+function refreshCredits(){api('credits',{}).then(function(j){setCredit(j.credits)}).catch(function(){})}
+function buyIap(p){
+  if(!TOK||!ACCT){toast(T('iapLogin'));openIbx();return}
+  var bs=$$('#plans [data-k]');bs.forEach(function(b){b.disabled=true});
+  nativeCall({type:'buy',pkg:p.id,uid:ACCT.id}).then(function(r){
+    bs.forEach(function(b){b.disabled=false});
+    if(!r.ok)return;
+    toast(T('iapDone'));var before=null,k=0;
+    (function poll(){api('credits',{}).then(function(j){setCredit(j.credits);if(before===null)before=j.credits;if(++k<8&&j.credits<=before)setTimeout(poll,3000)}).catch(function(){})})();
+  });
+}
+window.__iapReady=function(){if(!$('#vShop').classList.contains('hide'))openShop()};
 
 /* ---------- 내 정보(마이페이지): 남은 횟수·구독·결제 내역·개인정보 ---------- */
 function fmtD(t,hm){if(!t)return '';var d=new Date(t),p=function(x){return ('0'+x).slice(-2)};return d.getFullYear()+'.'+(d.getMonth()+1)+'.'+d.getDate()+(hm?' '+p(d.getHours())+':'+p(d.getMinutes()):'')}
@@ -824,10 +840,11 @@ $('#mpClose').onclick=closeMy;
 function myOut(msg){localStorage.removeItem('ws_cur');localStorage.removeItem('ws_tab');setLogin(null);closeMy();api('credits',{}).then(function(j){setCredit(j.credits)}).catch(function(){});refreshCount();toast(T(msg))}
 function drawMy(j){
   setCredit(j.left);
-  var h='<div class="acc"><p class="em"><span>'+esc(j.email)+'</span></p><p class="k">'+T('mpLeft')+'</p><p class="n">'+j.left+'<small>'+T('mpTimes')+'</small></p><p class="br">'+T('mpSplit',{f:j.free,p:j.paid})+'</p>'+(NATIVE?'':'<button id="mpBuy">✦ '+T('mpBuy')+'</button>')+'</div>';
+  var h='<div class="acc"><p class="em"><span>'+esc(j.email)+'</span></p><p class="k">'+T('mpLeft')+'</p><p class="n">'+j.left+'<small>'+T('mpTimes')+'</small></p><p class="br">'+T('mpSplit',{f:j.free,p:j.paid})+'</p>'+(NATIVE&&!(window.__IAP||[]).length?'':'<button id="mpBuy">✦ '+T('mpBuy')+'</button>')+'</div>';
   var subs=(j.subs||[]).filter(function(s){return s.state!=='해지'||s.end>Date.now()-864e5*40});
   h+='<div class="box"><h4>'+T('mpSub')+'</h4>';
   if(!subs.length)h+='<p class="empty">'+T('mpNoSub')+'</p>';
+  if(NATIVE)h+='<div class="row2"><button id="mpStoreSub">'+T('iapManage')+'</button></div>';
   subs.forEach(function(s){
     var on=s.state==='이용 중',wait=s.state==='해지요청';
     h+='<h4 style="margin-top:4px"><span class="sub1" style="margin:0">'+esc(planLabel(s.plan))+'</span><span class="badge'+(on?'':wait?' wait':' off')+'">'+(on?'● '+T('mpOn'):wait?T('mpWait'):T('mpOff'))+'</span></h4>';
@@ -846,6 +863,7 @@ function drawMy(j){
   h+='<p class="foot">'+T('mpFoot')+'</p>';
   $('#mpBody').innerHTML=h;
   if($('#mpBuy'))$('#mpBuy').onclick=function(){closeMy();openShop()};
+  if($('#mpStoreSub'))$('#mpStoreSub').onclick=function(){nativeCall({type:'manageSubs'})};
   $$('#mpBody [data-go]').forEach(function(x){x.onclick=function(){window.open(x.dataset.go,'_blank')}});
   $$('#mpBody [data-cancel]').forEach(function(x){x.onclick=function(){if(!confirm(T('mpCancelQ')))return;x.disabled=true;api('subCancel',{no:x.dataset.cancel}).then(function(r){toast(T(r.state==='해지'?'mpCancelDone':'mpCancelWait'));openMy()}).catch(function(e){x.disabled=false;toast(e.message||T('fail'))})}});
   $('#mpOut').onclick=function(){api('logout',{}).catch(function(){}).then(function(){myOut('mpOutDone')})};
@@ -1084,7 +1102,7 @@ api('credits',{}).then(function(j){setCredit(j.credits)}).catch(function(){setCr
   var w=document.querySelector('.wrap');w.insertBefore(d,w.firstChild);
   if(moved)try{history.replaceState(null,'',location.pathname+location.search.replace(/[?&]a2hs=1/,'').replace(/^&/,'?')+location.hash)}catch(e){}
 })();
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
+if(!NATIVE&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
 
 /* ---------- 체험용(서버 없이 화면 확인) ---------- */
 function demoApi(fn,args){
