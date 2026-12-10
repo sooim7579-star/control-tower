@@ -542,5 +542,5 @@ function demo(a){
     clips.push({s:+s.toFixed(2),e:+e.toFixed(2),title:q[0]+' #shorts',hook:q[0],hl:q[1],why:'첫 3초에 결론을 먼저 말해 끝까지 보게 만드는 구간이에요',desc:q[2]+'\n\n영상 전체는 채널에서 볼 수 있어요.',hashtags:['쇼츠','꿀팁','일상'],fx:.5,subs:subs,score:90-i*7})}
   return new Promise(function(r){setTimeout(function(){r({credits:2,result:{summary:'아침 루틴과 생활 꿀팁을 이야기하는 영상이에요.',clips:clips}})},900)});
 }
-window.WS_SHORTS={slot:function(x){SLOT=x},state:function(){return {mp:MP&&{dur:MP.dur,dw:MP.dw,dh:MP.dh,rot:MP.rot,fps:MP.fps,a:!!MP.a},b:!!V.b,jobs:JOBS.map(function(j){return {i:j.i,done:!!j.blob,fail:!!j.fail,size:j.blob&&j.blob.size}})}},blob:function(i){return JOBS[i]&&JOBS[i].blob}};
+window.WS_SHORTS={still:function(srcs,c,lay,sub,ta){var old=o.sub;if(sub)o.sub=sub;var cv=document.createElement('canvas');cv.width=1080;cv.height=1920;var F=srcs.map(function(q){return {fr:q.el,m:{dw:q.w,dh:q.h,rot:0}}});if(lay!=='duo')MP=F[0].m;compose(cv.getContext('2d'),F,ta==null?c.s+.5:ta,c,1080,1920,lay,ta==null);o.sub=old;return cv.toDataURL('image/jpeg',.9)},slot:function(x){SLOT=x},state:function(){return {mp:MP&&{dur:MP.dur,dw:MP.dw,dh:MP.dh,rot:MP.rot,fps:MP.fps,a:!!MP.a},b:!!V.b,jobs:JOBS.map(function(j){return {i:j.i,done:!!j.blob,fail:!!j.fail,size:j.blob&&j.blob.size}})}},blob:function(i){return JOBS[i]&&JOBS[i].blob}};
 })();
