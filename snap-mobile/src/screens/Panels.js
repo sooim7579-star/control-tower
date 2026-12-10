@@ -2,6 +2,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { View, Pressable, ScrollView, StyleSheet, Image, Animated, Easing, Linking, Platform, Alert, ActivityIndicator, Modal, KeyboardAvoidingView } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
+import { LinearGradient } from 'expo-linear-gradient';
 import Constants from 'expo-constants';
 import { C, F, Txt, Btn, Input, Star, Icon, ICON, Hint } from '../ui/kit';
 import { T, TT, LANG } from '../i18n';
@@ -68,7 +69,7 @@ export function Shop({ visible, onClose, onNeedLogin, toast, onCredits }) {
           <View style={{ flex: 1 }}>
             {p.best ? <View style={st.bestTag}><Txt style={{ fontSize: 11, fontFamily: F.xb, color: '#1b1407' }}>{T('planBest')}</Txt></View> : null}
             <Txt style={{ fontFamily: F.b, fontSize: 16 }}>{T(p.sub ? 'planSubName' : 'planName', { n: p.n })}</Txt>
-            <Txt style={{ color: C.sub, fontSize: 13, marginTop: 3, lineHeight: 19 }}>{T(p.sub ? 'planSubDesc' : 'planDesc', { n: p.n })}</Txt>
+            <Txt style={{ color: C.sub, fontSize: 13, marginTop: 3, lineHeight: 19 }}>{LANG === 'ko' && KO_DESC[p.id] ? KO_DESC[p.id] : T(p.sub ? 'planSubDesc' : 'planDesc', { n: p.n })}</Txt>
           </View>
           <Btn small style={{ paddingHorizontal: 16, paddingVertical: 11 }} title={p.sub ? T('perMonth', { p: p.price }) : p.price} busy={busy === p.id} disabled={!!busy && busy !== p.id} onPress={() => buy(p)} />
         </View>
@@ -167,7 +168,7 @@ export function Inbox({ visible, onClose, loggedIn, acct, onLogin, onLogout, onO
                       <View style={st.chp}><Txt style={st.chpT}>{T('wkPics', { n: i.n || 0 })}</Txt></View>
                     </View>
                   </View>
-                  <Txt style={{ fontSize: 20, color: C.mute }}>›</Txt>
+                  <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: C.paper, alignItems: 'center', justifyContent: 'center' }}><Txt style={{ fontSize: 16, fontFamily: F.xb, color: C.ink }}>›</Txt></View>
                 </Pressable>
               );
             })}
@@ -226,7 +227,7 @@ export function MyPage({ visible, onClose, loggedIn, onLogin, onShop, onInbox, o
           <Txt style={st.accK}>{T('mpGuestK')}</Txt>
           <Txt style={{ color: '#fff', fontSize: 24, fontFamily: F.xb, marginTop: 6, marginBottom: 8 }}>{T('mpGuestT')}</Txt>
           <Txt style={st.accBr}>{TT('mpGuestS')}</Txt>
-          <Pressable onPress={onLogin} style={st.accBtn}><Txt style={st.accBtnT}>{T('mpLogin')}</Txt></Pressable>
+          <Pressable onPress={onLogin} style={st.accBtn}><LinearGradient colors={['#f3dca3', '#c8a35a']} start={{ x: 0, y: 0.4 }} end={{ x: 1, y: 0.6 }} style={StyleSheet.absoluteFill} /><Txt style={st.accBtnT}>{T('mpLogin')}</Txt></Pressable>
         </View>
         <View style={st.box}><Pressable onPress={onShop} style={st.li}><Txt style={{ fontSize: 15, fontFamily: F.sb, flex: 1 }}>{T('mpBuy')}</Txt><Txt style={{ color: C.mute }}>›</Txt></Pressable></View>
         {Help}
@@ -243,7 +244,7 @@ export function MyPage({ visible, onClose, loggedIn, onLogin, onShop, onInbox, o
           <Txt style={[st.accK, { marginTop: 14 }]}>{T('mpLeft')}</Txt>
           <Txt style={{ color: '#fff', fontSize: 44, fontFamily: F.xb, letterSpacing: -1 }}>{j.left}<Txt style={{ fontSize: 16, color: 'rgba(255,255,255,0.7)', fontFamily: F.sb }}> {T('mpTimes')}</Txt></Txt>
           <Txt style={st.accBr}>{T('mpSplit', { f: j.free, p: j.paid })}</Txt>
-          <Pressable onPress={onShop} style={st.accBtn}><Txt style={st.accBtnT}>✦ {T('mpBuy')}</Txt></Pressable>
+          <Pressable onPress={onShop} style={st.accBtn}><LinearGradient colors={['#f3dca3', '#c8a35a']} start={{ x: 0, y: 0.4 }} end={{ x: 1, y: 0.6 }} style={StyleSheet.absoluteFill} /><Txt style={st.accBtnT}>✦ {T('mpBuy')}</Txt></Pressable>
         </View>
         <View style={st.box}>
           <Txt style={st.boxH}>{T('mpSub')}</Txt>
@@ -253,8 +254,8 @@ export function MyPage({ visible, onClose, loggedIn, onLogin, onShop, onInbox, o
             return (
               <View key={i} style={[{ paddingVertical: 10 }, i > 0 && st.liB]}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                  <Txt style={{ fontFamily: F.b, fontSize: 15, flex: 1 }}>{planLabel(s.plan)}{isStore(s.via) ? ' · ' + T('pv_' + s.via) : ''}</Txt>
-                  <View style={[st.badge, !on && (wait ? st.badgeW : st.badgeO)]}><Txt style={{ fontSize: 11.5, fontFamily: F.b, color: on ? '#1d6b3a' : wait ? '#8a6a2c' : C.sub }}>{on ? '● ' + T('mpOn') : wait ? T('mpWait') : T('mpOff')}</Txt></View>
+                  <Txt style={{ fontFamily: F.xb, fontSize: 17, letterSpacing: -0.3, flex: 1 }}>{planLabel(s.plan)}{isStore(s.via) ? ' · ' + T('pv_' + s.via) : ''}</Txt>
+                  <View style={[st.badge, !on && (wait ? st.badgeW : st.badgeO)]}><Txt style={{ fontSize: 11.5, fontFamily: F.b, color: on ? '#0c7a43' : wait ? '#9a6a00' : C.sub }}>{on ? '● ' + T('mpOn') : wait ? T('mpWait') : T('mpOff')}</Txt></View>
                 </View>
                 <Txt style={{ color: C.sub, fontSize: 13, lineHeight: 19, marginTop: 4 }}>
                   {isStore(s.via) ? T('mpStoreSub', { store: T('pv_' + s.via) }) : on ? T('mpSubInfo', { d: s.day > 28 ? T('mpLastDay') : s.day, p: money(s.price), next: fmtD(nextPay(s.day)) }) : wait ? T('mpWaitInfo') : T('mpOffInfo', { d: fmtD(s.end) })}
@@ -264,7 +265,7 @@ export function MyPage({ visible, onClose, loggedIn, onLogin, onShop, onInbox, o
               </View>
             );
           })}
-          <Pressable onPress={iapManage} style={{ marginTop: 8 }}><Txt style={{ fontSize: 12.5, color: C.sub, textDecorationLine: 'underline' }}>{T('mpStoreSub', { store })}</Txt></Pressable>
+          {!subs.some((s) => isStore(s.via)) ? <Pressable onPress={iapManage} style={{ marginTop: 8 }}><Txt style={{ fontSize: 12.5, color: C.sub, textDecorationLine: 'underline' }}>{T('mpStoreSub', { store })}</Txt></Pressable> : null}
         </View>
         <View style={st.box}>
           <Txt style={st.boxH}>{T('mpPays')}</Txt>
@@ -284,7 +285,7 @@ export function MyPage({ visible, onClose, loggedIn, onLogin, onShop, onInbox, o
                     ) : null}
                 </View>
                 <View style={{ alignItems: 'flex-end' }}>
-                  <Txt style={{ fontFamily: F.b, color: c ? '#b3261e' : C.ink }}>{(p.n > 0 ? '+' : '') + p.n + T('mpTimes')}</Txt>
+                  <Txt style={{ fontFamily: F.xb, fontSize: 14, color: c ? '#b3261e' : '#0c7a43' }}>{(p.n > 0 ? '+' : '') + p.n + T('mpTimes')}</Txt>
                   <Txt style={{ color: C.mute, fontSize: 12, marginTop: 3 }}>{c ? T('mpRefund') + ' ' : ''}{money(p.price)}</Txt>
                 </View>
               </View>
@@ -387,6 +388,8 @@ export function Offline({ onRetry }) {
   );
 }
 
+/* 한국어 설명은 웹 판매 화면 문구 그대로 */
+const KO_DESC = { s10: '출시 기념 가격 · 카드뉴스·릴스·블로그 글 10번 만들기', s30: '출시 기념 가격 · 30번 만들기, 한 달 매일 올리기', s100: '출시 기념 가격 · 100번 만들기, 가게·브랜드용', m30: '출시 기념 가격 · 매달 30회 자동 충전, 언제든 해지' };
 const st = StyleSheet.create({
   ovtop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingTop: 22, paddingBottom: 12 },
   closeP: { backgroundColor: '#fff', borderWidth: 1, borderColor: C.line, borderRadius: 999, paddingVertical: 8, paddingHorizontal: 14 },
@@ -397,27 +400,27 @@ const st = StyleSheet.create({
   check: { width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, borderColor: C.line2, alignItems: 'center', justifyContent: 'center' },
   lnk: { fontSize: 12.5, color: C.sub, textDecorationLine: 'underline' },
   acct: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#fff', borderRadius: 16, padding: 12, borderWidth: 1, borderColor: C.line },
-  acctB: { borderWidth: 1, borderColor: C.line2, borderRadius: 999, paddingVertical: 6, paddingHorizontal: 10 },
-  acctT: { fontSize: 12.5, fontFamily: F.sb },
+  acctB: { paddingVertical: 6, paddingHorizontal: 4 },
+  acctT: { fontSize: 12.5, color: C.sub, textDecorationLine: 'underline' },
   lgc: { backgroundColor: '#fff', borderRadius: 22, padding: 20, borderWidth: 1, borderColor: C.line },
   empty: { backgroundColor: '#fff', borderRadius: 18, padding: 28, borderWidth: 1, borderColor: C.line },
-  wk: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#fff', borderRadius: 18, padding: 10, marginBottom: 8, borderWidth: 1, borderColor: C.line },
-  wkI: { width: 64, height: 80, borderRadius: 10 },
-  chp: { backgroundColor: C.paper, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 },
-  chpT: { fontSize: 11.5, color: C.ink2, fontFamily: F.sb },
-  acc: { borderRadius: 22, backgroundColor: C.night, padding: 22, marginTop: 4 },
-  accK: { color: C.gold2, fontSize: 12, fontFamily: F.b, letterSpacing: 1 },
-  accBr: { color: 'rgba(255,255,255,0.62)', fontSize: 13, lineHeight: 19 },
-  accBtn: { marginTop: 16, backgroundColor: C.gold2, borderRadius: 14, paddingVertical: 13, alignItems: 'center' },
-  accBtnT: { color: '#1b1407', fontFamily: F.xb, fontSize: 15 },
-  box: { marginTop: 12, backgroundColor: '#fff', borderRadius: 20, paddingHorizontal: 18, paddingVertical: 16, borderWidth: 1, borderColor: C.line },
-  boxH: { fontSize: 12, letterSpacing: 1.2, color: C.mute, fontFamily: F.b, marginBottom: 6 },
+  wk: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#fff', borderRadius: 18, padding: 11, marginBottom: 10, shadowColor: '#121117', shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 1 },
+  wkI: { width: 58, height: 72, borderRadius: 10 },
+  chp: { backgroundColor: C.paper, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 3 },
+  chpT: { fontSize: 10.5, color: C.ink2, fontFamily: F.b },
+  acc: { borderRadius: 22, backgroundColor: C.night, paddingHorizontal: 20, paddingTop: 20, paddingBottom: 18, marginTop: 4, overflow: 'hidden' },
+  accK: { color: 'rgba(255,255,255,0.7)', fontSize: 12.5 },
+  accBr: { color: 'rgba(255,255,255,0.65)', fontSize: 12.5, lineHeight: 19 },
+  accBtn: { marginTop: 16, borderRadius: 999, paddingVertical: 13, alignItems: 'center', overflow: 'hidden' },
+  accBtnT: { color: '#1b1610', fontFamily: F.xb, fontSize: 14.5 },
+  box: { marginTop: 14, backgroundColor: '#fff', borderRadius: 20, padding: 18, borderWidth: 1, borderColor: C.line, shadowColor: '#121117', shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 1 },
+  boxH: { fontSize: 15, letterSpacing: -0.3, color: C.ink, fontFamily: F.xb, marginBottom: 12 },
   li: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12 },
   liB: { borderTopWidth: 1, borderColor: C.line },
   empty2: { color: C.sub, fontSize: 13.5, paddingVertical: 8 },
-  badge: { backgroundColor: '#e7f4ec', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 },
-  badgeW: { backgroundColor: '#f7efdc' }, badgeO: { backgroundColor: '#eee' },
-  smBtn: { marginTop: 8, alignSelf: 'flex-start', borderWidth: 1, borderColor: C.line2, borderRadius: 12, paddingVertical: 9, paddingHorizontal: 14 },
+  badge: { backgroundColor: '#e3f6ea', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  badgeW: { backgroundColor: '#fbf0d4' }, badgeO: { backgroundColor: C.paper },
+  smBtn: { marginTop: 12, alignSelf: 'stretch', alignItems: 'center', borderWidth: 1, borderColor: C.line2, backgroundColor: C.paper, borderRadius: 999, paddingVertical: 11, paddingHorizontal: 14 },
   smBtnT: { fontSize: 13.5, fontFamily: F.sb, color: C.ink },
   dim: { flex: 1, backgroundColor: 'rgba(10,8,16,0.5)', justifyContent: 'flex-end' },
   rf: { backgroundColor: C.paper, borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 22, paddingBottom: 36 },

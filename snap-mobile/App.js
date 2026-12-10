@@ -72,18 +72,18 @@ function Header({ credit, onCredit, onInbox, inboxN, onMy }) {
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
         <Pressable onPress={onCredit} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#fff', borderWidth: 1, borderColor: C.line, borderRadius: 999, paddingVertical: 8, paddingHorizontal: 12 }}>
           <Star size={9} color={C.gold} />
-          <Txt style={{ fontSize: 13, fontFamily: F.sb, color: C.sub }}>{T('credit')} <Txt style={{ fontFamily: F.b, color: C.ink }}>{credit == null ? '-' : credit}</Txt></Txt>
+          <Txt style={{ fontSize: 13, fontFamily: F.b, color: C.ink }}>{credit == null ? '-' : credit}</Txt>
         </Pressable>
         <Pressable onPress={onInbox} accessibilityLabel={T('ibxH')} style={hb}>
           <Svg width={19} height={19} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={2} strokeLinejoin="round"><Rect x="3.5" y="4.5" width="17" height="15" rx="3" /><Path d="M3.5 10.5h17M9.5 14.5h5" /></Svg>
           {inboxN ? <View style={{ position: 'absolute', top: -4, right: -4, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: C.gold, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}><Txt style={{ fontSize: 10.5, fontFamily: F.xb, color: '#1b1407' }}>{inboxN}</Txt></View> : null}
         </Pressable>
-        <Pressable onPress={onMy} accessibilityLabel={T('mpH')} style={hb}><Icon d={ICON.person} size={19} color="#fff" width={2} /></Pressable>
+        <Pressable onPress={onMy} accessibilityLabel={T('mpH')} style={{ alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2 }}><Icon d={ICON.person} size={22} color={C.ink} width={2} /><Txt style={{ fontSize: 10, fontFamily: F.b, color: C.ink, letterSpacing: -0.2 }}>{T('mpBtn')}</Txt></Pressable>
       </View>
     </View>
   );
 }
-const hb = { width: 38, height: 38, borderRadius: 13, backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center' };
+const hb = { width: 40, height: 36, borderRadius: 999, backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center' };
 const isOff = (s) => s.isConnected === false || s.isInternetReachable === false;
 
 function Main() {

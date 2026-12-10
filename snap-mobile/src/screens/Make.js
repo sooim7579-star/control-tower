@@ -52,7 +52,7 @@ function How() {
       <Txt style={{ fontSize: 11, fontFamily: F.b, letterSpacing: 2, color: '#A07A4A' }}>HOW IT WORKS</Txt>
       <Txt style={st.hh}>{T('howH')}</Txt>
       <Step n="1" t={T('how1T')} s={T('how1S')} line>
-        <View style={{ flexDirection: 'row', gap: 6 }}>{[IMG.raw1, IMG.raw2, IMG.raw3, IMG.raw4].map((m, i) => <Image key={i} source={m} style={{ flex: 1, aspectRatio: 1, borderRadius: 10 }} />)}</View>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>{[IMG.raw1, IMG.raw2, IMG.raw3, IMG.raw4].map((m, i) => <View key={i} style={{ width: '23.5%', aspectRatio: 1, borderRadius: 10, overflow: 'hidden' }}><Image source={m} resizeMode="cover" style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: '100%' }} /></View>)}</View>
       </Step>
       <Step n="2" t={T('how2T')} s={T('how2S')} line>
         <View style={st.read}>
@@ -75,8 +75,8 @@ function How() {
         </View>
       </Step>
       <Step n="3" t={T('how3T')} s={T('how3S')}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingRight: 20, paddingBottom: 8 }}>
-          {[IMG.card1, IMG.card2, IMG.card3, IMG.card4].map((m, i) => <Image key={i} source={m} style={{ width: 132, aspectRatio: 4 / 5, borderRadius: 10 }} />)}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingRight: 20, paddingBottom: 8, alignItems: 'flex-start' }}>
+          {[IMG.card1, IMG.card2, IMG.card3, IMG.card4].map((m, i) => <Image key={i} source={m} resizeMode="cover" style={{ width: 120, height: 150, borderRadius: 10 }} />)}
         </ScrollView>
       </Step>
     </View>

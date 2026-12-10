@@ -46,7 +46,7 @@ export const ICON = {
   chev: 'M9 6l6 6-6 6',
 };
 
-export function Txt({ style, ...p }) { return <Text allowFontScaling={false} {...p} style={[{ fontFamily: F.r, color: C.ink, letterSpacing: -0.2 }, style]} />; }
+export function Txt({ style, ...p }) { return <Text allowFontScaling={false} lineBreakStrategyIOS="hangul-word" {...p} style={[{ fontFamily: F.r, color: C.ink, letterSpacing: -0.2 }, style]} />; }
 
 export function Btn({ title, onPress, kind = 'main', disabled, style, small, busy, icon }) {
   const ghost = kind === 'ghost', dark = kind === 'dark';
