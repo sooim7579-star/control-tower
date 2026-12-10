@@ -452,7 +452,7 @@ function snapSetupWorks() {
 }
 
 /* ---------- 결제 → 이용권 (페이앱 결제통보를 Make가 받아 여기로 전달) ---------- */
-var SNAP_PLANS = { s10: { n: 10, krw: 4900 }, s30: { n: 30, krw: 19900 }, s100: { n: 100, krw: 49000 } };
+var SNAP_PLANS = { s10: { n: 10, krw: 4900 }, s30: { n: 30, krw: 12900 }, s100: { n: 100, krw: 34900 } };
 function snapPayCredit_(a) {
   var sec = props_().getProperty('SNAP_PAY_SECRET');
   if (!sec || String(a.secret || '') !== sec) throw new Error('허용되지 않은 요청이에요.');
