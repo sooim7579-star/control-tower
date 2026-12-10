@@ -40,8 +40,11 @@ function nativeFiles(files,action){
 }
 function shareFiles(files,text){
   if(NATIVE){if(text)copyText(text);return nativeFiles(files,'share')}
+  /* 글을 같이 넘기면 휴대폰이 '글 받는 앱'(복사·메모 등)만 보여 주는 경우가 있어 파일만 넘기고, 캡션은 미리 복사 */
+  files=files.map(function(f){var t=(f.type||'').split(';')[0];return t===f.type?f:new File([f],f.name,{type:t})});
   if(navigator.canShare&&navigator.canShare({files:files})){
-    return navigator.share({files:files,text:text||''}).catch(function(e){if(e&&e.name!=='AbortError')toast(T('shareFail'))});
+    if(text){try{navigator.clipboard&&navigator.clipboard.writeText(text).catch(function(){})}catch(e){}toast(T('capCopied'))}
+    return navigator.share({files:files}).catch(function(e){if(e&&e.name!=='AbortError')toast(T('shareFail'))});
   }
   files.forEach(function(f){dl(f,f.name)});toast(T('shareNo'));
   return Promise.resolve();
@@ -790,4 +793,4 @@ function demoApi(fn,args){
 }
 })();
 
-/* build 2026-12-10k */
+/* build 2026-12-10l */
