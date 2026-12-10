@@ -33,6 +33,7 @@ function snapHandle_(b) {
     else if (b.fn === 'myInfo') out = snapMyInfo_(owner, acct);
     else if (b.fn === 'subCancel') out = snapSubCancel_(owner, acct, a);
     else if (b.fn === 'acctDelete') out = snapAcctDelete_(owner, acct, tok);
+    else if (b.fn === 'refundReq') out = snapRefundReq_(owner, acct, a);
     else throw new Error('허용되지 않은 요청이에요.');
   } catch (err) {
     out = { error: String((err && err.message) || err) };
@@ -593,9 +594,11 @@ function snapMyInfo_(owner, acct) {
     var v = sh.getRange(2, 1, n - 1, 9).getValues();
     for (var i = v.length - 1; i >= 0 && pays.length < 50; i--) if (v[i][2] === owner) {
       var id = String(v[i][1]);
-      pays.push({ t: snapTime_(v[i][0]), no: id.indexOf('rc:') === 0 ? '' : id.replace(/-취소$/, ''), plan: v[i][3], price: String(v[i][4]), n: Number(v[i][5]) || 0, state: v[i][6], via: SNAP_PTYPE[String(v[i][7])] || (id.indexOf('rc:') === 0 ? 'paddle' : ''), sub: !!v[i][8] });
+      pays.push({ id: id, t: snapTime_(v[i][0]), no: id.indexOf('rc:') === 0 ? '' : id.replace(/-취소$/, ''), plan: v[i][3], price: String(v[i][4]), n: Number(v[i][5]) || 0, state: v[i][6], via: SNAP_PTYPE[String(v[i][7])] || (id.indexOf('rc:') === 0 ? 'paddle' : ''), sub: !!v[i][8] });
     }
   }
+  var rq = snapRefundMap_(owner);
+  pays.forEach(function (p) { p.rq = rq[p.id] || ''; });
   var subs = [], ss = snapSubSheet_(), m = ss.getLastRow();
   if (m > 1) {
     var sv = ss.getRange(2, 1, m - 1, 9).getValues();
@@ -604,6 +607,31 @@ function snapMyInfo_(owner, acct) {
   var works = 0, ws = snapWorks_(), k = ws.getLastRow();
   if (k > 1) ws.getRange(2, 2, k - 1, 1).getValues().forEach(function (r) { if (r[0] === owner) works++; });
   return { email: email, joined: joined, free: Math.max(0, SNAP_FREE - u.freeUsed), paid: u.paid, left: u.left, pays: pays, subs: subs, works: works };
+}
+/* 환불 요청: 자동 환불은 하지 않고 '환불요청' 시트에 기록 + 운영자 메일. 운영자가 사유를 보고 처리 */
+var SNAP_RF_REASON = { err: '오류로 만들기가 안 됨', nocredit: '결제는 됐는데 횟수가 안 들어옴', dup: '중복 결제', diff: '안내와 다른 서비스', change: '단순 변심(7일 안 쓰지 않은 횟수)', etc: '기타' };
+function snapRefundSheet_() { return snapSheet_('환불요청', ['시각', '계정', '결제번호', '상품', '금액', '남은 횟수', '사유', '상세', '상태', '주인']); }
+function snapRefundMap_(owner) {
+  var sh = snapRefundSheet_(), n = sh.getLastRow(), m = {};
+  if (n > 1) sh.getRange(2, 1, n - 1, 10).getValues().forEach(function (r) { if (r[9] === owner) m[String(r[2])] = String(r[8] || '접수'); });
+  return m;
+}
+function snapRefundReq_(owner, acct, a) {
+  if (!acct) throw new Error('로그인해 주세요.');
+  var id = String(a.id || '').slice(0, 80), why = SNAP_RF_REASON[a.reason], detail = String(a.detail || '').replace(/[\r\n]+/g, ' ').trim().slice(0, 500);
+  if (!id || !why) throw new Error('환불 사유를 골라 주세요.');
+  if ((a.reason === 'etc' || a.reason === 'err') && detail.length < 2) throw new Error('자세한 내용을 적어 주세요.');
+  var sh = snapPaySheet_(), f = sh.createTextFinder(id).matchEntireCell(true).findNext();
+  if (!f || f.getColumn() !== 2) throw new Error('결제를 찾지 못했어요.');
+  var row = sh.getRange(f.getRow(), 1, 1, 9).getValues()[0];
+  if (row[2] !== owner) throw new Error('내 결제가 아니에요.');
+  if (String(row[6]) === '취소') throw new Error('이미 취소된 결제예요.');
+  if (snapRefundMap_(owner)[id]) throw new Error('이미 환불 요청을 받았어요.');
+  var u = snapUser_(owner), acc = snapSheet_('계정', ['계정ID', '이메일', '가입', '마지막로그인', '합친기기']), af = acc.createTextFinder(acct).matchEntireCell(true).findNext();
+  var email = af ? String(acc.getRange(af.getRow(), 2).getValue()) : '';
+  snapRefundSheet_().appendRow([now_(), email || acct, id, row[3], row[4], u.left, why, detail, '접수', owner]);
+  try { MailApp.sendEmail(Session.getEffectiveUser().getEmail(), '[워나스타] 환불 요청 ' + id, '결제번호 ' + id + '\n상품 ' + row[3] + ' · 금액 ' + row[4] + ' · 결제 ' + row[0] + '\n계정 ' + (email || acct) + ' · 지금 남은 횟수 ' + u.left + '\n사유: ' + why + (detail ? '\n상세: ' + detail : '') + '\n\n시트 \'환불요청\'에서 확인 후 처리해 주세요. 자동 환불은 하지 않았어요.'); } catch (e) {}
+  return { ok: true };
 }
 /* 구독 해지: 페이앱 정기결제 해지(연동 KEY가 있으면 바로), 없으면 해지 요청으로 표시하고 운영자에게 메일 */
 function snapSubCancel_(owner, acct, a) {

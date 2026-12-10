@@ -852,7 +852,7 @@ function drawMy(j){
   });
   h+='</div><div class="box"><h4>'+T('mpPays')+'</h4>';
   if(!(j.pays||[]).length)h+='<p class="empty">'+T('mpNoPay')+'</p>';
-  else{h+='<ul class="hist">';(j.pays||[]).forEach(function(p){var c=p.state==='취소';h+='<li><div><b>'+esc(planLabel(p.plan))+(p.sub?' · '+T('mpAuto'):'')+'</b><small>'+fmtD(p.t,1)+(p.via?' · '+T('pv_'+p.via):'')+(p.no?' · '+T('mpNo')+' '+esc(p.no):'')+'</small></div><div class="r"><span class="'+(c?'minus':'plus')+'">'+(p.n>0?'+':'')+p.n+T('mpTimes')+'</span><small>'+(c?T('mpRefund')+' ':'')+esc(money(p.price))+'</small></div></li>'});h+='</ul>'}
+  else{h+='<ul class="hist">';(j.pays||[]).forEach(function(p){var c=p.state==='취소';var RF=(!c&&p.id&&p.via!=='paddle'?'<div class="rfr">'+(p.rq?'<span class="rqs">'+T('rfState',{s:p.rq})+'</span>':'<button data-rf="'+esc(p.id)+'" data-pl="'+esc(planLabel(p.plan))+'" data-pr="'+esc(money(p.price))+'">'+T('rfBtn')+'</button>')+'</div>':'');h+='<li><div><b>'+esc(planLabel(p.plan))+(p.sub?' · '+T('mpAuto'):'')+'</b><small>'+fmtD(p.t,1)+(p.via?' · '+T('pv_'+p.via):'')+(p.no?' · '+T('mpNo')+' '+esc(p.no):'')+'</small>'+RF+'</div><div class="r"><span class="'+(c?'minus':'plus')+'">'+(p.n>0?'+':'')+p.n+T('mpTimes')+'</span><small>'+(c?T('mpRefund')+' ':'')+esc(money(p.price))+'</small></div></li>'});h+='</ul>'}
   h+='</div><div class="box"><h4>'+T('mpPriv')+'</h4><ul class="hist">';
   h+='<li><div><b>'+T('mpEmail')+'</b><small>'+esc(j.email)+(j.joined?' · '+T('mpJoined',{d:fmtD(j.joined)}):'')+'</small></div></li>';
   h+='<li><div><b>'+T('mpWorks')+'</b><small>'+T('mpWorksInfo',{n:j.works})+'</small></div></li>';
@@ -862,6 +862,7 @@ function drawMy(j){
   $('#mpBody').innerHTML=h;
   if($('#mpBuy'))$('#mpBuy').onclick=function(){closeMy();openShop()};
   bindHelp();
+  $$('#mpBody [data-rf]').forEach(function(x){x.onclick=function(){refundSheet(x.dataset)}});
   $$('#mpBody [data-cancel]').forEach(function(x){x.onclick=function(){if(!confirm(T('mpCancelQ')))return;x.disabled=true;api('subCancel',{no:x.dataset.cancel}).then(function(r){toast(T(r.state==='해지'?'mpCancelDone':'mpCancelWait'));openMy()}).catch(function(e){x.disabled=false;toast(e.message||T('fail'))})}});
   $('#mpOut').onclick=function(){api('logout',{}).catch(function(){}).then(function(){myOut('mpOutDone')})};
   $('#mpDel').onclick=function(){if(!confirm(T('mpDelQ')))return;if(!confirm(T('mpDelQ2')))return;api('acctDelete',{}).then(function(){myOut('mpDelDone')}).catch(function(e){toast(e.message||T('fail'))})};
@@ -985,16 +986,33 @@ setLogin(TOK,ACCT);
 /* 페이앱 결제: 로그인한 계정에 이용권이 들어가도록 계정 번호를 함께 보냄 */
 function loadJs(src){return new Promise(function(res,rej){if(document.querySelector('script[src="'+src+'"]'))return res();var s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
 /* 결제 방법 고르기: 네이버페이·애플페이는 카드번호 없이 바로, 정기 구독은 카드 전용이라 바로 카드 */
+var REFUND_URL='https://sumandshim.com/wannastar-refunds/';
 function payPlan(p){
   if(!TOK){toast(T('payNeedLogin'));openIbx();return}
-  if(p.sub)return payGo(p,'');
-  var ap=!!window.ApplePaySession||/iPhone|iPad|iPod/.test(navigator.userAgent);
+  var ap=!p.sub&&(!!window.ApplePaySession||/iPhone|iPad|iPod/.test(navigator.userAgent));
   var g=document.createElement('div');g.className='gsh pm';
   g.innerHTML='<div class="in"><h3>'+T('pmH')+'</h3><p class="sub">'+esc(p.name)+' · <b>'+esc(p.price)+'</b></p><div class="pms">'+
-    '<button class="pmb nv" data-t="naverpay"><i>N</i><span>'+T('pmNaver')+'</span></button>'+
-    (ap?'<button class="pmb ap" data-t="applepay"><i><svg viewBox="0 0 24 24" width="17" height="17" fill="#fff"><path d="M16.4 12.6c0-2.4 2-3.5 2-3.6-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9s-1.8-.9-3-.8c-1.6 0-3 .9-3.8 2.3-1.6 2.8-.4 6.9 1.2 9.1.8 1.1 1.7 2.3 2.9 2.3 1.1 0 1.6-.7 3-.7s1.8.7 3 .7 2-1.1 2.8-2.2c.9-1.3 1.2-2.5 1.3-2.6-.1 0-2.5-.9-2.5-3.6zM14.1 5.5c.6-.8 1.1-1.8 1-2.9-.9 0-2.1.6-2.7 1.4-.6.7-1.1 1.8-1 2.8 1 .1 2.1-.5 2.7-1.3z"/></svg></i><span>'+T('pmApple')+'</span></button>':'')+
-    '<button class="pmb cd" data-t=""><i>₩</i><span>'+T('pmCard')+'</span></button></div><p class="pmn">'+T('pmNote')+'</p></div>';
-  g.onclick=function(e){if(e.target===g)g.remove();var b=e.target.closest&&e.target.closest('.pmb');if(b){g.remove();payGo(p,b.dataset.t)}};
+    (p.sub?'':'<button class="pmb nv" data-t="naverpay" disabled><i>N</i><span>'+T('pmNaver')+'</span></button>')+
+    (ap?'<button class="pmb ap" data-t="applepay" disabled><i><svg viewBox="0 0 24 24" width="17" height="17" fill="#fff"><path d="M16.4 12.6c0-2.4 2-3.5 2-3.6-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9s-1.8-.9-3-.8c-1.6 0-3 .9-3.8 2.3-1.6 2.8-.4 6.9 1.2 9.1.8 1.1 1.7 2.3 2.9 2.3 1.1 0 1.6-.7 3-.7s1.8.7 3 .7 2-1.1 2.8-2.2c.9-1.3 1.2-2.5 1.3-2.6-.1 0-2.5-.9-2.5-3.6zM14.1 5.5c.6-.8 1.1-1.8 1-2.9-.9 0-2.1.6-2.7 1.4-.6.7-1.1 1.8-1 2.8 1 .1 2.1-.5 2.7-1.3z"/></svg></i><span>'+T('pmApple')+'</span></button>':'')+
+    '<button class="pmb cd" data-t="" disabled><i>₩</i><span>'+T(p.sub?'pmCardSub':'pmCard')+'</span></button></div>'+(p.sub?'':'<p class="pmn">'+T('pmNote')+'</p>')+'</div>';
+  g.querySelector('.pms').insertAdjacentHTML('beforebegin','<div class="pmk"><p>'+T(p.sub?'pmKnowSub':'pmKnow')+' <a href="'+REFUND_URL+'" target="_blank" rel="noopener">'+T('mpRefundPol')+'</a></p><label><input type="checkbox" id="pmAgree"> <span>'+T('pmAgree')+'</span></label></div>');
+  g.querySelector('#pmAgree').onchange=function(){var on=this.checked;g.querySelectorAll('.pmb').forEach(function(b){b.disabled=!on})};
+  g.onclick=function(e){if(e.target===g)g.remove();var b=e.target.closest&&e.target.closest('.pmb');if(b&&!b.disabled){g.remove();payGo(p,b.dataset.t)}};
+  document.body.appendChild(g);
+}
+function refundSheet(d){
+  var rs=['err','nocredit','dup','diff','change','etc'];
+  var g=document.createElement('div');g.className='gsh rf';
+  g.innerHTML='<div class="in"><h3>'+T('rfH')+'</h3><p class="sub">'+esc(d.pl)+' · <b>'+esc(d.pr)+'</b></p><div class="rfl">'+rs.map(function(r){return '<label><input type="radio" name="rfw" value="'+r+'"> <span>'+T('rf_'+r)+'</span></label>'}).join('')+'</div>'+
+    '<textarea id="rfD" maxlength="500" placeholder="'+T('rfDetail')+'"></textarea><p class="pmn">'+T('rfRule')+' <a href="'+REFUND_URL+'" target="_blank" rel="noopener">'+T('mpRefundPol')+'</a></p>'+
+    '<div class="row2"><button id="rfX">'+T('rfBack')+'</button><button id="rfGo" class="pri" disabled>'+T('rfSend')+'</button></div></div>';
+  var go=g.querySelector('#rfGo'),ta=g.querySelector('#rfD');
+  function chk(){var w=(g.querySelector('input[name=rfw]:checked')||{}).value;var need=w==='etc'||w==='err';ta.placeholder=T(need?'rfDetailNeed':'rfDetail');go.disabled=!w||(need&&ta.value.trim().length<2)}
+  g.onchange=chk;ta.oninput=chk;
+  g.onclick=function(e){if(e.target===g)g.remove()};
+  g.querySelector('#rfX').onclick=function(){g.remove()};
+  go.onclick=function(){var w=(g.querySelector('input[name=rfw]:checked')||{}).value;go.disabled=true;
+    api('refundReq',{id:d.rf,reason:w,detail:ta.value.trim()}).then(function(){g.remove();toast(T('rfDone'));openMy()}).catch(function(e){go.disabled=false;toast(e.message||T('fail'))})};
   document.body.appendChild(g);
 }
 function payGo(p,ptype){
@@ -1121,4 +1139,4 @@ function demoApi(fn,args){
 }
 })();
 
-/* build 2026-12-11i */
+/* build 2026-12-11j */
