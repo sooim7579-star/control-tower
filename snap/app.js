@@ -824,9 +824,9 @@ $('#mpClose').onclick=closeMy;
 function myOut(msg){localStorage.removeItem('ws_cur');localStorage.removeItem('ws_tab');setLogin(null);closeMy();api('credits',{}).then(function(j){setCredit(j.credits)}).catch(function(){});refreshCount();toast(T(msg))}
 function helpBox(){return '<div class="box"><h4>'+T('mpHelp')+'</h4><ul class="lk">'+
   '<li data-act="ibx">'+T('mpGoWorks')+'<span>›</span></li>'+
-  '<li data-go="/terms.html#refund">'+T('mpRefundPol')+'<span>›</span></li>'+
+  '<li data-go="https://sumandshim.com/wannastar-refunds/">'+T('mpRefundPol')+'<span>›</span></li>'+
   '<li data-go="/terms.html">'+T('mpTerms')+'<span>›</span></li>'+
-  '<li data-go="/privacy.html">'+T('mpPolicy')+'<span>›</span></li>'+
+  '<li data-go="https://sumandshim.com/wannastar-privacy/">'+T('mpPolicy')+'<span>›</span></li>'+
   '<li data-act="mail">'+T('mpAsk')+'<span>support@sumandshim.com ›</span></li></ul></div>'}
 function bindHelp(){
   $$('#mpBody [data-go]').forEach(function(x){x.onclick=function(){window.open(x.dataset.go,'_blank')}});
@@ -908,7 +908,7 @@ function drawLogin(){
     (gok?'<div id="gBtn" class="gbtn"></div><div class="lgor"><span>'+T('lgOr')+'</span></div>':'')+
     (ibxStep==='email'?'<input class="t" id="lgEmail" type="email" inputmode="email" autocomplete="email" placeholder="me@example.com" value="'+esc(ibxEmail)+'"><button class="btn" id="lgSend">'+T('lgSend')+'</button>'
      :'<p class="hint">'+T('lgSent',{e:esc(ibxEmail)})+'</p><input class="t code" id="lgCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000"><button class="btn" id="lgGo">'+T('lgGo')+'</button><button class="lnk" id="lgBack">'+T('lgBack')+'</button>')+
-    '<ul><li>'+T('lgB1')+'</li><li>'+T('lgB2')+'</li></ul><a class="lgpv" href="privacy.html" target="_blank" rel="noopener">'+T('privacy')+'</a></div>';
+    '<ul><li>'+T('lgB1')+'</li><li>'+T('lgB2')+'</li></ul><a class="lgpv" href="https://sumandshim.com/wannastar-privacy/" target="_blank" rel="noopener">'+T('privacy')+'</a></div>';
   if(gok)gRender();
   if(ibxStep==='email'){$('#lgSend').onclick=function(){var e=$('#lgEmail').value.trim();if(!e)return;var bt=this;bt.disabled=true;api('loginStart',{email:e,lang:LANG}).then(function(){ibxEmail=e;ibxStep='code';drawLogin();setTimeout(function(){var c=$('#lgCode');if(c)c.focus()},50)}).catch(function(er){bt.disabled=false;toast(er.message||T('fail'))})}}
   else{$('#lgBack').onclick=function(){ibxStep='email';drawLogin()};
@@ -1121,4 +1121,4 @@ function demoApi(fn,args){
 }
 })();
 
-/* build 2026-12-11h */
+/* build 2026-12-11i */

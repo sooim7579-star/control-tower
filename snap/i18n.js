@@ -209,7 +209,7 @@ pmNote:{ko:'네이버페이·애플페이는 카드번호를 넣지 않고 바�
 mpBtn:{ko:'마이페이지',en:'My page'},
 mpHelp:{ko:'고객센터 · 약관',en:'Help & policies'},
 mpGoWorks:{ko:'내 작업함',en:'My saved work'},
-mpRefundPol:{ko:'환불 정책',en:'Refund policy'},
+mpRefundPol:{ko:'환불정책',en:'Refund policy'},
 mpAsk:{ko:'문의하기',en:'Contact us'},
 mpAskSubj:{ko:'[워나스타 문의]',en:'[WannaStar support]'},
 mpGuestK:{ko:'마이페이지',en:'My page'},
