@@ -263,6 +263,38 @@ canvas.thumb{width:100%;border-radius:14px;box-shadow:var(--e2);display:block}
 .pmb.ap{background:#000;color:#fff}
 .pmb.cd{background:var(--paper);color:var(--ink);border:1px solid var(--line2);font-weight:700;font-size:15px}.pmb.cd i{background:var(--ink);color:#fff;border-radius:50%;font-size:12px}
 .pmn{margin:14px 2px 0;color:var(--sub);font-size:12px;line-height:1.55;text-align:center}
+
+.mp .acc{background:radial-gradient(120% 80% at 85% 0%,#3a2f52 0%,transparent 60%),var(--night);color:#fff;border-radius:22px;padding:20px 20px 18px;box-shadow:var(--e2);margin:0 0 14px}
+.mp .acc .em{font-size:12.5px;color:rgba(255,255,255,.6);margin:0 0 14px;display:flex;justify-content:space-between}
+.mp .acc .em a{color:rgba(255,255,255,.6);text-decoration:underline}
+.mp .acc .k{font-size:12.5px;color:rgba(255,255,255,.7);margin:0}
+.mp .acc .n{font-size:44px;font-weight:800;letter-spacing:-.04em;margin:2px 0 4px;line-height:1.05}
+.mp .acc .n small{font-size:16px;font-weight:600;margin-left:4px;color:rgba(255,255,255,.75)}
+.mp .acc .br{font-size:12.5px;color:rgba(255,255,255,.65);margin:0 0 16px}
+.mp .acc button{width:100%;border:0;border-radius:999px;padding:13px;font-weight:800;font-size:14.5px;background:linear-gradient(100deg,#f3dca3,#c8a35a);color:#1b1610}
+.mp .box{background:var(--card);border-radius:20px;padding:18px;box-shadow:var(--e1);border:1px solid var(--line);margin:0 0 14px}
+.mp .box h4{margin:0 0 12px;font-size:15px;letter-spacing:-.02em;display:flex;align-items:center;justify-content:space-between}
+.mp .badge{font-size:11.5px;font-weight:800;color:#0c7a43;background:#e3f6ea;border-radius:999px;padding:4px 10px}
+.mp .sub1{font-size:17px;font-weight:800;margin:0 0 4px;letter-spacing:-.02em}
+.mp .sub2{font-size:13px;color:var(--sub);margin:0 0 14px;line-height:1.6}
+.mp .row2{display:flex;gap:8px}
+.mp .row2 button{flex:1;border-radius:999px;padding:11px;font-weight:700;font-size:13.5px;border:1px solid var(--line2);background:var(--paper);color:var(--ink)}
+.mp .hist{list-style:none;margin:0;padding:0}
+.mp .hist li{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-top:1px solid var(--line)}
+.mp .hist li:first-child{border-top:0;padding-top:2px}
+.mp .hist b{display:block;font-size:14px;letter-spacing:-.02em}
+.mp .hist small{display:block;font-size:12px;color:var(--sub);margin-top:2px}
+.mp .hist .r{text-align:right;white-space:nowrap}
+.mp .hist .plus{color:#0c7a43;font-weight:800;font-size:14px}
+.mp .foot{font-size:12px;color:var(--sub);text-align:center;line-height:1.7;margin:6px 0 10px}
+.mp .foot a{color:var(--sub)}
+.mp .acc .em span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mp .badge.off{color:var(--sub);background:var(--paper)}
+.mp .badge.wait{color:#9a6a00;background:#fbf0d4}
+.mp .hist .minus{color:#c0392b;font-weight:800;font-size:14px}
+.mp .lnk{cursor:pointer}
+.mp .empty{font-size:13px;color:var(--sub);margin:0}
+.mp .danger{color:#c0392b !important}
 </style>
 </head>
 <body>
@@ -486,6 +518,10 @@ canvas.thumb{width:100%;border-radius:14px;box-shadow:var(--e2);display:block}
   <div id="ibxLogin"></div>
   <div id="ibxList"></div>
 </div></div>
+<div class="ov mp hide" id="mp"><div class="ovin">
+  <div class="ovtop"><b class="ovt" data-i="mpH">내 정보</b><button class="pill" id="mpClose" data-i="close">닫기</button></div>
+  <div id="mpBody" style="margin-top:14px"></div>
+</div></div>
 <div class="toast" id="toast"></div>
 
 <script src="config.js"></script>
@@ -496,4 +532,4 @@ canvas.thumb{width:100%;border-radius:14px;box-shadow:var(--e2);display:block}
 </body>
 </html>
 
-<!-- build 2026-12-11g -->
+<!-- build 2026-12-11h -->
