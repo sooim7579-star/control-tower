@@ -204,7 +204,7 @@ function rr(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w
 function srcOf(i){var m=media[i%media.length];return m?m.el:null}
 
 /* ---------- 사진 색감(필터): 브라우저 안에서 처리(무료) ----------
-   2026-12 조사: 버터·밀크(뽀얗고 크림 같은 빛), 음식은 따뜻하고 진하게, 청량, 필름(바랜 색+입자)이 인기 */
+   이름은 다른 앱과 겹치지 않게 우리 것으로(햇살·구름·먹음직·산뜻·빈티지) */
 var LOOKS=[
   {id:'none',k:'lkNone'},
   {id:'butter',k:'lkButter',temp:28,tint:3,exp:9,con:-4,fade:10,sat:1.06,vib:.1,glow:.24,hi:[255,232,190],hiA:.2,grain:3},
@@ -604,4 +604,4 @@ function demoApi(fn,args){
 }
 })();
 
-/* build 2026-12-10g */
+/* build 2026-12-10h */
