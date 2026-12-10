@@ -94,7 +94,7 @@ function snapShortsPrompt_(a, dur, audio, frames, duo) {
   }
   var info = '영상 길이: ' + dur.toFixed(1) + '초, 화면 ' + (Number(a.w) || 0) + '×' + (Number(a.h) || 0) + '\n사용자 메모: ' + (String(a.memo || '').slice(0, 300) || '없음') + (audio ? '' : '\n(소리가 없는 영상이다. 장면만 보고 판단하고 자막은 비워라.)');
   var content = [{ type: 'text', text: info }];
-  if (audio) { content.push({ type: 'text', text: '영상 소리:' }); content.push({ type: 'input_audio', input_audio: { data: audio, format: 'mp3' } }); }
+  if (audio) { content.push({ type: 'text', text: '영상 소리:' }); content.push({ type: 'input_audio', input_audio: { data: audio, format: a.afmt === 'aac' ? 'aac' : 'mp3' } }); }
   frames.forEach(function (f) { content.push({ type: 'text', text: (duo ? (f.src === 'b' ? (a.side ? 'B(오른쪽) ' : 'B(아래) ') : (a.side ? 'A(왼쪽) ' : 'A(위) ')) : '') + '장면 t=' + Number(f.t).toFixed(1) + '초' }); content.push({ type: 'image_url', image_url: { url: f.img } }); });
   return [{ role: 'system', content: sys }, { role: 'user', content: content }];
 }
