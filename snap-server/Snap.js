@@ -29,6 +29,7 @@ function snapHandle_(b) {
     else if (b.fn === 'workDel') out = snapWorkDel_(owner, a);
     else if (b.fn === 'workImport') out = snapWorkImport_(owner, acct, a);
     else if (b.fn === 'payCredit') out = snapPayCredit_(a);
+    else if (b.fn === 'rcCredit') out = snapRcCredit_(a);
     else throw new Error('허용되지 않은 요청이에요.');
   } catch (err) {
     out = { error: String((err && err.message) || err) };
@@ -488,7 +489,13 @@ function snapSetupWorks() {
 }
 
 /* ---------- 결제 → 이용권 (페이앱 결제통보를 Make가 받아 여기로 전달) ---------- */
-var SNAP_PLANS = { s10: { n: 10, krw: 4900 }, s30: { n: 30, krw: 12900 }, s100: { n: 100, krw: 34900 }, m30: { n: 30, krw: 9900 } };
+var SNAP_PLANS = {
+  s10: { n: 10, krw: 4900, usd: 3.99, rc: 'pri_01m9g3hy1svpfca3hgztnzzd80' },
+  s30: { n: 30, krw: 12900, usd: 9.99, rc: 'pri_01m9g3kd7pz00hnq79yjf9djct' },
+  s100: { n: 100, krw: 34900, usd: 26.99, rc: 'pri_01m9g3m5ang52d9bg12ahbxw7b' },
+  m30: { n: 30, krw: 9900, usd: 7.99, rc: 'pri_01m9g3mv5v2e8b91nc2p86xbr6' }
+};
+/* 국내 페이앱 (Make 시나리오 9101112가 보냄) */
 function snapPayCredit_(a) {
   var sec = props_().getProperty('SNAP_PAY_SECRET');
   if (!sec || String(a.secret || '') !== sec) throw new Error('허용되지 않은 요청이에요.');
@@ -496,15 +503,39 @@ function snapPayCredit_(a) {
   var mul = String(a.mul_no || '').replace(/\D/g, ''), price = Number(a.price) || 0, cancel = a.cancel === true || a.cancel === 'true';
   if (!plan || owner.length < 8 || !mul) throw new Error('결제 정보가 올바르지 않아요.');
   if (price !== plan.krw) throw new Error('결제 금액이 상품 가격과 달라요.');
+  return snapApplyCredit_(mul, owner, String(a.plan), price, cancel, false);
+}
+/* 해외 Paddle → RevenueCat 웹훅 (Make가 비밀값 확인 후 보냄). 상품 id로 워나스타 것만 골라 충전, 나의 쉼 결제는 무시 */
+function snapRcCredit_(a) {
+  var sec = props_().getProperty('SNAP_PAY_SECRET');
+  if (!sec || String(a.secret || '') !== sec) throw new Error('허용되지 않은 요청이에요.');
+  var pid = String(a.product_id || ''), planId = '';
+  for (var k in SNAP_PLANS) if (pid === SNAP_PLANS[k].rc || pid === 'ws_' + k) planId = k;
+  if (!planId) return { ok: true, skip: 'not wannastar' };
+  if (String(a.environment || '') !== 'PRODUCTION') return { ok: true, skip: 'sandbox' };
+  var type = String(a.type || ''), cancel;
+  if (type === 'INITIAL_PURCHASE' || type === 'NON_RENEWING_PURCHASE' || type === 'RENEWAL') cancel = false;
+  else if (type === 'CANCELLATION' && String(a.cancel_reason || '') === 'CUSTOMER_SUPPORT') cancel = true; // 환불
+  else return { ok: true, skip: type };
+  var owner = String(a.app_user_id || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40);
+  var txn = String(a.transaction_id || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 80);
+  if (owner.length < 8 || !txn) throw new Error('결제 정보가 올바르지 않아요.');
+  var price = Math.abs(Number(a.price_in_purchased_currency) || 0) + ' ' + String(a.currency || '').slice(0, 3);
+  return snapApplyCredit_('rc:' + txn, owner, planId, price, cancel, true);
+}
+/* 결제번호 하나당 한 번만 충전·취소 (같은 알림이 여러 번 와도 안전) */
+function snapApplyCredit_(id, owner, planId, price, cancel, needCharge) {
+  var plan = SNAP_PLANS[planId];
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     var sh = snapSheet_('결제', ['시각', '결제번호', '주인', '상품', '금액', '횟수', '상태']);
-    var key = mul + (cancel ? '-취소' : '');
+    var key = id + (cancel ? '-취소' : '');
     if (sh.createTextFinder(key).matchEntireCell(true).findNext()) return { ok: true, dup: true };
+    if (cancel && needCharge && !sh.createTextFinder(id).matchEntireCell(true).findNext()) return { ok: true, skip: 'no charge' };
     var u = snapUser_(owner);
     u.paid = cancel ? Math.max(0, u.paid - plan.n) : u.paid + plan.n;
     u.sh.getRange(u.row, 4).setValue(u.paid);
-    sh.appendRow([now_(), key, owner, a.plan, price, cancel ? -plan.n : plan.n, cancel ? '취소' : '충전']);
+    sh.appendRow([now_(), key, owner, planId, price, cancel ? -plan.n : plan.n, cancel ? '취소' : '충전']);
     return { ok: true, credits: Math.max(0, SNAP_FREE - u.freeUsed) + u.paid };
   } finally { lock.releaseLock(); }
 }

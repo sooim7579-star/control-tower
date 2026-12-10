@@ -176,6 +176,7 @@ a2Ok:{ko:'알겠어요',en:'Got it'},
 a2Done:{ko:'홈 화면에 추가됐어요',en:'Added to your home screen'},
 lgOr:{ko:'또는 이메일로 번호 받기',en:'or get a code by email'},
 privacy:{ko:'개인정보처리방침',en:'Privacy Policy'},
+terms:{ko:'이용약관 · 환불',en:'Terms & refunds',ja:'利用規約・返金',"zh-CN":'服务条款与退款',"zh-TW":'服務條款與退款',es:'Términos y reembolsos',pt:'Termos e reembolsos',fr:'Conditions et remboursements',de:'AGB & Erstattung',id:'Ketentuan & refund',vi:'Điều khoản & hoàn tiền',th:'ข้อกำหนดและการคืนเงิน'},
 lgSend:{ko:'번호 받기',en:'Send code'},
 lgSent:{ko:'{e} 로 번호를 보냈어요. 메일함(스팸함도)을 확인해 주세요.',en:'We sent a code to {e}. Check your inbox (and spam).'},
 lgGo:{ko:'로그인',en:'Log in'},
@@ -194,6 +195,12 @@ planBest:{ko:'가장 많이 선택',en:'Most popular'},
 subPhone:{ko:'월 구독 결제 안내를 받을 휴대폰 번호를 적어 주세요 (숫자만)',en:'Enter your mobile number for the monthly payment (digits only)'},
 subPhoneBad:{ko:'휴대폰 번호를 다시 확인해 주세요',en:'Please check the phone number'},
 payNeedLogin:{ko:'결제한 횟수가 어느 기기에서든 이어지도록 먼저 로그인해 주세요',en:'Please log in first so your credits follow you on every device'},
+planName:{ko:'{n}회 이용권',en:'{n} creations',ja:'{n}回 利用券',"zh-CN":'{n}次',"zh-TW":'{n}次',es:'{n} creaciones',pt:'{n} criações',fr:'{n} créations',de:'{n} Erstellungen',id:'{n} kreasi',vi:'{n} lượt tạo',th:'{n} ครั้ง'},
+planDesc:{ko:'카드뉴스·릴스·글 {n}번 만들기',en:'Card posts, reels & captions, {n} times. Launch price',ja:'カード・リール・文章を{n}回。発売記念価格',"zh-CN":'卡片、短视频与文案 {n} 次 · 上线特价',"zh-TW":'卡片、短影音與文案 {n} 次 · 上線特價',es:'Tarjetas, reels y textos {n} veces · Precio de lanzamiento',pt:'Cards, reels e legendas {n} vezes · Preço de lançamento',fr:'Cartes, reels et légendes {n} fois · Prix de lancement',de:'Karten, Reels & Texte {n}× · Einführungspreis',id:'Kartu, reels & caption {n} kali · Harga peluncuran',vi:'Thẻ, reels & chú thích {n} lần · Giá ra mắt',th:'การ์ด รีล และแคปชัน {n} ครั้ง · ราคาเปิดตัว'},
+planSubName:{ko:'월 구독 · 매달 {n}회',en:'Monthly · {n} every month',ja:'月額 · 毎月{n}回',"zh-CN":'月度订阅 · 每月{n}次',"zh-TW":'月訂閱 · 每月{n}次',es:'Mensual · {n} al mes',pt:'Mensal · {n} por mês',fr:'Mensuel · {n} par mois',de:'Monatlich · {n} pro Monat',id:'Bulanan · {n} per bulan',vi:'Hằng tháng · {n} lượt/tháng',th:'รายเดือน · {n} ครั้งต่อเดือน'},
+planSubDesc:{ko:'매달 {n}회 자동 충전, 언제든 해지',en:'{n} credits added every month. Cancel anytime',ja:'毎月{n}回自動追加、いつでも解約可',"zh-CN":'每月自动添加{n}次，随时取消',"zh-TW":'每月自動加入{n}次，隨時取消',es:'{n} créditos cada mes. Cancela cuando quieras',pt:'{n} créditos todo mês. Cancele quando quiser',fr:'{n} crédits chaque mois. Résiliable à tout moment',de:'Jeden Monat {n} Credits. Jederzeit kündbar',id:'{n} kredit tiap bulan. Batal kapan saja',vi:'Cộng {n} lượt mỗi tháng. Hủy bất cứ lúc nào',th:'เพิ่ม {n} เครดิตทุกเดือน ยกเลิกได้ทุกเมื่อ'},
+perMonth:{ko:'월 {p}',en:'{p}/mo',ja:'月{p}',"zh-CN":'{p}/月',"zh-TW":'{p}/月',es:'{p}/mes',pt:'{p}/mês',fr:'{p}/mois',de:'{p}/Monat',id:'{p}/bln',vi:'{p}/tháng',th:'{p}/เดือน'},
+payDone:{ko:'결제가 확인돼 이용권이 들어왔어요',en:'Payment confirmed. Your credits are ready',ja:'お支払いを確認し、利用券を追加しました',"zh-CN":'付款已确认，次数已到账',"zh-TW":'付款已確認，次數已加入',es:'Pago confirmado. Tus créditos ya están',pt:'Pagamento confirmado. Créditos adicionados',fr:'Paiement confirmé. Vos crédits sont prêts',de:'Zahlung bestätigt. Credits gutgeschrieben',id:'Pembayaran terkonfirmasi. Kredit sudah masuk',vi:'Đã xác nhận thanh toán. Lượt dùng đã được cộng',th:'ยืนยันการชำระแล้ว เครดิตเข้าแล้ว'},
 payAfter:{ko:'결제가 끝나면 남은 횟수가 자동으로 늘어나요',en:'Credits are added automatically after payment'},
 capCopied:{ko:'캡션을 복사했어요. 인스타에서 글 칸에 붙여넣기 하세요',en:'Caption copied. Paste it in Instagram.',ja:'キャプションをコピーしました。インスタで貼り付けてください',"zh-CN":'文案已复制，请在 Instagram 粘贴',"zh-TW":'文案已複製，請在 IG 貼上',es:'Texto copiado. Pégalo en Instagram.',pt:'Legenda copiada. Cole no Instagram.',fr:'Légende copiée. Collez-la dans Instagram.',de:'Text kopiert. In Instagram einfügen.',id:'Caption disalin. Tempel di Instagram.',vi:'Đã sao chép chú thích. Dán vào Instagram.',th:'คัดลอกแคปชันแล้ว วางในอินสตาแกรมได้เลย'},
 copied:{ko:'복사했어요',en:'Copied',ja:'コピーしました',"zh-CN":'已复制',"zh-TW":'已複製',es:'Copiado',pt:'Copiado',fr:'Copié',de:'Kopiert',id:'Disalin',vi:'Đã sao chép',th:'คัดลอกแล้ว'},
@@ -241,4 +248,4 @@ window.T=T;
 if(document.readyState!=='loading')apply();else document.addEventListener('DOMContentLoaded',function(){apply()});
 })();
 
-/* build 2026-12-10a */
+/* build 2026-12-10 11e */

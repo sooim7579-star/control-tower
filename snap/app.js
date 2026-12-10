@@ -806,9 +806,9 @@ $('#remakeReel').onclick=function(){renderReel()};
 function openShop(){
   $('#vMake').classList.add('hide');$('#vResult').classList.add('hide');$('#vShop').classList.remove('hide');
   $('#stickyMake').classList.add('hide');$('#stickyRes').classList.add('hide');
-  var ps=NATIVE?[]:(CFG.PLANS||[]);var sn=document.querySelector('[data-i=shopNote]');if(sn)sn.classList.toggle('hide',NATIVE);
+  var ps=NATIVE?[]:(LANG==='ko'?(CFG.PLANS||[]):intlPlans());var sn=document.querySelector('[data-i=shopNote]');if(sn)sn.classList.toggle('hide',NATIVE);
   $('#plans').innerHTML=ps.length?ps.map(function(p,i){return '<div class="plan'+(p.best?' best':'')+'"><div>'+(p.best?'<span class="bestTag">'+T('planBest')+'</span>':'')+'<b>'+esc(p.name)+'</b><small>'+esc(p.desc)+'</small></div><button class="btn" style="width:auto;padding:11px 16px;font-size:15px" data-k="'+i+'">'+esc(p.price)+'</button></div>'}).join(''):'<p class="hint">'+T(NATIVE?'shopApp':'shopSoon')+'</p>';
-  $$('#plans [data-k]').forEach(function(b){b.onclick=function(){var p=ps[+b.dataset.k];if(!p)return;if(p.amount)return payPlan(p);if(p.url)location.href=p.url.replace('{uid}',encodeURIComponent(ownerId()))}});
+  $$('#plans [data-k]').forEach(function(b){b.onclick=function(){var p=ps[+b.dataset.k];if(!p)return;if(p.amount)return payPlan(p);if(p.rc)return payIntl(p);if(p.url)location.href=p.url.replace('{uid}',encodeURIComponent(ownerId()))}});
 }
 $('#credit').onclick=openShop;
 $('#backFromShop').onclick=function(){$('#vShop').classList.add('hide');if(result){$('#vResult').classList.remove('hide');$('#stickyRes').classList.remove('hide')}else{$('#vMake').classList.remove('hide');$('#stickyMake').classList.remove('hide')}};
@@ -949,6 +949,20 @@ function payPlan(p){
     toast(T('payAfter'));
   }).catch(function(){toast(T('fail'))});
 }
+/* 해외 결제: Paddle(RevenueCat 웹 구매 링크). 계정 id로 결제해 웹훅이 그 계정에 충전 */
+function intlPlans(){return (CFG.PLANS_INTL||[]).map(function(p){return {rc:1,id:p.id,best:p.best,sub:p.sub,price:p.sub?T('perMonth',{p:p.price}):p.price,name:T(p.sub?'planSubName':'planName',{n:p.n}),desc:T(p.sub?'planSubDesc':'planDesc',{n:p.n})}})}
+function payIntl(p){
+  if(!TOK||!ACCT||!ACCT.id){toast(T('payNeedLogin'));openIbx();return}
+  localStorage.setItem('ws_paywait',String(Date.now()));
+  location.href=CFG.RC_LINK.replace('{uid}',encodeURIComponent(ACCT.id)).replace('{pkg}',encodeURIComponent(p.id)).replace('{email}',encodeURIComponent(ACCT.email||''));
+}
+/* 결제 후 돌아오면(?paid=web) 충전이 들어올 때까지 몇 번 확인 */
+(function(){
+  var q=new URLSearchParams(location.search);if(q.get('paid')!=='web')return;
+  history.replaceState(null,'',location.pathname);toast(T('payAfter'));
+  var before=null,n=0;
+  (function poll(){api('credits',{}).then(function(j){if(before==null)before=j.credits;setCredit(j.credits);if(j.credits>before||n>=12){if(j.credits>before)toast(T('payDone'));localStorage.removeItem('ws_paywait');return}n++;setTimeout(poll,5000)}).catch(function(){if(n++<12)setTimeout(poll,5000)})})();
+})();
 /* 결제창에서 돌아오면 남은 횟수 새로고침 */
 window.addEventListener('focus',function(){if(!$('#vShop').classList.contains('hide'))api('credits',{}).then(function(j){setCredit(j.credits)}).catch(function(){})});
 /* ---------- 시작 ---------- */
