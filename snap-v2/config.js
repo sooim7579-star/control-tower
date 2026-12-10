@@ -3,7 +3,14 @@ window.SNAP_CONFIG = {
   API: 'https://script.google.com/macros/s/AKfycbxXzU6fuxtZ060ynuIS10mZQtL-QbfJ_YcvJMFKBUqEeH6SHnVPszccm7XIH0P1AK_L/exec',
   MARK: true,
   MARK_TEXT: 'made with WannaStar',
-  PLANS: [] // 가격 승인 후 채움: {name, desc, price, url}
+  PAYAPP_USER: 'aprilsoom',
+  PAY_FEEDBACK: 'https://hook.eu1.make.com/e254la67zxwbcio1ns1t6h9aqlje2bm5',
+  // 12/10 대표님 승인 가격 (무료 3회 + 이용권)
+  PLANS: [
+    { id: 's10', name: '10회 이용권', desc: '카드뉴스·릴스·블로그 글 10번 만들기', price: '4,900원', amount: 4900 },
+    { id: 's30', name: '30회 이용권', desc: '30번 만들기 · 한 달 매일 올리기', price: '19,900원', amount: 19900, best: true },
+    { id: 's100', name: '100회 이용권', desc: '100번 만들기 · 가게·브랜드용', price: '49,000원', amount: 49000 }
+  ]
 };
 
-/* build 2026-12-10a */
+/* build 2026-12-10p */
