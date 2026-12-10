@@ -207,11 +207,11 @@ function srcOf(i){var m=media[i%media.length];return m?m.el:null}
    2026-12 조사: 버터·밀크(뽀얗고 크림 같은 빛), 음식은 따뜻하고 진하게, 청량, 필름(바랜 색+입자)이 인기 */
 var LOOKS=[
   {id:'none',k:'lkNone'},
-  {id:'butter',k:'lkButter',temp:16,tint:2,exp:4,con:-10,fade:16,sat:.96,glow:.34,hi:[255,236,206],hiA:.10,grain:3},
-  {id:'milk',k:'lkMilk',temp:3,tint:4,exp:12,con:-18,fade:26,sat:.84,glow:.46,hi:[255,246,240],hiA:.12,grain:2},
-  {id:'tasty',k:'lkTasty',temp:10,tint:-1,exp:3,con:14,fade:0,sat:1.2,vib:.25,glow:.12,vig:.22},
-  {id:'fresh',k:'lkFresh',temp:-12,tint:-3,exp:8,con:6,fade:6,sat:1.1,vib:.2,glow:.16},
-  {id:'film',k:'lkFilm',temp:6,tint:-4,exp:0,con:4,fade:22,sat:.88,glow:.1,sh:[30,62,58],shA:.16,hi:[255,226,186],hiA:.10,grain:9,vig:.18}
+  {id:'butter',k:'lkButter',temp:28,tint:3,exp:9,con:-4,fade:10,sat:1.06,vib:.1,glow:.24,hi:[255,232,190],hiA:.2,grain:3},
+  {id:'milk',k:'lkMilk',temp:4,tint:7,exp:17,con:-14,fade:20,sat:.9,glow:.36,hi:[255,244,240],hiA:.16,grain:2},
+  {id:'tasty',k:'lkTasty',temp:14,tint:-1,exp:5,con:16,fade:0,sat:1.26,vib:.3,glow:.1,vig:.22},
+  {id:'fresh',k:'lkFresh',temp:-24,tint:-5,exp:11,con:8,fade:4,sat:1.16,vib:.25,glow:.14,hi:[236,248,255],hiA:.12},
+  {id:'film',k:'lkFilm',temp:8,tint:-6,exp:2,con:6,fade:26,sat:.86,glow:.08,sh:[24,70,66],shA:.26,hi:[255,222,176],hiA:.14,grain:12,vig:.2}
 ];
 var lookId=localStorage.getItem('ws_look')||'butter';
 function lookOf(id){for(var i=0;i<LOOKS.length;i++)if(LOOKS[i].id===id)return LOOKS[i];return LOOKS[0]}
@@ -604,4 +604,4 @@ function demoApi(fn,args){
 }
 })();
 
-/* build 2026-12-10f */
+/* build 2026-12-10g */
