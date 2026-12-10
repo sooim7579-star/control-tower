@@ -12,7 +12,10 @@
       }
     },
     "production": {
-      "autoIncrement": true
+      "autoIncrement": true,
+      "android": {
+        "resourceClass": "large"
+      }
     }
   },
   "submit": {
