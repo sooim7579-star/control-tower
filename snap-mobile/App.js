@@ -1,188 +1,485 @@
-// WannaStar 앱
-// 화면은 앱 안에 담긴 워나스타 화면(web/bundle.js)을 바로 띄움 — 사이트에 접속하지 않음.
-// 휴대폰 기능: 사진 저장·공유, 애플·구글 인앱결제, 구독 관리, 외부 링크는 앱 안 브라우저/해당 앱.
-import { useEffect, useRef, useState, useCallback } from 'react';
-import { View, StatusBar, Platform, BackHandler, Linking, ActivityIndicator, StyleSheet } from 'react-native';
-import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { WebView } from 'react-native-webview';
-import * as FileSystem from 'expo-file-system/legacy';
-import * as Sharing from 'expo-sharing';
-import * as MediaLibrary from 'expo-media-library';
-import * as Haptics from 'expo-haptics';
+/* WannaStar 앱: 모든 화면을 앱 화면으로(웹 화면을 띄우지 않음). 서버(AI 만들기·로그인·횟수)는 웹과 같은 것을 씀. */
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { View, ScrollView, Pressable, StatusBar, BackHandler, Linking, Alert, AppState } from 'react-native';
+import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
 import * as SplashScreen from 'expo-splash-screen';
-import * as WebBrowser from 'expo-web-browser';
-import Constants from 'expo-constants';
-import Purchases from 'react-native-purchases';
-import { WEB_HTML } from './web/bundle';
+import * as ImagePicker from 'expo-image-picker';
+import * as MediaLibrary from 'expo-media-library';
+import * as Sharing from 'expo-sharing';
+import * as Clipboard from 'expo-clipboard';
+import * as Haptics from 'expo-haptics';
+import * as Network from 'expo-network';
+import { useFonts } from 'expo-font';
+import { File, Directory, Paths } from 'expo-file-system';
+import { readAsStringAsync, EncodingType } from 'expo-file-system/legacy';
+import Svg, { Path, Rect } from 'react-native-svg';
+import { Skia, ImageFormat } from '@shopify/react-native-skia';
+
+import { C, F, Txt, Btn, Star, Icon, ICON, Toast, FONT_FILES } from './src/ui/kit';
+import { T, LANG, REMOTE_FONTS } from './src/i18n';
+import { api, initSession, setLogin, session, store, NetError } from './src/api';
+import { iapInit, iapUser } from './src/purchases';
+import Make from './src/screens/Make';
+import { Tabs, TABS, ArtNote, Looks, Blog, Cards, Reel, Yt, Captions } from './src/screens/Result';
+import { Shop, Inbox, MyPage, Loading, Offline } from './src/screens/Panels';
+import { loadPhoto, loadVideo, jpegB64, applyLook, looksList, renderCards, renderThumb, renderVideo, drawer, writeBytes, fontsReady } from './src/draw/engine';
+import { loadRemoteFamilies } from './src/draw/fonts';
+import { ImageEl } from './src/draw/canvas2d';
+import { b64bytes } from './src/b64';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
+const MAX = 10;
+const LOOKS = looksList();
+const lookOf = (id) => LOOKS.find((l) => l.id === id) || LOOKS[0];
+let mkey = 0;
+const tmpDir = (name) => { const d = new Directory(Paths.cache, 'ws', name); try { if (!d.exists) d.create({ intermediates: true }); } catch (e) {} return d; };
 
-const EXTRA = Constants.expoConfig?.extra || {};
-// 화면 주소 기준(같은 계정·저장소를 쓰기 위해 웹과 같은 주소로 둠). 실제로 접속하지는 않음.
-const BASE = EXTRA.webUrl || 'https://wannastar.sumandshim.com/';
-const HOST = BASE.replace(/^https?:\/\//, '').split('/')[0];
-const RC_KEY = Platform.OS === 'ios' ? EXTRA.rcIosKey : EXTRA.rcAndroidKey;
-const PLAN_IDS = ['s10', 's30', 's100', 'm30']; // 스토어 상품 ID = ws_<id>
-const C = { bg: '#f5f2ec', main: '#c8a35a' };
-
-let rcReady = false;
-async function rcInit() {
-  if (rcReady || !RC_KEY) return rcReady;
-  try { Purchases.configure({ apiKey: RC_KEY }); rcReady = true; } catch { rcReady = false; }
-  return rcReady;
-}
-const planOf = (productId) => {
-  const m = String(productId || '').match(/^ws_([a-z0-9]+)/);
-  return m && PLAN_IDS.includes(m[1]) ? m[1] : null;
-};
-async function storeProducts() {
-  if (!(await rcInit())) return [];
-  const off = await Purchases.getOfferings();
-  const pk = off.current?.availablePackages || [];
-  const out = [];
-  for (const id of PLAN_IDS) {
-    const p = pk.find((x) => planOf(x.product.identifier) === id);
-    if (p) out.push({ id, price: p.product.priceString, pkg: p });
+/* ---------- 화면이 멈추지 않게: 예상 못 한 오류는 안내 화면으로 ---------- */
+class Guard extends React.Component {
+  constructor(p) { super(p); this.state = { err: null }; }
+  static getDerivedStateFromError(err) { return { err }; }
+  render() {
+    if (!this.state.err) return this.props.children;
+    return (
+      <View style={{ flex: 1, backgroundColor: C.paper, alignItems: 'center', justifyContent: 'center', padding: 30 }}>
+        <Star size={36} grad />
+        <Txt style={{ fontSize: 20, fontFamily: F.b, marginTop: 18 }}>{T('errT')}</Txt>
+        <Txt style={{ color: C.sub, textAlign: 'center', marginTop: 8, lineHeight: 21 }}>{T('errS')}</Txt>
+        <Btn style={{ marginTop: 20, alignSelf: 'stretch' }} title={T('retry')} onPress={() => this.setState({ err: null })} />
+      </View>
+    );
   }
-  return out;
-}
-
-function Shell() {
-  const web = useRef(null);
-  const products = useRef([]);
-  const [ready, setReady] = useState(false);
-
-  const reply = (id, ok, msg) =>
-    web.current?.injectJavaScript(`window.__snapNative&&window.__snapNative(${JSON.stringify({ id, ok, msg })});true;`);
-
-  // 스토어 가격을 화면에 알려 주기
-  const sendProducts = useCallback(async () => {
-    try { products.current = await storeProducts(); } catch { products.current = []; }
-    const list = products.current.map(({ id, price }) => ({ id, price }));
-    web.current?.injectJavaScript(`window.__IAP=${JSON.stringify(list)};window.__iapReady&&window.__iapReady();true;`);
-  }, []);
-
-  // 안드로이드 뒤로가기: 열린 창을 먼저 닫고, 없으면 앱 종료
-  useEffect(() => {
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      web.current?.injectJavaScript(`(function(){var o=[].slice.call(document.querySelectorAll('.ov:not(.hide)'));if(o.length){var b=o[o.length-1].querySelector('.pill,[id$=Close]');if(b)b.click();else o[o.length-1].classList.add('hide');window.ReactNativeWebView.postMessage('{"type":"backDone"}')}else{window.ReactNativeWebView.postMessage('{"type":"backExit"}')}})();true;`);
-      return true;
-    });
-    return () => sub.remove();
-  }, []);
-
-  const shown = useCallback(() => {
-    setReady(true);
-    SplashScreen.hideAsync().catch(() => {});
-    sendProducts();
-  }, [sendProducts]);
-  useEffect(() => { const t = setTimeout(() => { setReady(true); SplashScreen.hideAsync().catch(() => {}); }, 5000); return () => clearTimeout(t); }, []);
-
-  const onMessage = async (e) => {
-    let m; try { m = JSON.parse(e.nativeEvent.data); } catch { return; }
-    try {
-      if (m.type === 'backExit') { BackHandler.exitApp(); return; }
-      if (m.type === 'backDone') return;
-      if (m.type === 'files') {
-        const uris = [];
-        for (const f of m.files) {
-          const uri = FileSystem.cacheDirectory + f.name.replace(/[^\w.\-가-힣]/g, '_');
-          await FileSystem.writeAsStringAsync(uri, f.base64, { encoding: FileSystem.EncodingType.Base64 });
-          uris.push(uri);
-        }
-        if (m.action === 'save') {
-          const p = await MediaLibrary.requestPermissionsAsync(true);
-          if (!p.granted) { reply(m.id, false, '사진 저장을 허용해 주세요'); return; }
-          for (const u of uris) await MediaLibrary.saveToLibraryAsync(u);
-          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-          reply(m.id, true, '갤러리에 저장했어요');
-        } else {
-          for (const u of uris) await Sharing.shareAsync(u);
-          reply(m.id, true, '');
-        }
-      } else if (m.type === 'haptic') {
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-      } else if (m.type === 'buy') {
-        const item = products.current.find((x) => x.id === m.pkg);
-        if (!item || !(await rcInit())) { reply(m.id, false, '지금은 결제할 수 없어요. 잠시 뒤 다시 해 주세요'); return; }
-        // 결제가 로그인한 워나스타 계정에 들어가도록 계정 연결
-        await Purchases.logIn(String(m.uid));
-        try {
-          await Purchases.purchasePackage(item.pkg);
-          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-          reply(m.id, true, '');
-        } catch (err) {
-          if (err?.userCancelled) reply(m.id, false, '');
-          else reply(m.id, false, '결제를 마치지 못했어요. 다시 해 주세요');
-        }
-      } else if (m.type === 'restore') {
-        if (!(await rcInit())) { reply(m.id, false, ''); return; }
-        await Purchases.restorePurchases();
-        reply(m.id, true, '');
-      } else if (m.type === 'manageSubs') {
-        const url = Platform.OS === 'ios'
-          ? 'https://apps.apple.com/account/subscriptions'
-          : 'https://play.google.com/store/account/subscriptions?package=' + (Constants.expoConfig?.android?.package || '');
-        Linking.openURL(url).catch(() => {});
-        reply(m.id, true, '');
-      }
-    } catch (err) { reply(m.id, false, '처리하지 못했어요. 다시 해 주세요'); }
-  };
-
-  // 앱 안 화면 말고는 모두 밖에서 열기: 우리 안내 페이지(개인정보·약관)는 앱 안 브라우저, 그 밖(블로그·인스타 등)은 해당 앱
-  const onShouldStart = (req) => {
-    const url = req.url || '';
-    if (url.startsWith('about:') || url.startsWith('data:') || url.startsWith('blob:')) return true;
-    if (url === BASE || url.split('#')[0] === BASE) return true;
-    if (url.includes(HOST) || /\bsumandshim\.com\//.test(url)) { WebBrowser.openBrowserAsync(url).catch(() => {}); return false; }
-    Linking.openURL(url).catch(() => {});
-    return false;
-  };
-
-  return (
-    <View style={{ flex: 1 }}>
-      <WebView
-        ref={web}
-        source={{ html: WEB_HTML, baseUrl: BASE }}
-        originWhitelist={['*']}
-        style={{ backgroundColor: C.bg }}
-        onMessage={onMessage}
-        onLoadEnd={shown}
-        onShouldStartLoadWithRequest={onShouldStart}
-        onOpenWindow={(e) => onShouldStart({ url: e.nativeEvent.targetUrl })}
-        onContentProcessDidTerminate={() => web.current?.reload()}
-        onRenderProcessGone={() => web.current?.reload()}
-        allowsInlineMediaPlayback
-        mediaPlaybackRequiresUserAction={false}
-        javaScriptEnabled
-        domStorageEnabled
-        allowFileAccess
-        setSupportMultipleWindows={false}
-        overScrollMode="never"
-        decelerationRate="normal"
-        textZoom={100}
-        applicationNameForUserAgent={'WannaStarApp/' + (Constants.expoConfig?.version || '1')}
-      />
-      {!ready && (
-        <View style={[StyleSheet.absoluteFill, s.center]}>
-          <ActivityIndicator color={C.main} />
-        </View>
-      )}
-    </View>
-  );
 }
 
 export default function App() {
+  const [fontsOk] = useFonts(FONT_FILES);
   return (
     <SafeAreaProvider>
-      <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top', 'left', 'right']}>
-        <StatusBar barStyle="dark-content" backgroundColor={C.bg} />
-        <Shell />
-      </SafeAreaView>
+      <StatusBar barStyle="dark-content" backgroundColor={C.paper} />
+      <Guard>{fontsOk ? <Main /> : <View style={{ flex: 1, backgroundColor: '#15122b' }} />}</Guard>
     </SafeAreaProvider>
   );
 }
 
-const s = StyleSheet.create({
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: C.bg },
-});
+function Header({ credit, onCredit, onInbox, inboxN, onMy }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 8, paddingBottom: 18 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <View style={{ width: 34, height: 34, borderRadius: 11, backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center' }}><Star size={20} grad /></View>
+        <Txt style={{ fontFamily: F.serifI, fontSize: 27, letterSpacing: -0.3 }}>WannaStar</Txt>
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        <Pressable onPress={onCredit} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#fff', borderWidth: 1, borderColor: C.line, borderRadius: 999, paddingVertical: 8, paddingHorizontal: 12 }}>
+          <Star size={9} color={C.gold} />
+          <Txt style={{ fontSize: 13, fontFamily: F.sb, color: C.sub }}>{T('credit')} <Txt style={{ fontFamily: F.b, color: C.ink }}>{credit == null ? '-' : credit}</Txt></Txt>
+        </Pressable>
+        <Pressable onPress={onInbox} accessibilityLabel={T('ibxH')} style={hb}>
+          <Svg width={19} height={19} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={2} strokeLinejoin="round"><Rect x="3.5" y="4.5" width="17" height="15" rx="3" /><Path d="M3.5 10.5h17M9.5 14.5h5" /></Svg>
+          {inboxN ? <View style={{ position: 'absolute', top: -4, right: -4, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: C.gold, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}><Txt style={{ fontSize: 10.5, fontFamily: F.xb, color: '#1b1407' }}>{inboxN}</Txt></View> : null}
+        </Pressable>
+        <Pressable onPress={onMy} accessibilityLabel={T('mpH')} style={hb}><Icon d={ICON.person} size={19} color="#fff" width={2} /></Pressable>
+      </View>
+    </View>
+  );
+}
+const hb = { width: 38, height: 38, borderRadius: 13, backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center' };
+const isOff = (s) => s.isConnected === false || s.isInternetReachable === false;
+
+function Main() {
+  const insets = useSafeAreaInsets();
+  const scroll = useRef(null);
+  const [boot, setBoot] = useState(false);
+  const [credit, setCredit] = useState(null);
+  const [logged, setLogged] = useState(false);
+  const [acct, setAcct] = useState(null);
+  const [inboxN, setInboxN] = useState(0);
+  const [toastMsg, setToastMsg] = useState(null);
+  const [offline, setOffline] = useState(false);
+  const [ov, setOv] = useState(''); // shop | ibx | my
+  const [ld, setLd] = useState(null);
+
+  const [media, setMedia] = useState([]);
+  const [opts, setOpts] = useState({ use: 'review', tone: 'friendly', ad: 'sponsored' });
+  const [place, setPlace] = useState('');
+  const [memo, setMemo] = useState('');
+  const [styleOn, setStyleOn] = useState(false);
+  const [styleTxt, setStyleTxt] = useState('');
+
+  const [view, setView] = useState('make');
+  const [result, setResult] = useState(null);
+  const [curWork, setCurWork] = useState('');
+  const [tab, setTabS] = useState('blog');
+  const [look, setLook] = useState('butter');
+  const [ver, setVer] = useState(0); // 사진 색감이 바뀐 횟수(다시 그리기 신호)
+  const [previews, setPreviews] = useState({});
+  const [cardStyle, setCardStyleS] = useState('auto');
+  const [thumbStyle, setThumbStyleS] = useState('impact');
+  const [cards, setCards] = useState(null);
+  const [reel, setReel] = useState({});
+  const [thumbUri, setThumbUri] = useState('');
+  const [ytv, setYtv] = useState({});
+  const reelJob = useRef(null), ytJob = useRef(null), hqWait = useRef(false), mediaRef = useRef([]), cardsRef = useRef(null), lookRef = useRef('butter'), placeRef = useRef('');
+  mediaRef.current = media; cardsRef.current = cards; lookRef.current = look; placeRef.current = place;
+
+  /* 창 바꾸기: 열린 창을 닫은 뒤 다음 창(아이폰은 겹쳐 열면 안 열림) */
+  const ovRef = useRef(''); ovRef.current = ov;
+  const openOv = useCallback((x) => { if (ovRef.current && x && ovRef.current !== x) { setOv(''); setTimeout(() => setOv(x), 500); } else setOv(x); }, []);
+  const toast = useCallback((text) => { const m = { text, id: Date.now() }; setToastMsg(m); setTimeout(() => setToastMsg((c) => (c && c.id === m.id ? null : c)), text && text.length > 40 ? 6000 : 2400); }, []);
+  const copy = useCallback(async (t) => { try { await Clipboard.setStringAsync(String(t || '')); toast(T('copied')); } catch (e) { toast(T('copyFail')); } }, [toast]);
+
+  /* ---------- 시작 ---------- */
+  useEffect(() => {
+    (async () => {
+      await initSession();
+      setLogged(!!session.tok); setAcct(session.acct);
+      session.onLogout = () => { setLogged(false); setAcct(null); };
+      const [lk, cs, ts, sty, dr] = await Promise.all([store.get('ws_look'), store.get('ws_card3'), store.get('ws_thumb'), store.get('snap_style'), store.get('ws_draft')]);
+      if (lk) setLook(lk);
+      if (cs) setCardStyleS(cs);
+      if (ts) setThumbStyleS(ts);
+      if (sty) { setStyleOn(true); setStyleTxt(sty); }
+      try { const d = JSON.parse(dr || 'null'); if (d) { if (d.place) setPlace(d.place); if (d.memo) setMemo(d.memo); if (d.opts) setOpts((o) => ({ ...o, ...d.opts })); } } catch (e) {}
+      setBoot(true);
+      SplashScreen.hideAsync().catch(() => {});
+      fontsReady();
+      if (REMOTE_FONTS.length) loadRemoteFamilies(REMOTE_FONTS).catch(() => {});
+      iapInit().catch(() => {});
+      refreshCredits(); refreshCount();
+      const cur = await store.get('ws_cur');
+      if (cur) openWork(cur, true);
+    })();
+    const sub = Network.addNetworkStateListener ? Network.addNetworkStateListener((s) => setOffline(isOff(s))) : null;
+    Network.getNetworkStateAsync().then((s) => setOffline(isOff(s))).catch(() => {});
+    return () => { if (sub && sub.remove) sub.remove(); };
+  }, []);
+  useEffect(() => { if (boot) store.set('ws_draft', JSON.stringify({ place, memo, opts })); }, [place, memo, opts, boot]);
+  /* 결제창 등에서 돌아오면 남은 횟수 새로고침 */
+  useEffect(() => { const s = AppState.addEventListener('change', (st) => { if (st === 'active') refreshCredits(); }); return () => s.remove(); }, []);
+
+  function refreshCredits() { api('credits', {}).then((j) => setCredit(j.credits)).catch((e) => { if (e instanceof NetError) setOffline(true); }); }
+  function refreshCount() { api('workList', {}).then((j) => setInboxN((j.works || []).length)).catch(() => {}); }
+  function retryNet() { Network.getNetworkStateAsync().then((s) => { const off = isOff(s); setOffline(off); if (!off) { refreshCredits(); refreshCount(); } }).catch(() => {}); }
+
+  /* ---------- 안드로이드 뒤로 가기 ---------- */
+  useEffect(() => {
+    const h = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (ov) { setOv(''); return true; }
+      if (view === 'result') { setView('make'); return true; }
+      return false;
+    });
+    return () => h.remove();
+  }, [ov, view]);
+
+  /* ---------- 사진·영상 고르기 (사진첩 전체 권한 없이 고른 것만) ---------- */
+  async function pick() {
+    const left = MAX - media.length;
+    if (left <= 0) { toast(T('maxN', { n: MAX })); return; }
+    let r;
+    try {
+      r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images', 'videos'], allowsMultipleSelection: true, selectionLimit: left, orderedSelection: true, quality: 1, exif: false });
+    } catch (e) { toast(T('fail')); return; }
+    if (r.canceled || !r.assets || !r.assets.length) return;
+    Haptics.selectionAsync().catch(() => {});
+    setLd({ t: T('ld1T'), s: '' });
+    const added = [];
+    let bad = 0;
+    for (const a of r.assets.slice(0, left)) {
+      try {
+        const m = a.type === 'video' ? await loadVideo(a) : await loadPhoto(a);
+        m.key = 'm' + (++mkey);
+        if (m.kind === 'video') m.thumbUri = writeBytes(tmpDir('vt'), m.key + '.jpg', b64bytes(jpegB64(m.el, 400, 0.8)));
+        added.push(m);
+      } catch (e) { bad++; }
+    }
+    setLd(null);
+    if (bad) toast(T('bad', { n: bad }));
+    else if (r.assets.length > left) toast(T('maxN', { n: MAX }));
+    setMedia((old) => [...old, ...added].slice(0, MAX));
+  }
+
+  /* ---------- 만들기 ---------- */
+  async function go() {
+    if (!media.length) { pick(); return; }
+    const pl = place.trim();
+    if (!pl) { toast(T('needPlace')); return; }
+    const style = styleOn ? styleTxt.trim().slice(0, 3000) : '';
+    store.set('snap_style', style || null);
+    setLd({ t: T('ld1T'), s: T('ld1S') });
+    const lt = setTimeout(() => setLd((c) => (c ? { t: T('ld2T'), s: T('ld2S') } : c)), 6000);
+    try {
+      const imgs = media.map((m) => 'data:image/jpeg;base64,' + jpegB64(m.raw, 768, 0.72));
+      const j = await api('generate', { images: imgs, kinds: media.map((m) => m.kind), use: opts.use, tone: opts.tone, ad: opts.ad, place: pl, lang: LANG, memo: memo.trim().slice(0, 500), style, v: 2 }, 180000);
+      clearTimeout(lt); setLd(null);
+      if (j.credits != null) setCredit(j.credits);
+      if (j.need_pay) { openOv('shop'); toast(T('noFree')); return; }
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      const w = j.work || '';
+      setCurWork(w); if (w) store.set('ws_cur', w);
+      store.del('ws_draft');
+      showResult(j.result, media);
+      if (w) uploadHQ(w, media.slice());
+    } catch (e) {
+      clearTimeout(lt); setLd(null);
+      toast(e instanceof NetError ? T('offT') : T('fail'));
+    }
+  }
+
+  /* ---------- 결과 보여 주기 ---------- */
+  function showResult(r, list, tabName) {
+    if (reelJob.current) reelJob.current.stop = true;
+    if (ytJob.current) ytJob.current.stop = true;
+    setResult(r); setView('result'); setTabS(tabName && TABS.indexOf(tabName) >= 0 ? tabName : 'blog');
+    setCards(null); setReel({}); setYtv({}); setThumbUri('');
+    let lk = lookRef.current;
+    if (r && r.art && r.art.look && LOOKS.some((l) => l.id === r.art.look)) lk = r.art.look;
+    setLook(lk);
+    setTimeout(() => { applyLookAll(lk, list); makePreviews(list); }, 30);
+    setTimeout(() => scroll.current && scroll.current.scrollTo({ y: 0, animated: false }), 0);
+  }
+  function applyLookAll(id, list) {
+    const L = lookOf(id), dir = tmpDir('look');
+    (list || mediaRef.current).forEach((m) => {
+      if (m.kind !== 'image') return;
+      const c = applyLook(m.raw, L);
+      m.el = c;
+      m.lookUri = L.id === 'none' ? '' : writeBytes(dir, m.key + '_' + L.id + '_' + Date.now() + '.jpg', c.encode('jpg', 90));
+    });
+    setVer((v) => v + 1);
+  }
+  function makePreviews(list) {
+    const first = (list || mediaRef.current).find((m) => m.kind === 'image');
+    if (!first) { setPreviews({}); return; }
+    const p = {};
+    LOOKS.forEach((L) => { const c = applyLook(first.raw, L, 160); p[L.id] = 'data:image/jpeg;base64,' + c._snapshot().encodeToBase64(ImageFormat.JPEG, 80); });
+    setPreviews(p);
+  }
+  function chooseLook(id) {
+    if (id === look) return;
+    setLook(id); store.set('ws_look', id);
+    setCards(null); setReel({}); setYtv({});
+    setTimeout(() => applyLookAll(id), 30);
+  }
+
+  /* 카드 → 썸네일 → 릴스 순서로 기기 안에서 만들기 */
+  useEffect(() => {
+    if (!result || !ver) return;
+    let dead = false;
+    (async () => {
+      await new Promise((r) => setTimeout(r, 60));
+      try {
+        const cs = await renderCards(mediaRef.current, result, placeRef.current.trim(), cardStyle);
+        if (dead) return;
+        setCards(cs);
+      } catch (e) { if (!dead) { setCards([]); toast(T('fail')); } }
+      try { const th = await renderThumb(mediaRef.current, result, thumbStyle); if (!dead) setThumbUri(th); } catch (e) {}
+      if (dead || hqWait.current) return;
+      makeReel();
+    })();
+    return () => { dead = true; };
+  }, [result, ver, cardStyle]);
+  useEffect(() => { if (!result || !ver) return; renderThumb(mediaRef.current, result, thumbStyle).then(setThumbUri).catch(() => {}); }, [thumbStyle]);
+
+  async function makeReel() {
+    if (reelJob.current) reelJob.current.stop = true;
+    const job = { stop: false }; reelJob.current = job;
+    setReel({ p: 0 });
+    try {
+      const r = await renderVideo('reel', mediaRef.current, result, placeRef.current.trim(), cardStyle, (p) => { if (!job.stop) setReel({ p }); }, job);
+      if (!job.stop) setReel({ uri: r.uri, total: r.total });
+    } catch (e) { if (!job.stop) setReel({ err: true }); }
+  }
+  async function makeYt() {
+    if (ytJob.current) ytJob.current.stop = true;
+    const job = { stop: false }; ytJob.current = job;
+    setYtv({ busy: true, p: 0 });
+    try {
+      const r = await renderVideo('yt', mediaRef.current, result, placeRef.current.trim(), cardStyle, (p) => { if (!job.stop) setYtv({ busy: true, p }); }, job);
+      if (!job.stop) setYtv({ uri: r.uri, total: r.total });
+    } catch (e) { if (!job.stop) { setYtv({}); toast(T('reelNo')); } }
+  }
+
+  /* ---------- 저장·공유 ---------- */
+  async function saveFiles(uris) {
+    try {
+      const p = await MediaLibrary.requestPermissionsAsync(true);
+      if (!p.granted) { Alert.alert('', T('permPhoto'), [{ text: T('close') }, { text: 'OK', onPress: () => Linking.openSettings() }]); return false; }
+      for (const u of uris) await MediaLibrary.saveToLibraryAsync(u);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      toast(T('savedGallery'));
+      return true;
+    } catch (e) { toast(T('nativeFail')); return false; }
+  }
+  const igCaption = () => { const r = result || {}; return ((r.ig_caption || '') + '\n\n' + (r.hashtags || []).map((t) => '#' + String(t).replace(/^#/, '')).join(' ')).trim(); };
+  async function shareOne(uri, text, mime) {
+    if (text) { try { await Clipboard.setStringAsync(text); toast(T('capCopied')); } catch (e) {} }
+    try { await Sharing.shareAsync(uri, { mimeType: mime, dialogTitle: 'WannaStar' }); } catch (e) { toast(T('shareFail')); }
+  }
+  /* 카드 여러 장: 갤러리에 저장 + 캡션 복사 → 인스타 앱 열기(인스타에서 여러 장 골라 올리기) */
+  async function shareCards() {
+    if (!cards || !cards.length) return;
+    try { await Clipboard.setStringAsync(igCaption()); } catch (e) {}
+    const ok = await saveFiles(cards);
+    if (!ok) return;
+    toast(T('capCopied'));
+    setTimeout(() => Linking.openURL('instagram://library').catch(() => Linking.openURL('instagram://app').catch(() => Linking.openURL('https://www.instagram.com/').catch(() => {}))), 700);
+  }
+  function blogText() {
+    const r = result, out = [r.title, ''];
+    (r.blog || []).forEach((b) => { if (b.type === 'photo') out.push('[' + T('photoTag') + ' ' + b.n + ']', ''); else if (b.type === 'sub') out.push('■ ' + b.text, ''); else out.push(b.text, ''); });
+    out.push((r.tags || []).map((t) => '#' + String(t).replace(/^#/, '')).join(' '));
+    return out.join('\n');
+  }
+
+  /* ---------- 서버 작업함에 화질 좋은 사진·영상 보관 ---------- */
+  async function uploadHQ(id, list) {
+    for (let k = 0; k < list.length; k++) {
+      const m = list[k];
+      try {
+        if (m.kind === 'image') await api('workPut', { id, i: k, kind: 'm', type: 'image/jpeg', b64: jpegB64(m.raw, 1600, 0.86) });
+        else {
+          const f = new File(m.uri); const sz = f.exists ? f.size : 0;
+          if (sz && sz <= 28 * 1024 * 1024) await api('workPut', { id, i: k, kind: 'm', type: 'video/mp4', b64: await readAsStringAsync(m.uri, { encoding: EncodingType.Base64 }) }, 300000);
+        }
+      } catch (e) {}
+    }
+    try {
+      for (let t = 0; t < 30 && !cardsRef.current; t++) await new Promise((r) => setTimeout(r, 700));
+      let b = null;
+      if (cardsRef.current && cardsRef.current[0]) { const sk = Skia.Image.MakeImageFromEncoded(await Skia.Data.fromURI(cardsRef.current[0])); if (sk) b = jpegB64(new ImageEl(sk), 220, 0.72); }
+      else if (list[0]) b = jpegB64(list[0].raw, 220, 0.72);
+      if (b) await api('workPut', { id, kind: 'thumb', b64: b });
+    } catch (e) {}
+    refreshCount();
+  }
+
+  /* ---------- 작업 열기: 작은 사진으로 먼저, 원본은 뒤에서 받아 바꿔 끼움 ---------- */
+  async function openWork(id, quiet) {
+    setOv('');
+    setLd({ t: T('wkOpenT'), s: T('wkOpenS') });
+    try {
+      const j = await api('workGet', { id });
+      const meta = j.meta, kinds = meta.kinds || [], n = (meta.low || []).length, hq = j.hq || [];
+      const dir = tmpDir('w_' + id);
+      const low = [];
+      for (let k = 0; k < n; k++) {
+        const b64 = String(meta.low[k]).split(',')[1];
+        const uri = writeBytes(dir, 'low' + k + '.jpg', b64bytes(b64));
+        const m = await loadPhoto({ uri, width: 0, height: 0 }); m.key = 'm' + (++mkey); low.push(m);
+      }
+      const o = meta.opts || {};
+      setOpts((x) => ({ ...x, ...(o.use ? { use: o.use } : {}), ...(o.tone ? { tone: o.tone } : {}), ...(o.ad ? { ad: o.ad } : {}) }));
+      setPlace(o.place || ''); placeRef.current = o.place || ''; setMemo(o.memo || '');
+      setMedia(low); mediaRef.current = low;
+      setCurWork(id); store.set('ws_cur', id);
+      hqWait.current = hq.length > 0;
+      const tb = await store.get('ws_tab');
+      setLd(null);
+      showResult(meta.result, low, tb);
+      if (!hq.length) return;
+      const full = low.slice();
+      for (let g = 0; g < n; g++) {
+        if (hq.indexOf(g) < 0) continue;
+        try {
+          const r = await api('workMedia', { id, i: g }, 300000);
+          const isV = kinds[g] === 'video' && /^video/.test(r.type || '');
+          const uri = writeBytes(dir, 'hq' + g + (isV ? '.mp4' : '.jpg'), b64bytes(r.b64));
+          const m = isV ? await loadVideo({ uri }) : await loadPhoto({ uri, width: 0, height: 0 });
+          m.key = 'm' + (++mkey);
+          if (isV) m.thumbUri = low[g].uri;
+          full[g] = m;
+        } catch (e) {}
+      }
+      hqWait.current = false;
+      setMedia(full); mediaRef.current = full;
+      setCards(null); setReel({});
+      applyLookAll(lookRef.current, full);
+    } catch (e) {
+      setLd(null);
+      if (/찾지 못/.test(e.message || '')) store.del('ws_cur');
+      if (!quiet) toast(e instanceof NetError ? T('offT') : e.message || T('fail'));
+    }
+  }
+
+  function newOne() {
+    store.del('ws_cur'); store.del('ws_tab'); store.del('ws_draft');
+    if (reelJob.current) reelJob.current.stop = true;
+    if (ytJob.current) ytJob.current.stop = true;
+    hqWait.current = false;
+    setMedia([]); setResult(null); setCurWork(''); setCards(null); setReel({}); setYtv({}); setThumbUri('');
+    setPlace(''); setMemo(''); setView('make');
+    setTimeout(() => scroll.current && scroll.current.scrollTo({ y: 0, animated: false }), 0);
+  }
+  function setTab(t) { setTabS(t); if (result) store.set('ws_tab', t); }
+  function setCardStyle(v) { if (v === cardStyle) return; setCardStyleS(v); store.set('ws_card3', v); setCards(null); setReel({}); }
+  function setThumbStyle(v) { setThumbStyleS(v); store.set('ws_thumb', v); }
+
+  /* ---------- 로그인·로그아웃 ---------- */
+  async function onLogin(j) {
+    await setLogin(j.tok, j.acct);
+    setLogged(true); setAcct(j.acct);
+    if (j.credits != null) setCredit(j.credits);
+    const mv = (j.merged && j.merged.works) || 0;
+    toast(mv ? T('lgMerged', { n: mv }) : T('lgOk'));
+    iapUser().catch(() => {});
+    refreshCount();
+  }
+  async function onLoggedOut(msg) {
+    await setLogin(null); setLogged(false); setAcct(null);
+    store.del('ws_cur'); store.del('ws_tab');
+    setOv(''); toast(T(msg));
+    iapUser().catch(() => {});
+    refreshCredits(); refreshCount();
+  }
+  async function logoutFromInbox() { try { await api('logout', {}); } catch (e) {} onLoggedOut('mpOutDone'); }
+
+  if (!boot) return <View style={{ flex: 1, backgroundColor: C.paper }} />;
+  const r = result || {};
+  const yt = result ? drawer(mediaRef.current, result, '', cardStyle).ytData() : null;
+  return (
+    <View style={{ flex: 1, backgroundColor: C.paper }}>
+      <SafeAreaView edges={['top']} style={{ flex: 1 }}>
+        <ScrollView ref={scroll} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 140, maxWidth: 560, width: '100%', alignSelf: 'center' }} keyboardShouldPersistTaps="handled" stickyHeaderIndices={view === 'result' ? [1] : []}>
+          <Header credit={credit} onCredit={() => openOv('shop')} onInbox={() => openOv('ibx')} inboxN={inboxN} onMy={() => openOv('my')} />
+          {view === 'result' ? <View style={{ backgroundColor: C.paper, paddingTop: 8, paddingBottom: 10 }}><Tabs tab={tab} setTab={setTab} /></View> : null}
+          {offline ? <Offline onRetry={retryNet} /> : null}
+          {view === 'make' ? (
+            <Make media={media} onPick={pick} onRemove={(i) => setMedia((m) => m.filter((_, k) => k !== i))} opts={opts} setOpt={(k, v) => setOpts((o) => ({ ...o, [k]: v }))}
+              place={place} setPlace={setPlace} memo={memo} setMemo={setMemo} styleOn={styleOn} setStyleOn={setStyleOn} styleTxt={styleTxt} setStyleTxt={setStyleTxt}
+              loggedIn={logged} onNudge={() => openOv('ibx')} />
+          ) : (
+            <View>
+              {curWork ? (
+                <Pressable onPress={() => openOv('ibx')} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#fff', borderRadius: 16, padding: 12, borderWidth: 1, borderColor: C.line, marginTop: 4 }}>
+                  <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: '#1d6b3a', alignItems: 'center', justifyContent: 'center' }}><Txt style={{ color: '#fff', fontSize: 12, fontFamily: F.b }}>✓</Txt></View>
+                  <Txt style={{ flex: 1, fontSize: 13.5, fontFamily: F.sb }}>{T('savedT')}</Txt>
+                  <Txt style={{ fontFamily: F.b, fontSize: 13 }}>{T('savedGo')}</Txt>
+                </Pressable>
+              ) : null}
+              <ArtNote result={result} lookName={T(lookOf(look).k)} />
+              <Looks looks={LOOKS} value={look} onChange={chooseLook} previews={previews} />
+              {tab === 'blog' ? <Blog result={r} media={media} onCopy={() => copy(blogText())} onSavePhotos={() => saveFiles(media.map((m) => m.sourceUri || m.uri))}
+                showNaver={LANG === 'ko'} onNaver={async () => { await copy(blogText()); setTimeout(() => Linking.openURL('https://m.blog.naver.com/PostWriteForm.naver').catch(() => {}), 400); }} /> : null}
+              {tab === 'cards' ? <Cards cards={cards} busy={!cards} cardStyle={cardStyle} setCardStyle={setCardStyle} onSave={() => saveFiles(cards)} onShare={shareCards} /> : null}
+              {tab === 'reel' ? <Reel reel={reel} onSave={() => reel.uri && saveFiles([reel.uri])} onShare={() => reel.uri && shareOne(reel.uri, igCaption(), 'video/mp4')} onRemake={makeReel} /> : null}
+              {tab === 'yt' && yt ? <Yt yt={yt} thumbUri={thumbUri} thumbStyle={thumbStyle} setThumbStyle={setThumbStyle} onSaveThumb={() => thumbUri && saveFiles([thumbUri])}
+                video={ytv} onMake={makeYt} onSave={() => ytv.uri && saveFiles([ytv.uri])} onShare={() => ytv.uri && shareOne(ytv.uri, yt.title, 'video/mp4')} onCopy={copy} /> : null}
+              {tab === 'caption' ? <Captions ig={igCaption()} th={r.threads || ''} onCopy={copy} /> : null}
+            </View>
+          )}
+        </ScrollView>
+      </SafeAreaView>
+      <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
+        <LinearGradient pointerEvents="none" colors={['rgba(245,242,236,0)', C.paper]} locations={[0, 0.38]} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
+        <View style={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 16 + insets.bottom, maxWidth: 540, width: '100%', alignSelf: 'center' }}>
+          {view === 'make' ? <Btn title={media.length ? T('goReady') : T('goEmpty')} onPress={go} /> : <Btn kind="ghost" title={T('newOne')} onPress={newOne} />}
+        </View>
+      </View>
+      <Toast msg={toastMsg} bottom={100 + insets.bottom} />
+      <Loading visible={!!ld} title={ld && ld.t} sub={ld && ld.s} />
+      <Shop visible={ov === 'shop'} onClose={() => setOv('')} onNeedLogin={() => openOv('ibx')} toast={toast} onCredits={setCredit} />
+      <Inbox visible={ov === 'ibx'} onClose={() => setOv('')} loggedIn={logged} acct={acct} onLogin={onLogin} onLogout={logoutFromInbox} onOpenWork={(id) => openWork(id)} onMy={() => openOv('my')} toast={toast} />
+      <MyPage visible={ov === 'my'} onClose={() => setOv('')} loggedIn={logged} onLogin={() => openOv('ibx')} onShop={() => openOv('shop')} onInbox={() => openOv('ibx')} onLoggedOut={onLoggedOut} toast={toast} onCredits={setCredit} />
+    </View>
+  );
+}

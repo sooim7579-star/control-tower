@@ -295,13 +295,24 @@ canvas.thumb{width:100%;border-radius:14px;box-shadow:var(--e2);display:block}
 .mp .lnk{cursor:pointer}
 .mp .empty{font-size:13px;color:var(--sub);margin:0}
 .mp .danger{color:#c0392b !important}
+.myb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border:0;background:none;color:var(--ink);padding:0 2px;font:inherit;font-size:10px;font-weight:700;letter-spacing:-.02em;cursor:pointer}
+.myb svg{width:22px;height:22px}
+.mp .lk{list-style:none;margin:0;padding:0}
+.mp .lk li{display:flex;align-items:center;justify-content:space-between;padding:13px 0;border-top:1px solid var(--line);font-size:14.5px;font-weight:600;cursor:pointer}
+.mp .lk li:first-child{border-top:0;padding-top:2px}
+.mp .lk li span{color:var(--sub);font-weight:400}
+.mp .box{display:block;text-align:left}
+.mp .lk li{width:100%}
+#credit{white-space:nowrap}
+.myb span{white-space:nowrap}
+@media(max-width:420px){#credit .lbl{display:none}.hr{gap:6px}}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header class="top">
     <div class="logo"><span class="mark"><svg viewBox="0 0 24 24"><path d="M12 2.5c.5 4.6 2.4 7.6 9.5 9.5-7.1 1.9-9 4.9-9.5 9.5-.5-4.6-2.4-7.6-9.5-9.5 7.1-1.9 9-4.9 9.5-9.5z" fill="url(#g)"/><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3dca3"/><stop offset="1" stop-color="#c8a35a"/></linearGradient></defs></svg></span><span class="wordmark" data-i="brand">WannaStar</span></div>
-    <div class="hr"><div class="pill" id="credit">남은 횟수 <b>-</b></div><button class="ibxb" id="ibxBtn" aria-label="내 작업함"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M3.5 10.5h17M9.5 14.5h5"/></svg><span class="dot hide" id="ibxN">0</span></button></div>
+    <div class="hr"><div class="pill" id="credit"><span class="lbl">남은 횟수</span> <b>-</b></div><button class="ibxb" id="ibxBtn" aria-label="내 작업함"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M3.5 10.5h17M9.5 14.5h5"/></svg><span class="dot hide" id="ibxN">0</span></button><button class="myb" id="myBtn" aria-label="마이페이지"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8.2" r="3.8"/><path d="M4.5 20c1.2-3.9 4.1-5.8 7.5-5.8s6.3 1.9 7.5 5.8"/></svg><span data-i="mpBtn">마이페이지</span></button></div>
   </header>
 
   <!-- 홈 / 만들기 -->
@@ -502,7 +513,7 @@ canvas.thumb{width:100%;border-radius:14px;box-shadow:var(--e2);display:block}
       <p class="hint" data-i="shopHint">1회 = 블로그 글 + 인스타 카드 + 릴스 영상 + 캡션 한 세트</p>
       <div id="plans"></div>
       <p class="note" data-i="shopNote">결제 후 이용권은 자동으로 들어와요.</p>
-      <p class="note" style="opacity:.75"><a style="color:inherit" href="terms.html" target="_blank" rel="noopener" data-i="terms">이용약관</a> · <a style="color:inherit" href="privacy.html" target="_blank" rel="noopener" data-i="privacy">개인정보처리방침</a></p>
+      <p class="note" style="opacity:.75"><a style="color:inherit" href="terms.html" target="_blank" rel="noopener" data-i="terms">이용약관</a> · <a style="color:inherit" href="https://sumandshim.com/wannastar-privacy/" target="_blank" rel="noopener" data-i="privacy">개인정보처리방침</a> · <a style="color:inherit" href="https://sumandshim.com/wannastar-refunds/" target="_blank" rel="noopener" data-i="mpRefundPol">환불정책</a></p>
     </div>
     <button class="btn ghost" id="backFromShop" data-i="back">돌아가기</button>
   </section>
@@ -532,4 +543,4 @@ canvas.thumb{width:100%;border-radius:14px;box-shadow:var(--e2);display:block}
 </body>
 </html>
 
-<!-- build 2026-12-11h -->
+<!-- build 2026-12-11i -->
