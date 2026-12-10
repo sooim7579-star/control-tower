@@ -121,7 +121,7 @@ export function compose(x, F, ta, c, Wd, Ht, lay, still, sub) {
   x.fillStyle = '#0d0c12'; x.fillRect(0, 0, Wd, Ht);
   if (lay === 'duo' && sideOf(F[0].m, F[1] && F[1].m)) {
     const g1 = x.createLinearGradient(0, 0, 0, Ht); g1.addColorStop(0, '#17142a'); g1.addColorStop(1, '#0b0a10'); x.fillStyle = g1; x.fillRect(0, 0, Wd, Ht);
-    const PW = Math.floor((Wd - 6) / 2), qa = F[0].m.dw / F[0].m.dh, qb = F[1] && F[1].m ? F[1].m.dw / F[1].m.dh : qa, PH2 = Math.round(Math.min(Ht * 0.56, PW / Math.min(qa, qb))), Y0 = Math.round(Math.max(Ht * 0.24, (Ht - PH2) / 2 + Ht * 0.01)), X2 = PW + 6;
+    const PW = Math.floor((Wd - 6) / 2), qa = F[0].m.dw / F[0].m.dh, qb = F[1] && F[1].m ? F[1].m.dw / F[1].m.dh : qa, Y0 = Math.round(Ht * 0.2), PH2 = Math.round(Ht * 0.935) - Y0, X2 = PW + 6;
     const tt2 = (c.hook || c.title || '').replace(/#\S+/g, '').trim(), kk2 = (c.kicker || '').toUpperCase(); let ty3 = Y0 - 60;
     if (tt2) { const f3 = fitFont(x, tt2, FDWS + '{s}px "' + FDISP + '"', 80, 56, Wd * 0.88, 2), l3 = Math.round(f3.s * 1.22); ty3 = Y0 - 60 - (f3.l.length - 1) * l3; f3.l.forEach((l, i) => richLine(x, l, Wd / 2, ty3 + i * l3, kw, '#ffffff', '#FFE135', 0)); }
     if (kk2) { x.fillStyle = '#c8a35a'; x.font = '700 30px "' + FW + '"'; x.textAlign = 'center'; spacing(x, '4px'); x.fillText(kk2, Wd / 2, ty3 - 100); spacing(x, '0px'); }
@@ -129,10 +129,11 @@ export function compose(x, F, ta, c, Wd, Ht, lay, still, sub) {
     if (F[1] && F[1].fr) panel(x, F[1].fr, F[1].m, X2, Y0, Wd - X2, PH2, c.fx2, c.fy2);
     let lb2 = c.labels || []; const mk3 = (c.marks || []).filter((q) => q.s <= ta + 1e-3).pop(); if (mk3) lb2 = [mk3.a || lb2[0], mk3.b || lb2[1]];
     label(x, lb2[0], 22, Y0 + 22, false); label(x, lb2[1], X2 + 22, Y0 + 22, true);
-    if (sub !== 'off') drawSub(x, c, ta, Wd, Y0 + PH2 + Math.round(Ht * 0.075), still, 1, sub);
+    const gb = x.createLinearGradient(0, Y0 + PH2 * 0.62, 0, Y0 + PH2); gb.addColorStop(0, 'rgba(0,0,0,0)'); gb.addColorStop(1, 'rgba(0,0,0,.5)'); x.fillStyle = gb; x.fillRect(0, Y0 + PH2 * 0.62, Wd, PH2 * 0.38 + 1);
+    if (sub !== 'off') drawSub(x, c, ta, Wd, Y0 + PH2 - Math.round(Ht * 0.1), still, 1, sub);
   } else if (lay === 'duo') {
     const g0 = x.createLinearGradient(0, 0, 0, Ht); g0.addColorStop(0, '#17142a'); g0.addColorStop(1, '#0b0a10'); x.fillStyle = g0; x.fillRect(0, 0, Wd, Ht);
-    const arA = F[0].m ? F[0].m.dw / F[0].m.dh : 16 / 9, arB = F[1] && F[1].m ? F[1].m.dw / F[1].m.dh : arA, PH = Math.round(Math.max(Ht * 0.28, Math.min(Ht * 0.36, Wd / Math.max(arA, arB)))), Y1 = Math.round(Math.min(Ht * 0.94 - 2 * PH - 6, Math.max(Ht * 0.18, (Ht - 2 * PH - 6) / 2 + Ht * 0.03))), Y2 = Y1 + PH + 6;
+    const arA = F[0].m ? F[0].m.dw / F[0].m.dh : 16 / 9, arB = F[1] && F[1].m ? F[1].m.dw / F[1].m.dh : arA, PH = Math.round(Ht * 0.38), Y1 = Math.round(Math.min(Ht * 0.935 - 2 * PH - 6, Math.max(Ht * 0.16, (Ht - 2 * PH - 6) / 2 + Ht * 0.03))), Y2 = Y1 + PH + 6;
     const kk = (c.kicker || '').toUpperCase(), tt = (c.hook || c.title || '').replace(/#\S+/g, '').trim(); let ty = Y1 - 48;
     if (tt) { const ft = fitFont(x, tt, FDWS + '{s}px "' + FDISP + '"', 80, 56, Wd * 0.88, 2), lh = Math.round(ft.s * 1.22); ty = Y1 - 48 - (ft.l.length - 1) * lh; ft.l.forEach((l, i) => richLine(x, l, Wd / 2, ty + i * lh, kw, '#ffffff', '#FFE135', 0)); }
     if (kk) { x.fillStyle = '#c8a35a'; x.font = '700 30px "' + FW + '"'; x.textAlign = 'center'; spacing(x, '4px'); x.fillText(kk, Wd / 2, ty - 100); spacing(x, '0px'); }
