@@ -13,7 +13,7 @@ var DEMO = /[?&]demo=1/.test(location.search) || !CFG.API;
 
 /* ---------- 공통 ---------- */
 var LANG=I18N.lang,FB=I18N.body,FD=I18N.display,FDW=I18N.displayWeight;
-function toast(m){var t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(function(){t.classList.remove('on')},2200)}
+function toast(m){var t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(function(){t.classList.remove('on')},m&&m.length>40?7000:2200)}
 function uid(){var k='snap_uid',v=localStorage.getItem(k);if(!v){v='u'+Date.now().toString(36)+Math.random().toString(36).slice(2,10);localStorage.setItem(k,v)}return v}
 function loading(on,t,s){$('#loading').classList.toggle('hide',!on);if(t)$('#ldT').textContent=t;if(s)$('#ldS').textContent=s}
 function api(fn,args){
@@ -38,8 +38,18 @@ function nativeFiles(files,action){
     var id=++nid;return new Promise(function(res){nwait[id]=res;window.ReactNativeWebView.postMessage(JSON.stringify({type:'files',action:action,id:id,files:arr}))});
   });
 }
-function shareFiles(files,text){
+var IS_MOBILE=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+/* PC: 공유 창 대신 파일 저장 + 캡션 복사 + 올릴 곳 새 탭 */
+var DEST={ig:'https://www.instagram.com/',yt:'https://studio.youtube.com/'};
+function shareFiles(files,text,dest){
   if(NATIVE){if(text)copyText(text);return nativeFiles(files,'share')}
+  if(!IS_MOBILE&&dest){
+    if(text){try{navigator.clipboard&&navigator.clipboard.writeText(text).catch(function(){})}catch(e){}}
+    window.open(DEST[dest],'_blank','noopener');
+    files.forEach(function(f,i){setTimeout(function(){dl(f,f.name)},i*350)});
+    toast(T(dest==='yt'?'pcShareYt':'pcShareIg'));
+    return Promise.resolve();
+  }
   /* 글을 같이 넘기면 휴대폰이 '글 받는 앱'(복사·메모 등)만 보여 주는 경우가 있어 파일만 넘기고, 캡션은 미리 복사 */
   files=files.map(function(f){var t=(f.type||'').split(';')[0];return t===f.type?f:new File([f],f.name,{type:t})});
   if(navigator.canShare&&navigator.canShare({files:files})){
@@ -539,7 +549,7 @@ function renderCards(){
 $$('#cardStyles .sty').forEach(function(b){b.classList.toggle('on',b.dataset.s===cardStyle);b.onclick=function(){cardStyle=b.dataset.s;localStorage.setItem('ws_card3',cardStyle);$$('#cardStyles .sty').forEach(function(z){z.classList.toggle('on',z===b)});if(result){renderCards();renderReel()}}});
 function cardFiles(){return cardBlobs.filter(Boolean).map(function(b,i){return new File([b],'card_'+(i+1)+'.jpg',{type:'image/jpeg'})})}
 $('#saveCards').onclick=function(){if(NATIVE){nativeFiles(cardFiles(),'save');return}cardFiles().forEach(function(f){dl(f,f.name)});toast(T('saved'))};
-$('#shareCards').onclick=function(){shareFiles(cardFiles(),$('#capIg').textContent)};
+$('#shareCards').onclick=function(){shareFiles(cardFiles(),$('#capIg').textContent,'ig')};
 
 /* ---------- 릴스 영상 720x1280 ---------- */
 var stopReel=false;
@@ -747,14 +757,14 @@ $('#makeYt').onclick=function(){
 };
 $('#saveThumb').onclick=function(){if(!thumbBlob)return;var f=new File([thumbBlob],'thumbnail.jpg',{type:'image/jpeg'});if(NATIVE){nativeFiles([f],'save');return}dl(f,f.name);toast(T('saved'))};
 $('#saveYt').onclick=function(){if(ytBlob){dl(new File([ytBlob],'youtube.'+ytExt,{type:ytBlob.type}),'youtube.'+ytExt);toast(T('saved'))}};
-$('#shareYt').onclick=function(){if(ytBlob)shareFiles([new File([ytBlob],'youtube.'+ytExt,{type:ytBlob.type})],ytData().title)};
+$('#shareYt').onclick=function(){if(ytBlob)shareFiles([new File([ytBlob],'youtube.'+ytExt,{type:ytBlob.type})],ytData().title,'yt')};
 $('#copyYtTitle').onclick=function(){copyText(ytData().title)};
 $('#copyYtShorts').onclick=function(){copyText(ytData().shorts)};
 $('#copyYtDesc').onclick=function(){copyText(ytData().desc)};
 $('#copyYtTags').onclick=function(){copyText(ytData().tags.join(', '))};
 function reelFile(){return new File([reelBlob],'reel.'+reelExt,{type:reelBlob.type})}
 $('#saveReel').onclick=function(){if(reelBlob){dl(reelFile(),'reel.'+reelExt);toast(T('saved'))}};
-$('#shareReel').onclick=function(){if(reelBlob)shareFiles([reelFile()],$('#capIg').textContent)};
+$('#shareReel').onclick=function(){if(reelBlob)shareFiles([reelFile()],$('#capIg').textContent,'ig')};
 $('#remakeReel').onclick=function(){renderReel()};
 
 /* ---------- 이용권 ---------- */
@@ -793,4 +803,4 @@ function demoApi(fn,args){
 }
 })();
 
-/* build 2026-12-10l */
+/* build 2026-12-10m */
