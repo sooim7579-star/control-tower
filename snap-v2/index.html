@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>WannaStar 워나스타 · 사진만 넣으면 블로그·인스타·릴스 완성</title>
+<meta name="description" content="갤러리에 놀고 있는 사진·영상을 넣으면 블로그 글, 인스타 카드, 릴스 영상까지 한 번에 만들어 드려요.">
+<meta name="theme-color" content="#f5f2ec">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Black+Han+Sans&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+/* ===== WannaStar Design System v2 — "Starlight Editorial" =====
+   ink + ivory + one gold star. Photos carry the color; the UI stays quiet. */
+:root{
+  --ink:#121117;--ink2:#2a2830;--sub:#6f6b76;--mute:#a6a1ab;
+  --paper:#f5f2ec;--card:#ffffff;--line:rgba(18,17,23,.08);--line2:rgba(18,17,23,.14);
+  --gold:#c8a35a;--gold2:#e9cf8f;--goldInk:#8a6a2c;
+  --night:#14121b;--night2:#211d2b;
+  --r1:12px;--r2:18px;--r3:26px;
+  --e1:0 1px 2px rgba(18,17,23,.04),0 4px 14px rgba(18,17,23,.05);
+  --e2:0 2px 4px rgba(18,17,23,.05),0 16px 40px rgba(18,17,23,.10);
+  --e3:0 24px 60px rgba(10,8,16,.35);
+  --ease:cubic-bezier(.2,.8,.2,1);
+  --serif:'Instrument Serif','Times New Roman',serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--paper);color:var(--ink);font-family:'Pretendard Variable',Pretendard,'Noto Sans KR',system-ui,sans-serif;-webkit-font-smoothing:antialiased;letter-spacing:-.012em}
+body{padding-bottom:env(safe-area-inset-bottom)}
+button{font-family:inherit;cursor:pointer;color:inherit}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.wrap{max-width:540px;margin:0 auto;padding:max(10px,env(safe-area-inset-top)) 20px 128px}
+
+/* header */
+header.top{display:flex;align-items:center;justify-content:space-between;padding:8px 0 18px}
+.logo{display:flex;align-items:center;gap:10px}
+.mark{width:34px;height:34px;border-radius:11px;background:var(--ink);display:grid;place-items:center;box-shadow:0 6px 16px rgba(18,17,23,.22)}
+.mark svg{width:20px;height:20px}
+.wordmark{font-family:var(--serif);font-style:italic;font-size:27px;letter-spacing:-.01em;line-height:1}
+.pill{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:13px;font-weight:600;color:var(--sub);display:flex;align-items:center;gap:7px;box-shadow:var(--e1)}
+.pill b{color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums}
+.pill:before{content:'';width:8px;height:8px;background:var(--gold);clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%)}
+
+/* hero — night stage */
+.hero{position:relative;border-radius:var(--r3);background:radial-gradient(120% 70% at 80% 0%,#3a2f52 0%,transparent 55%),radial-gradient(90% 60% at 0% 100%,#2b2238 0%,transparent 60%),var(--night);color:#fff;padding:30px 24px 26px;overflow:hidden;box-shadow:var(--e3)}
+.hero:before{content:'';position:absolute;inset:0;background-image:radial-gradient(1px 1px at 12% 18%,rgba(255,255,255,.7),transparent),radial-gradient(1px 1px at 72% 12%,rgba(255,255,255,.55),transparent),radial-gradient(1.4px 1.4px at 88% 34%,rgba(233,207,143,.9),transparent),radial-gradient(1px 1px at 34% 8%,rgba(255,255,255,.4),transparent),radial-gradient(1px 1px at 58% 28%,rgba(255,255,255,.35),transparent),radial-gradient(1px 1px at 6% 46%,rgba(255,255,255,.3),transparent);pointer-events:none}
+.eyebrow{position:relative;display:inline-flex;align-items:center;gap:8px;font-size:11.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--gold2)}
+.eyebrow:before{content:'';width:18px;height:1px;background:var(--gold2);opacity:.7}
+.hero h1{position:relative;font-size:31px;line-height:1.24;letter-spacing:-.04em;font-weight:700;margin:16px 0 12px}
+.hero h1 em{font-style:normal;background:linear-gradient(100deg,#f3dca3,#c8a35a 70%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{position:relative;margin:0;color:rgba(255,255,255,.66);line-height:1.65;font-size:15px}
+.show{position:relative;height:232px;margin:26px -4px 4px}
+.show figure{position:absolute;margin:0;border-radius:14px;overflow:hidden;background:#2a2633;box-shadow:0 18px 40px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.08) inset;transition:transform .6s var(--ease)}
+.show img{display:block;width:100%;height:100%;object-fit:cover}
+.show .f1{left:0;top:30px;width:41%;aspect-ratio:4/5;transform:rotate(-5deg)}
+.show .f2{left:31%;top:0;width:34%;aspect-ratio:9/16;z-index:2}
+.show .f3{right:0;top:58px;width:46%;aspect-ratio:16/9;transform:rotate(4deg)}
+.show figcaption{position:absolute;left:8px;bottom:8px;font-size:10.5px;font-weight:700;letter-spacing:.02em;color:#fff;background:rgba(10,8,16,.55);backdrop-filter:blur(8px);border-radius:999px;padding:3px 8px}
+.chips{position:relative;display:flex;flex-wrap:wrap;gap:6px;margin-top:18px}
+.chips span{font-size:12px;font-weight:600;color:rgba(255,255,255,.82);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:6px 11px;background:rgba(255,255,255,.04)}
+
+/* step cards */
+.sec{margin-top:14px;background:var(--card);border-radius:var(--r3);padding:24px 20px;box-shadow:var(--e1);border:1px solid var(--line)}
+.sec h2{font-size:18px;margin:0;font-weight:700;letter-spacing:-.03em;display:flex;align-items:baseline;gap:10px}
+.sec h2 .no{font-family:var(--serif);font-style:italic;font-weight:400;font-size:24px;color:var(--gold);letter-spacing:0;line-height:1}
+.sec .hint{color:var(--sub);font-size:13.5px;margin:8px 0 16px;line-height:1.6}
+.drop{display:flex;align-items:center;gap:14px;border-radius:var(--r2);padding:18px;background:var(--paper);border:1px solid var(--line);transition:transform .15s var(--ease),background .2s}
+.drop:active{transform:scale(.985);background:#efebe3}
+.drop .ic{width:48px;height:48px;border-radius:15px;background:var(--ink);display:grid;place-items:center;color:#fff;flex:none;box-shadow:0 8px 18px rgba(18,17,23,.2)}
+.drop .ic svg{width:22px;height:22px;stroke-width:2}
+.drop b{display:block;font-size:16px;margin-bottom:3px;font-weight:700;letter-spacing:-.02em}
+.drop small{color:var(--sub);font-size:13px}
+.thumbs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.th{position:relative;aspect-ratio:1;border-radius:14px;overflow:hidden;background:#ece8e1;animation:pop .35s var(--ease)}
+@keyframes pop{from{transform:scale(.92);opacity:0}}
+.th img,.th video{width:100%;height:100%;object-fit:cover;display:block}
+.th .n{position:absolute;left:6px;top:6px;min-width:20px;height:20px;background:rgba(18,17,23,.55);backdrop-filter:blur(8px);color:#fff;font-size:11px;border-radius:999px;display:grid;place-items:center;font-weight:700;font-variant-numeric:tabular-nums}
+.th:first-child{outline:2px solid var(--gold);outline-offset:-2px}
+.th:first-child:after{content:var(--cover-label,'대표');position:absolute;left:6px;bottom:6px;background:var(--gold);color:#1b1407;font-size:10.5px;font-weight:800;border-radius:999px;padding:2px 8px}
+.th .x{position:absolute;right:5px;top:5px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(18,17,23,.55);backdrop-filter:blur(8px);color:#fff;font-size:10px;line-height:22px;padding:0}
+.th .v{position:absolute;right:6px;bottom:6px;background:rgba(18,17,23,.55);color:#fff;font-size:10px;border-radius:999px;padding:1px 7px}
+label.f{display:block;font-weight:600;font-size:13.5px;margin:22px 0 9px;color:var(--ink2)}
+label.f small{color:var(--mute);font-weight:500}
+input.t,textarea.t{width:100%;border:1px solid var(--line2);border-radius:14px;padding:14px 15px;font:inherit;font-size:15.5px;background:#fff;transition:border-color .2s,box-shadow .2s;color:var(--ink)}
+input.t::placeholder,textarea.t::placeholder{color:var(--mute)}
+input.t:focus,textarea.t:focus{outline:0;border-color:var(--ink);box-shadow:0 0 0 4px rgba(18,17,23,.06)}
+textarea.t{min-height:80px;resize:vertical;line-height:1.6}
+.seg{display:flex;gap:4px;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:4px;overflow-x:auto;scrollbar-width:none}
+.seg::-webkit-scrollbar{display:none}
+.seg button{flex:1 0 auto;border:0;background:transparent;border-radius:10px;padding:10px 12px;font-size:14px;font-weight:600;color:var(--sub);transition:background .2s var(--ease),color .2s,box-shadow .2s;white-space:nowrap}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(18,17,23,.08),0 4px 12px rgba(18,17,23,.08)}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:22px;padding-top:20px;border-top:1px solid var(--line);font-weight:600;font-size:14.5px}
+.switch small{display:block;color:var(--sub);font-weight:500;margin-top:3px;font-size:12.5px}
+.switch input{flex:none;width:50px;height:30px;appearance:none;-webkit-appearance:none;background:#dcd7cf;border-radius:99px;position:relative;transition:.25s var(--ease);margin:0}
+.switch input:checked{background:var(--ink)}
+.switch input::after{content:'';position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.25s var(--ease);box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.switch input:checked::after{left:23px}
+
+/* what you get */
+.outs{margin-top:14px;background:var(--card);border-radius:var(--r3);border:1px solid var(--line);box-shadow:var(--e1);padding:8px 20px}
+.outs h3{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);font-weight:700;margin:16px 0 6px}
+.out{display:flex;align-items:center;gap:14px;padding:14px 0;border-top:1px solid var(--line)}
+.out:first-of-type{border-top:0}
+.out .oi{width:40px;height:40px;border-radius:12px;background:var(--paper);display:grid;place-items:center;color:var(--ink)}
+.out b{display:block;font-size:15px;font-weight:700;letter-spacing:-.02em}.out small{color:var(--sub);font-size:13px}
+.foot{text-align:center;color:var(--mute);font-size:12px;margin-top:22px;line-height:1.6}
+
+/* buttons */
+.btn{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;border:0;border-radius:16px;padding:17px;font-size:16.5px;font-weight:700;letter-spacing:-.02em;color:#fff;background:var(--ink);box-shadow:0 10px 24px rgba(18,17,23,.22);transition:transform .15s var(--ease),background .2s,opacity .2s}
+.btn:before{content:'';width:12px;height:12px;background:var(--gold2);clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);flex:none}
+.btn:active{transform:scale(.98)}
+.btn:disabled{background:#d9d4cc;box-shadow:none;color:#fff}.btn:disabled:before{background:#fff;opacity:.6}
+.btn.ghost,.btn.dark{font-size:15px;padding:14px}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line2);box-shadow:none}
+.btn.ghost:before,.btn.dark:before{display:none}
+.btn.dark{background:var(--ink);box-shadow:0 8px 18px rgba(18,17,23,.18)}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.sticky{position:fixed;left:0;right:0;bottom:0;padding:16px 20px calc(16px + env(safe-area-inset-bottom));background:linear-gradient(rgba(245,242,236,0),var(--paper) 38%);z-index:10}
+.sticky .in{max-width:500px;margin:0 auto}
+.hide{display:none!important}
+
+/* results */
+.tabs{position:sticky;top:0;z-index:5;padding:8px 0 10px;background:linear-gradient(var(--paper) 80%,rgba(245,242,236,0))}
+.tabs .in{position:relative;display:flex;background:#e9e5dd;border-radius:14px;padding:4px}
+.tabs .ind{position:absolute;top:4px;bottom:4px;left:4px;border-radius:10px;background:#fff;box-shadow:0 1px 2px rgba(18,17,23,.08),0 6px 16px rgba(18,17,23,.08);transition:transform .35s var(--ease),width .35s var(--ease)}
+.tabs button{position:relative;z-index:1;flex:1 1 auto;min-width:0;white-space:nowrap;border:0;border-radius:10px;padding:10px 6px;font-size:13.5px;font-weight:600;background:transparent;color:var(--sub);transition:color .25s}
+.tabs button.on{color:var(--ink)}
+.pane{animation:fade .35s var(--ease)}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}}
+.blog h3{font-size:22px;line-height:1.42;margin:2px 0 18px;letter-spacing:-.04em;font-weight:700}
+.blog p{line-height:1.9;font-size:15.5px;margin:0 0 14px;white-space:pre-wrap;color:#2b2930}
+.blog img{width:100%;border-radius:14px;margin:6px 0 16px;display:block}
+.blog .sub{font-weight:700;font-size:17px;margin:26px 0 10px;letter-spacing:-.03em;display:flex;align-items:center;gap:10px}
+.blog .sub:before{content:'';width:9px;height:9px;background:var(--gold);clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);flex:none}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tags span{background:var(--paper);color:var(--ink2);border-radius:999px;padding:6px 11px;font-size:13px;font-weight:600}
+.styles{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -2px 14px;padding:2px}
+.styles::-webkit-scrollbar{display:none}
+.sty{flex:none;display:flex;align-items:center;gap:9px;border:1px solid var(--line2);background:#fff;border-radius:999px;padding:6px 14px 6px 6px;font-size:13.5px;font-weight:600;color:var(--sub);transition:.2s var(--ease)}
+.sty i{width:26px;height:26px;border-radius:50%;display:block;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.sty.on{border-color:var(--ink);color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.cards{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 12px;scrollbar-width:none}
+.cards::-webkit-scrollbar{display:none}
+.cards canvas{width:82%;flex:none;border-radius:12px;scroll-snap-align:center;box-shadow:var(--e2)}
+.reel{display:flex;flex-direction:column;align-items:center;gap:12px}
+.reel video,.reel canvas{width:66%;border-radius:22px;background:#000;box-shadow:var(--e2)}
+.reel.yt video,.reel.yt canvas{width:100%;border-radius:14px}
+canvas.thumb{width:100%;border-radius:14px;box-shadow:var(--e2);display:block}
+.bar{height:4px;border-radius:9px;background:#ebe6de;overflow:hidden;width:100%}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ink),var(--gold));transition:width .2s}
+.sec h4{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);font-weight:700;margin:22px 0 10px}
+.sec h4:first-child{margin-top:0}
+.cap{white-space:pre-wrap;line-height:1.75;font-size:15px;background:var(--paper);border-radius:16px;padding:16px 16px 16px;border:1px solid var(--line)}
+.copyrow{display:flex;justify-content:flex-end;margin-top:8px}
+.copyrow button{border:0;background:transparent;font-size:13.5px;font-weight:700;color:var(--ink);display:flex;align-items:center;gap:6px;padding:6px 4px}
+.toast{position:fixed;left:50%;bottom:108px;transform:translate(-50%,10px);background:var(--ink);color:#fff;padding:12px 18px;border-radius:999px;font-size:14px;font-weight:600;z-index:99;opacity:0;transition:.3s var(--ease);pointer-events:none;max-width:88%;text-align:center;box-shadow:var(--e2)}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.loading{position:fixed;inset:0;background:radial-gradient(80% 50% at 50% 30%,#2d2540,var(--night));display:grid;place-items:center;z-index:50;text-align:center;padding:24px;color:#fff}
+.orbit{position:relative;width:120px;height:120px;margin:0 auto 26px}
+.orbit:before{content:'';position:absolute;inset:0;border-radius:50%;border:1px solid rgba(233,207,143,.25)}
+.orbit .core{position:absolute;inset:38px;background:linear-gradient(140deg,#f3dca3,#c8a35a);clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);animation:tw 2.4s var(--ease) infinite}
+.orbit .sat{position:absolute;inset:0;animation:spin 2.4s linear infinite}.orbit .sat:after{content:'';position:absolute;left:50%;top:-4px;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:#fff;box-shadow:0 0 12px #fff}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes tw{50%{transform:scale(.82) rotate(45deg);opacity:.85}}
+.loading b{font-size:20px;font-weight:700;letter-spacing:-.03em}.loading p{color:rgba(255,255,255,.6);margin:8px 0 0;line-height:1.55;font-size:14.5px}
+.loading .dots{display:none}
+.plan{border:1px solid var(--line2);border-radius:18px;padding:16px;margin-top:10px;background:#fff;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.plan b{font-size:16px}.plan small{display:block;color:var(--sub);margin-top:3px}
+.note{font-size:12.5px;color:var(--sub);line-height:1.6;margin-top:12px}
+@media (min-width:480px){.hero h1{font-size:35px}.show{height:270px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="logo"><span class="mark"><svg viewBox="0 0 24 24"><path d="M12 2.5c.5 4.6 2.4 7.6 9.5 9.5-7.1 1.9-9 4.9-9.5 9.5-.5-4.6-2.4-7.6-9.5-9.5 7.1-1.9 9-4.9 9.5-9.5z" fill="url(#g)"/><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3dca3"/><stop offset="1" stop-color="#c8a35a"/></linearGradient></defs></svg></span><span class="wordmark" data-i="brand">WannaStar</span></div>
+    <div class="pill" id="credit">남은 횟수 <b>-</b></div>
+  </header>
+
+  <!-- 홈 / 만들기 -->
+  <section id="vMake">
+    <div class="hero">
+      <span class="eyebrow" data-i="eyebrow">Photo to content studio</span>
+      <h1 data-ih="h1">사진만 고르면,<br>오늘의 <em>주인공</em>은 당신</h1>
+      <p data-i="lead">블로그 글, 인스타 카드, 릴스, 유튜브 썸네일과 영상까지. 30초 안팎이면 올릴 준비가 끝나요.</p>
+      <div class="show" aria-hidden="true">
+        <figure class="f1"><img src="assets/sample-card.jpg" alt=""><figcaption data-i="lbCard">인스타 카드</figcaption></figure>
+        <figure class="f2"><img src="assets/sample-reel.jpg" alt=""><figcaption data-i="lbReel">릴스</figcaption></figure>
+        <figure class="f3"><img src="assets/sample-thumb.jpg" alt=""><figcaption data-i="tYt">유튜브</figcaption></figure>
+      </div>
+      <div class="chips"><span data-i="f1t">블로그 글</span><span data-i="f2t">인스타 카드</span><span data-i="f3t">릴스 영상</span><span data-i="tYt">유튜브</span><span data-i="f4t">캡션·해시태그</span></div>
+    </div>
+
+    <div class="sec">
+      <h2><span class="no">01</span><span data-i="s1">사진·영상 고르기</span></h2>
+      <p class="hint" data-i="s1hint">최대 10개. 고른 순서대로 글과 영상에 들어가고, 첫 사진이 대표 사진이 돼요.</p>
+      <div class="drop" id="drop"><div class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></div><div><b data-i="dropT">사진·영상 넣기</b><small data-i="dropS">여러 장을 한 번에 고를 수 있어요</small></div></div>
+      <input type="file" id="file" accept="image/*,video/*" multiple hidden>
+      <div class="thumbs" id="thumbs"></div>
+    </div>
+
+    <div class="sec">
+      <h2><span class="no">02</span><span data-i="s2">어떤 콘텐츠인가요?</span></h2>
+      <div class="seg" id="segUse">
+        <button data-v="review" class="on" data-i="use_review">체험단·리뷰</button>
+        <button data-v="shop" data-i="use_shop">우리 가게 홍보</button>
+        <button data-v="travel" data-i="use_travel">여행·나들이</button>
+        <button data-v="daily" data-i="use_daily">일상 기록</button>
+      </div>
+      <label class="f" for="place" data-i="place">장소·상품 이름</label>
+      <input class="t" id="place" data-ip="placePh" placeholder="예) 성수동 ○○식당 / 수제 캔들 세트">
+      <label class="f" for="memo"><span data-i="memo">꼭 넣을 내용</span> <small data-i="opt">(선택)</small></label>
+      <textarea class="t" id="memo" data-ip="memoPh" placeholder="예) 웨이팅 20분, 시그니처는 갈비, 주차 2시간 무료"></textarea>
+      <label class="f" data-i="tone">말투</label>
+      <div class="seg" id="segTone">
+        <button data-v="friendly" class="on" data-i="tone_friendly">친근하게</button>
+        <button data-v="calm" data-i="tone_calm">차분하게</button>
+        <button data-v="pro" data-i="tone_pro">정보 위주</button>
+        <button data-v="cute" data-i="tone_cute">발랄하게</button>
+      </div>
+      <label class="f" data-i="ad">광고 표기</label>
+      <div class="seg" id="segAd">
+        <button data-v="sponsored" class="on" data-i="ad_sponsored">협찬·체험단</button>
+        <button data-v="own" data-i="ad_own">내돈내산</button>
+        <button data-v="none" data-i="ad_none">표기 없음</button>
+      </div>
+      <div class="switch"><span><span data-i="styleT">내 말투로 쓰기</span><small data-i="styleS">예전에 쓴 글을 넣으면 그 말투를 따라 써요</small></span><input type="checkbox" id="styleOn" aria-label="내 말투로 쓰기"></div>
+      <textarea class="t hide" id="styleTxt" style="margin-top:8px" data-ip="stylePh" placeholder="내가 예전에 쓴 글 한두 개를 붙여 넣어 주세요. 이 기기에만 저장돼요."></textarea>
+    </div>
+
+    <div class="outs">
+      <h3 data-i="outsH">한 번에 받는 것</h3>
+      <div class="out"><span class="oi"><svg class="i" viewBox="0 0 24 24"><path d="M6 3.5h8l4 4V20a.5.5 0 0 1-.5.5h-11A.5.5 0 0 1 6 20z"/><path d="M14 3.5V8h4M9 12.5h6M9 16h4"/></svg></span><div><b data-i="f1t">블로그 글</b><small data-i="f1s">소제목과 사진 자리까지 잡힌 완성 글</small></div></div>
+      <div class="out"><span class="oi"><svg class="i" viewBox="0 0 24 24"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M5 15l3.5-3.5L12 15l2.5-2.5L19 17"/></svg></span><div><b data-i="f2t">인스타 카드</b><small data-i="f2s">바로 올리는 1080×1350 카드뉴스</small></div></div>
+      <div class="out"><span class="oi"><svg class="i" viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 9.5v5l4-2.5z"/></svg></span><div><b data-i="f3t">릴스 영상</b><small data-i="f3s">자막이 들어간 세로 영상</small></div></div>
+      <div class="out"><span class="oi"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="3"/><path d="M10.5 9.5v5l4-2.5z"/></svg></span><div><b data-i="f5t">유튜브 세트</b><small data-i="f5s">썸네일·가로 영상·제목·설명·태그</small></div></div>
+      <div class="out"><span class="oi"><svg class="i" viewBox="0 0 24 24"><path d="M4.5 6.5h15M4.5 11.5h15M4.5 16.5h9"/></svg></span><div><b data-i="f4t">캡션·해시태그</b><small data-i="f4s">광고 표기까지 알아서</small></div></div>
+    </div>
+    <p class="foot" data-i="foot">사진은 콘텐츠를 만드는 데만 쓰고 보관하지 않아요.</p>
+  </section>
+
+  <!-- 결과 -->
+  <section id="vResult" class="hide">
+    <div class="tabs"><div class="in" id="tabs"><span class="ind" id="tabInd"></span>
+      <button data-t="blog" class="on" data-i="tBlog">블로그</button>
+      <button data-t="cards" data-i="tCards">카드</button>
+      <button data-t="reel" data-i="tReel">릴스</button>
+      <button data-t="yt" data-i="tYt">유튜브</button>
+      <button data-t="caption" data-i="tCap">캡션</button>
+    </div></div>
+
+    <div class="sec blog" data-p="blog">
+      <div id="blogBody"></div>
+      <div class="tags" id="blogTags"></div>
+      <div class="row" style="margin-top:16px">
+        <button class="btn ghost" id="copyBlog" data-i="copyBlog">글 복사</button>
+        <button class="btn ghost" id="savePhotos" data-i="savePhotos">사진 저장</button>
+      </div>
+      <button class="btn dark" style="margin-top:8px" id="openNaver" data-i="openNaver">네이버 블로그 글쓰기 열기</button>
+      <p class="note" data-i="blogNote">글을 복사한 뒤 네이버 블로그 앱에서 붙여 넣고, [사진 1] 자리에 사진을 넣어 주세요.</p>
+    </div>
+
+    <div class="sec hide" data-p="cards">
+      <div class="styles" id="cardStyles">
+        <button class="sty on" data-s="editorial"><i style="background:linear-gradient(135deg,#f5f2ec 50%,#121117 50%)"></i><span data-i="styEditorial">에디토리얼</span></button>
+        <button class="sty" data-s="bold"><i style="background:linear-gradient(135deg,#121117 50%,#c8a35a 50%)"></i><span data-i="styBold">임팩트</span></button>
+        <button class="sty" data-s="minimal"><i style="background:#fff"></i><span data-i="styMinimal">미니멀</span></button>
+      </div>
+      <div class="cards" id="cardsBox"></div>
+      <div class="row" style="margin-top:14px">
+        <button class="btn ghost" id="saveCards" data-i="saveCards">카드 저장</button>
+        <button class="btn dark" id="shareCards" data-i="shareIg">인스타로 보내기</button>
+      </div>
+    </div>
+
+    <div class="sec hide" data-p="reel">
+      <div class="reel" id="reelBox">
+        <canvas id="reelCv" width="720" height="1280"></canvas>
+        <div class="bar"><i id="reelBar"></i></div>
+        <small id="reelMsg" style="color:var(--sub)" data-i="reelMaking">영상을 만드는 중이에요. 화면을 켜 두세요.</small>
+      </div>
+      <div class="row" style="margin-top:14px">
+        <button class="btn ghost" id="saveReel" disabled data-i="saveReel">영상 저장</button>
+        <button class="btn dark" id="shareReel" disabled data-i="shareIg">인스타로 보내기</button>
+      </div>
+      <button class="btn ghost" style="margin-top:8px" id="remakeReel" data-i="remakeReel">영상 다시 만들기</button>
+    </div>
+
+    <div class="sec hide" data-p="yt">
+      <h4 data-i="ytThumbH">썸네일</h4>
+      <div class="styles" id="thumbStyles">
+        <button class="sty on" data-s="impact"><i style="background:linear-gradient(135deg,#121117 50%,#ffd23f 50%)"></i><span data-i="styImpact">강렬하게</span></button>
+        <button class="sty" data-s="clean"><i style="background:linear-gradient(180deg,#d9d3c7 60%,#121117 60%)"></i><span data-i="styClean">깔끔하게</span></button>
+      </div>
+      <canvas id="thumbCv" class="thumb" width="1280" height="720"></canvas>
+      <button class="btn ghost" style="margin-top:10px" id="saveThumb" data-i="saveThumb">썸네일 저장</button>
+      <h4 data-i="ytLongH">가로 영상 (16:9)</h4>
+      <div class="reel yt" id="ytBox">
+        <canvas id="ytCv" class="hide" width="1280" height="720"></canvas>
+        <div class="bar hide" id="ytBarW"><i id="ytBar"></i></div>
+        <small id="ytMsg" style="color:var(--sub)"></small>
+      </div>
+      <button class="btn" style="margin-top:10px" id="makeYt" data-i="makeYt">가로 영상 만들기</button>
+      <div class="row" style="margin-top:8px">
+        <button class="btn ghost" id="saveYt" disabled data-i="saveReel">영상 저장</button>
+        <button class="btn dark" id="shareYt" disabled data-i="shareYt">유튜브로 보내기</button>
+      </div>
+      <h4 data-i="ytTitleH">영상 제목</h4>
+      <div class="cap" id="ytTitle"></div>
+      <div class="copyrow"><button id="copyYtTitle"><svg class="i" viewBox="0 0 24 24" style="width:17px;height:17px"><rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/></svg><span data-i="copy">복사</span></button></div>
+      <div id="ytShortsBox">
+        <h4 data-i="ytShortsH">쇼츠 제목</h4>
+        <p class="hint" data-i="ytShortsHint">쇼츠는 릴스 탭의 세로 영상을 그대로 올리면 돼요.</p>
+        <div class="cap" id="ytShorts"></div>
+        <div class="copyrow"><button id="copyYtShorts"><svg class="i" viewBox="0 0 24 24" style="width:17px;height:17px"><rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/></svg><span data-i="copy">복사</span></button></div>
+      </div>
+      <h4 data-i="ytDescH">설명</h4>
+      <div class="cap" id="ytDesc"></div>
+      <div class="copyrow"><button id="copyYtDesc"><svg class="i" viewBox="0 0 24 24" style="width:17px;height:17px"><rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/></svg><span data-i="copy">복사</span></button></div>
+      <h4 data-i="ytTagsH">태그</h4>
+      <div class="cap" id="ytTags"></div>
+      <div class="copyrow"><button id="copyYtTags"><svg class="i" viewBox="0 0 24 24" style="width:17px;height:17px"><rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/></svg><span data-i="copy">복사</span></button></div>
+    </div>
+
+    <div class="sec hide" data-p="caption">
+      <h4 data-i="capIg">인스타 캡션</h4>
+      <div class="cap" id="capIg"></div>
+      <div class="copyrow"><button id="copyIg"><svg class="i" viewBox="0 0 24 24" style="width:17px;height:17px"><rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/></svg><span data-i="copyIg">캡션 복사</span></button></div>
+      <h4 data-i="capTh">스레드용 짧은 글</h4>
+      <div class="cap" id="capTh"></div>
+      <div class="copyrow"><button id="copyTh"><svg class="i" viewBox="0 0 24 24" style="width:17px;height:17px"><rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/></svg><span data-i="copyTh">스레드 글 복사</span></button></div>
+    </div>
+  </section>
+
+  <!-- 이용권 -->
+  <section id="vShop" class="hide">
+    <div class="sec">
+      <h2 data-i="shopH">이용권</h2>
+      <p class="hint" data-i="shopHint">1회 = 블로그 글 + 인스타 카드 + 릴스 영상 + 캡션 한 세트</p>
+      <div id="plans"></div>
+      <p class="note" data-i="shopNote">결제 후 이용권은 자동으로 들어와요.</p>
+    </div>
+    <button class="btn ghost" id="backFromShop" data-i="back">돌아가기</button>
+  </section>
+</div>
+
+<div class="sticky" id="stickyMake"><div class="in"><button class="btn" id="go" disabled data-i="goEmpty">사진을 넣어 주세요</button></div></div>
+<div class="sticky hide" id="stickyRes"><div class="in row"><button class="btn ghost" id="newOne" data-i="newOne">새로 만들기</button></div></div>
+
+<div class="loading hide" id="loading"><div><div class="orbit"><span class="sat"></span><span class="core"></span></div><b id="ldT" data-i="ld1T">사진을 살펴보는 중…</b><p id="ldS" data-i="ld1S">보통 20~40초 걸려요</p><div class="dots"></div></div></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="config.js"></script>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
+
+<!-- design v2 draft -->
