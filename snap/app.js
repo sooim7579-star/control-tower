@@ -191,7 +191,8 @@ function renderCards(){
   var cards=(result.cards||[]).slice(0,10),W=1080,H=1350,N=cards.length;
   cards.forEach(function(cd,i){
     var c=document.createElement('canvas');c.width=W;c.height=H;var x=c.getContext('2d');
-    var src=srcOf(i);
+    /* 사진 번호(n)가 있으면 그 사진, 없으면 표지=1번, 본문 i장=i번째 사진 */
+    var src=cd.n>0?srcOf(cd.n-1):srcOf(i===0?0:i-1);
     var place=($('#place').value||'').trim();
     if(i===0){
       x.fillStyle='#222';x.fillRect(0,0,W,H);if(src)cover(x,src,0,0,W,H,1.02);

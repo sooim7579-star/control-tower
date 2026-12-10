@@ -145,12 +145,12 @@ function snapPrompt_(a, imgs) {
     '- 맞춤법을 지켜라.',
     '블로그 글(blog): 네이버 검색에 잘 걸리게. 제목에 핵심 검색어(장소·상품 이름 + 지역/종류)를 자연스럽게 넣고 30~45자. 본문 1500~2500자. 소제목(sub) 3~5개. 사진 1~' + n + '을 모두 한 번씩, 내용과 맞는 자리에 순서대로 배치({"type":"photo","n":번호}). 문단(p)은 2~4문장씩 짧게. 끝에 총평과 한 줄 추천.',
     'tags: 블로그 태그 8~12개(# 없이).',
-    'cards: 인스타 카드뉴스 6~8장. 첫 장은 표지 {"tag":"6자 이내 말머리","title":"20자 이내 후킹 제목","body":"25자 이내 부제"}. 나머지 장 {"title":"14자 이내","body":"60자 이내, 핵심만"}. 마지막 장은 요약+저장 유도.',
+    'cards: 인스타 카드뉴스 6~8장. 장마다 배경으로 쓸 사진 번호 n(1~' + n + ')을 꼭 넣고, 글은 반드시 그 사진에 보이는 내용과 맞게 쓸 것. 첫 장은 표지 {"n":가장 대표 사진 번호,"tag":"6자 이내 말머리","title":"20자 이내 후킹 제목","body":"25자 이내 부제"}. 나머지 장 {"n":사진 번호,"title":"14자 이내","body":"60자 이내, 핵심만"}. 사진은 순서대로 고루 쓰고, 마지막 장은 요약+저장 유도.',
     'reel: 릴스 자막. hook = 첫 2초에 멈추게 하는 18자 이내 문장(줄바꿈 \\n 1번 가능). lines = 사진 순서와 똑같이 정확히 ' + n + '개, 각 16자 이내, 그 사진 장면에 맞는 말. outro = 16자 이내 마무리(저장·방문 유도, 줄바꿈 1번 가능).',
     'ig_caption: 인스타 캡션 본문 300~600자, 첫 줄은 궁금증을 주는 한 줄, 줄바꿈으로 읽기 쉽게, 해시태그는 넣지 마라. hashtags: 12~18개(# 없이, 큰 태그와 작은 태그 섞어서).',
     'threads: 스레드용 2~4문장, 대화하듯 짧게, 해시태그 없이.',
     'title: 블로그 제목.',
-    '출력은 JSON 하나만: {"title":"","blog":[{"type":"p|sub|photo","text":"","n":0}],"tags":[],"cards":[],"reel":{"hook":"","lines":[],"outro":""},"ig_caption":"","hashtags":[],"threads":""}'
+    '출력은 JSON 하나만: {"title":"","blog":[{"type":"p|sub|photo","text":"","n":0}],"tags":[],"cards":[{"n":1,"tag":"","title":"","body":""}],"reel":{"hook":"","lines":[],"outro":""},"ig_caption":"","hashtags":[],"threads":""}'
   ].join('\n');
   var LN = { en: 'English (US)', ja: 'Japanese', 'zh-CN': 'Simplified Chinese', 'zh-TW': 'Traditional Chinese (Taiwan)', es: 'Spanish', pt: 'Portuguese (Brazil)', fr: 'French', de: 'German', id: 'Indonesian', vi: 'Vietnamese', th: 'Thai' };
   var ADX = { en: '#ad / "Gifted" (FTC)', ja: '「PR」「提供」(ステマ規制)', 'zh-CN': '「广告」「合作」', 'zh-TW': '「廣告」「合作」', es: '#publi / #colaboración', pt: '#publi / "recebido"', fr: '#sponsorisé / "Collaboration commerciale"', de: '"Werbung" / "Anzeige"', id: '#ad / #sponsored', vi: '#quangcao / "Được tài trợ"', th: '#โฆษณา / #ได้รับการสนับสนุน' };
@@ -175,7 +175,7 @@ function snapClean_(r, n) {
   while (lines.length < n) lines.push('');
   return {
     title: s(r.title, 120), blog: blog, tags: (r.tags || []).slice(0, 15).map(function (x) { return s(x, 30); }),
-    cards: (r.cards || []).slice(0, 10).map(function (c) { return { tag: s(c.tag, 24), title: s(c.title, 60), body: s(c.body, 220) }; }),
+    cards: (r.cards || []).slice(0, 10).map(function (c) { var k = parseInt(c.n, 10); return { n: (k >= 1 && k <= n) ? k : 0, tag: s(c.tag, 24), title: s(c.title, 60), body: s(c.body, 220) }; }),
     reel: { hook: s(rl.hook, 60), lines: lines.slice(0, n), outro: s(rl.outro, 60) },
     ig_caption: s(r.ig_caption, 2000), hashtags: (r.hashtags || []).slice(0, 25).map(function (x) { return s(x, 30); }), threads: s(r.threads, 500)
   };
