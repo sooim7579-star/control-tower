@@ -121,12 +121,12 @@ function showResult(){
   $('#stickyMake').classList.add('hide');$('#stickyRes').classList.remove('hide');
   window.scrollTo(0,0);tab('blog');
   renderBlog();renderCaptions();
-  ensureFonts().then(function(){renderCards();renderReel()});
+  ensureFonts().then(function(){renderCards();renderReel();renderYt()});
 }
 $$('#tabs button').forEach(function(b){b.onclick=function(){tab(b.dataset.t)}});
 function tab(t){$$('#tabs button').forEach(function(b){b.classList.toggle('on',b.dataset.t===t)});$$('[data-p]').forEach(function(p){p.classList.toggle('hide',p.dataset.p!==t)})}
 $('#newOne').onclick=function(){
-  media=[];result=null;cardBlobs=[];reelBlob=null;stopReel=true;drawThumbs();$('#place').value='';$('#memo').value='';
+  media=[];result=null;cardBlobs=[];reelBlob=null;if(reelJob)reelJob.stop=true;if(ytJob)ytJob.stop=true;drawThumbs();$('#place').value='';$('#memo').value='';
   $('#vResult').classList.add('hide');$('#vMake').classList.remove('hide');$('#stickyRes').classList.add('hide');$('#stickyMake').classList.remove('hide');window.scrollTo(0,0);
 };
 
@@ -165,7 +165,7 @@ function ensureFonts(){
   if(!document.fonts||!document.fonts.load)return Promise.resolve();
   // 구글 글꼴은 글자 묶음별로 받아지므로, 실제로 그릴 글자를 모두 넘겨서 미리 받아 둠
   var txt='가나다Aa0123456789/●→'+T('swipe')+(CFG.MARK_TEXT||'')+(($('#place')||{}).value||'');
-  if(result){var r=result,rl=r.reel||{};txt+=r.title+(r.cards||[]).map(function(c){return c.tag+c.title+c.body}).join('')+rl.hook+rl.outro+(rl.lines||[]).join('')}
+  if(result){var r=result,rl=r.reel||{},yy=r.yt||{};txt+=(yy.thumb||'')+(yy.thumb_sub||'')+(yy.lines||[]).join('')+r.title+(r.cards||[]).map(function(c){return c.tag+c.title+c.body}).join('')+rl.hook+rl.outro+(rl.lines||[]).join('')}
   return Promise.all(['900 40px "'+FB+'"','700 40px "'+FB+'"','500 40px "'+FB+'"','400 40px "'+FB+'"',FDW+'40px "'+FD+'"'].map(function(f){return document.fonts.load(f,txt)})).then(function(){return document.fonts.ready}).catch(function(){});
 }
 function cover(ctx,src,x,y,w,h,zoom,px,py){
@@ -245,70 +245,107 @@ function pickMime(){
   var c=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];
   for(var i=0;i<c.length;i++){if(window.MediaRecorder&&MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(c[i]))return c[i]}return '';
 }
-function renderReel(){
-  stopReel=false;reelBlob=null;$('#saveReel').disabled=true;$('#shareReel').disabled=true;
-  var box=$('#reelBox'),old=box.querySelector('video');if(old)old.remove();
-  var cv=$('#reelCv');cv.classList.remove('hide');var x=cv.getContext('2d'),W=cv.width,H=cv.height;
-  var rl=result.reel||{},lines=rl.lines||[];
-  var segs=[];segs.push({t:'hook',d:2.2,i:0});
-  media.forEach(function(m,i){segs.push({t:'clip',i:i,d:m.kind==='video'?Math.min(4,Math.max(2,(m.dur||3))):2.3,txt:lines[i]||''})});
-  segs.push({t:'outro',d:2.2,i:0});
+/* 영상 엔진: 릴스(9:16)·유튜브 가로(16:9) 공용. 브라우저 안에서 합성(무료) */
+function makeVideo(o){
+  var cv=o.cv,x=cv.getContext('2d'),W=cv.width,H=cv.height,land=W>H,st={stop:false};
+  var segs=[{t:'hook',d:land?2.6:2.2,i:(o.hookI||0)}];
+  media.forEach(function(m,i){var base=land?3.4:2.3;segs.push({t:'clip',i:i,d:m.kind==='video'?Math.min(land?6:4,Math.max(2,(m.dur||3))):base,txt:o.lines[i]||''})});
+  segs.push({t:'outro',d:land?2.6:2.2,i:(o.hookI||0)});
   var total=segs.reduce(function(a,s){return a+s.d},0);
   var mime=pickMime();
-  if(!mime||!cv.captureStream){$('#reelMsg').textContent=T('reelNo');return}
-  reelExt=/mp4/.test(mime)?'mp4':'webm';
-  var stream=cv.captureStream(30),rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:5000000}),chunks=[];
+  if(!mime||!cv.captureStream){o.msg.textContent=T('reelNo');return st}
+  var ext=/mp4/.test(mime)?'mp4':'webm';
+  var stream=cv.captureStream(30),rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:land?6000000:5000000}),chunks=[];
   rec.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data)};
-  rec.onstop=function(){
-    if(stopReel)return;
-    reelBlob=new Blob(chunks,{type:mime.split(';')[0]});
-    var v=document.createElement('video');v.src=URL.createObjectURL(reelBlob);v.controls=true;v.playsInline=true;v.loop=true;v.muted=true;
-    cv.classList.add('hide');box.insertBefore(v,box.firstChild);v.play().catch(function(){});
-    $('#reelMsg').textContent=T('reelDone',{s:Math.round(total)});
-    $('#saveReel').disabled=false;$('#shareReel').disabled=false;
-  };
-  $('#reelMsg').textContent=T('reelMaking');
-  rec.start(500);
+  rec.onstop=function(){if(st.stop)return;o.done(new Blob(chunks,{type:mime.split(';')[0]}),ext,total)};
+  o.msg.textContent=T('reelMaking');rec.start(500);
   var t0=performance.now(),cur=-1;
   function frame(now){
-    if(stopReel){try{rec.stop()}catch(e){}return}
-    var t=(now-t0)/1000;if(t>=total){$('#reelBar').style.width='100%';rec.stop();return}
-    $('#reelBar').style.width=(t/total*100)+'%';
+    if(st.stop){try{rec.stop()}catch(e){}return}
+    var t=(now-t0)/1000;if(t>=total){o.bar.style.width='100%';rec.stop();return}
+    o.bar.style.width=(t/total*100)+'%';
     var acc=0,k=0;for(;k<segs.length;k++){if(t<acc+segs[k].d)break;acc+=segs[k].d}
-    var s=segs[k],lt=t-acc,p=lt/s.d;
+    var s=segs[k],p=(t-acc)/s.d;
     if(k!==cur){cur=k;var mm=media[s.i];if(s.t==='clip'&&mm&&mm.kind==='video'&&mm.el){try{mm.el.currentTime=0;mm.el.play()}catch(e){}}}
-    drawSeg(x,W,H,s,p,lt);
-    requestAnimationFrame(frame);
+    drawSeg(s,p);requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
-  function drawSeg(x,W,H,s,p){
+  function drawSeg(s,p){
     x.fillStyle='#000';x.fillRect(0,0,W,H);
     var m=media[s.i],src=m&&m.el;
     if(s.t==='clip'&&src){var z=m.kind==='image'?1.0+0.06*p:1.0;smart(x,src,0,0,W,H,z,s.i)}
-    else if(src){cover(x,src,0,0,W,H,1.12);x.fillStyle='rgba(0,0,0,.45)';x.fillRect(0,0,W,H)}
+    else if(src){smart(x,src,0,0,W,H,1.12,s.i);x.fillStyle='rgba(0,0,0,.45)';x.fillRect(0,0,W,H)}
     if(s.t==='hook'){
       x.textAlign='center';x.fillStyle='#fff';x.font=FDW+'76px "'+FD+'"';
-      var ls=wrap(x,rl.hook||result.title,W-120).slice(0,3),y0=H/2-(ls.length-1)*46;
-      x.globalAlpha=Math.min(1,p*4);ls.forEach(function(l,i){stroke(x,l,W/2,y0+i*92)});x.globalAlpha=1;x.textAlign='left';
+      var ls=wrap(x,o.hook,W-(land?240:120)).slice(0,3),y0=H/2-(ls.length-1)*46;
+      x.globalAlpha=Math.min(1,p*4);ls.forEach(function(l,i){stroke(l,W/2,y0+i*92)});x.globalAlpha=1;x.textAlign='left';
     }else if(s.t==='outro'){
       x.textAlign='center';x.fillStyle='#fff';x.font=FDW+'60px "'+FD+'"';
-      var lo=wrap(x,rl.outro||T('outro'),W-140).slice(0,3),yo=H/2-(lo.length-1)*38;
-      lo.forEach(function(l,i){stroke(x,l,W/2,yo+i*78)});x.textAlign='left';
+      var lo=wrap(x,o.outro,W-(land?260:140)).slice(0,3),yo=H/2-(lo.length-1)*38;
+      lo.forEach(function(l,i){stroke(l,W/2,yo+i*78)});x.textAlign='left';
     }else if(s.txt){
-      x.font='900 44px "'+FB+'"';var tl=wrap(x,s.txt,W-160).slice(0,2);
-      var a=Math.min(1,p*6),sc=0.92+0.08*a,by=H*0.70;
+      x.font='900 '+(land?46:44)+'px "'+FB+'"';var tl=wrap(x,s.txt,W-(land?320:160)).slice(0,2);
+      var a=Math.min(1,p*6),sc=0.92+0.08*a,by=land?H-70-(tl.length-1)*62:H*0.70;
       x.save();x.globalAlpha=a;x.translate(W/2,by);x.scale(sc,sc);x.textAlign='center';
-      tl.forEach(function(l,i){var w=x.measureText(l).width+44,yy=i*70;x.fillStyle='#fff';rr(x,-w/2,yy-50,w,66,14);x.fill();x.fillStyle='#17130f';x.fillText(l,0,yy)});
+      tl.forEach(function(l,i){var w=x.measureText(l).width+44,yy=i*(land?62:70);x.fillStyle=land?'rgba(0,0,0,.72)':'#fff';rr(x,-w/2,yy-(land?46:50),w,land?60:66,14);x.fill();x.fillStyle=land?'#fff':'#17130f';x.fillText(l,0,yy)});
       x.restore();x.textAlign='left';
     }
-    if(CFG.MARK!==false&&CFG.MARK_TEXT){x.font='500 20px "'+FB+'"';x.fillStyle='rgba(255,255,255,.5)';x.textAlign='right';x.fillText(CFG.MARK_TEXT,W-28,H-30);x.textAlign='left'}
+    if(CFG.MARK!==false&&CFG.MARK_TEXT){x.font='500 20px "'+FB+'"';x.fillStyle='rgba(255,255,255,.5)';x.textAlign='right';x.fillText(CFG.MARK_TEXT,W-28,land?36:H-30);x.textAlign='left'}
   }
-  function stroke(x,t,X,Y){x.lineWidth=10;x.strokeStyle='rgba(0,0,0,.55)';x.lineJoin='round';x.strokeText(t,X,Y);x.fillStyle='#fff';x.fillText(t,X,Y)}
+  function stroke(t,X,Y){x.lineWidth=10;x.strokeStyle='rgba(0,0,0,.55)';x.lineJoin='round';x.strokeText(t,X,Y);x.fillStyle='#fff';x.fillText(t,X,Y)}
+  return st;
 }
+function showVideo(box,cv,blob){var old=box.querySelector('video');if(old)old.remove();var v=document.createElement('video');v.src=URL.createObjectURL(blob);v.controls=true;v.playsInline=true;v.loop=true;v.muted=true;cv.classList.add('hide');box.insertBefore(v,box.firstChild);v.play().catch(function(){})}
+var reelJob=null;
+function renderReel(){
+  if(reelJob)reelJob.stop=true;reelBlob=null;$('#saveReel').disabled=true;$('#shareReel').disabled=true;
+  var box=$('#reelBox'),old=box.querySelector('video');if(old)old.remove();
+  var cv=$('#reelCv');cv.classList.remove('hide');var rl=result.reel||{};
+  reelJob=makeVideo({cv:cv,bar:$('#reelBar'),msg:$('#reelMsg'),lines:rl.lines||[],hook:rl.hook||result.title,outro:rl.outro||T('outro'),
+    done:function(b,ext,total){reelBlob=b;reelExt=ext;showVideo(box,cv,b);$('#reelMsg').textContent=T('reelDone',{s:Math.round(total)});$('#saveReel').disabled=false;$('#shareReel').disabled=false}});
+}
+
+/* ---------- 유튜브: 썸네일 1280x720 · 가로 영상 · 제목/설명/태그 ---------- */
+var ytBlob=null,ytExt='mp4',ytJob=null,thumbBlob=null;
+function ytData(){var y=result.yt||{};return {title:y.title||result.title||'',shorts:y.shorts_title||'',desc:y.desc||'',tags:y.tags||result.tags||[],thumb:y.thumb||(result.reel||{}).hook||result.title||'',sub:y.thumb_sub||'',n:y.n||1,lines:(y.lines&&y.lines.some(Boolean))?y.lines:((result.reel||{}).lines||[])}}
+function renderYt(){
+  var y=ytData();
+  $('#ytTitle').textContent=y.title;$('#ytShorts').textContent=y.shorts;$('#ytDesc').textContent=y.desc;$('#ytTags').textContent=y.tags.join(', ');
+  $('#ytShortsBox').classList.toggle('hide',!y.shorts);
+  renderThumb(y);
+  ytBlob=null;$('#saveYt').disabled=true;$('#shareYt').disabled=true;$('#makeYt').classList.remove('hide');
+  var box=$('#ytBox'),old=box.querySelector('video');if(old)old.remove();$('#ytCv').classList.add('hide');$('#ytBarW').classList.add('hide');$('#ytMsg').textContent=T('ytLongHint');
+}
+function renderThumb(y){
+  var c=$('#thumbCv'),x=c.getContext('2d'),W=c.width,H=c.height,pi=Math.max(0,Math.min(media.length-1,(y.n||1)-1)),src=srcOf(pi);
+  x.fillStyle='#17130f';x.fillRect(0,0,W,H);if(src)smart(x,src,0,0,W,H,1.0,pi);
+  var g=x.createLinearGradient(0,0,W*.75,0);g.addColorStop(0,'rgba(0,0,0,.78)');g.addColorStop(.55,'rgba(0,0,0,.35)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,W,H);
+  var gb=x.createLinearGradient(0,H*.55,0,H);gb.addColorStop(0,'rgba(0,0,0,0)');gb.addColorStop(1,'rgba(0,0,0,.55)');x.fillStyle=gb;x.fillRect(0,0,W,H);
+  var size=132;x.font=FDW+size+'px "'+FD+'"';var ls=wrap(x,y.thumb,W*0.62).slice(0,3);
+  while(size>84&&ls.some(function(l){return x.measureText(l).width>W*0.62})){size-=8;x.font=FDW+size+'px "'+FD+'"';ls=wrap(x,y.thumb,W*0.62).slice(0,3)}
+  var lh=size*1.12,top=H/2-(ls.length*lh)/2+size*0.8-(y.sub?36:0);
+  x.lineJoin='round';
+  ls.forEach(function(l,i){var yy=top+i*lh;x.lineWidth=size*0.16;x.strokeStyle='#000';x.strokeText(l,64,yy);x.fillStyle=i===ls.length-1?'#ffd23f':'#fff';x.fillText(l,64,yy)});
+  if(y.sub){x.font='800 42px "'+FB+'"';var tw=x.measureText(y.sub).width+48,sy=top+(ls.length-1)*lh+48;x.fillStyle='#ff5f3f';rr(x,64,sy,tw,68,16);x.fill();x.fillStyle='#fff';x.fillText(y.sub,88,sy+48)}
+  c.toBlob(function(b){thumbBlob=b},'image/jpeg',0.92);
+}
+$('#makeYt').onclick=function(){
+  $('#makeYt').classList.add('hide');var y=ytData(),cv=$('#ytCv'),box=$('#ytBox');cv.classList.remove('hide');$('#ytBarW').classList.remove('hide');
+  if(ytJob)ytJob.stop=true;
+  ytJob=makeVideo({cv:cv,bar:$('#ytBar'),msg:$('#ytMsg'),lines:y.lines,hook:y.thumb,outro:(result.reel||{}).outro||T('outro'),hookI:Math.max(0,(y.n||1)-1),
+    done:function(b,ext,total){ytBlob=b;ytExt=ext;showVideo(box,cv,b);$('#ytMsg').textContent=T('ytDone',{s:Math.round(total)});$('#saveYt').disabled=false;$('#shareYt').disabled=false;$('#makeYt').classList.remove('hide')}});
+};
+$('#saveThumb').onclick=function(){if(!thumbBlob)return;var f=new File([thumbBlob],'thumbnail.jpg',{type:'image/jpeg'});if(NATIVE){nativeFiles([f],'save');return}dl(f,f.name);toast(T('saved'))};
+$('#saveYt').onclick=function(){if(ytBlob){dl(new File([ytBlob],'youtube.'+ytExt,{type:ytBlob.type}),'youtube.'+ytExt);toast(T('saved'))}};
+$('#shareYt').onclick=function(){if(ytBlob)shareFiles([new File([ytBlob],'youtube.'+ytExt,{type:ytBlob.type})],ytData().title)};
+$('#copyYtTitle').onclick=function(){copyText(ytData().title)};
+$('#copyYtShorts').onclick=function(){copyText(ytData().shorts)};
+$('#copyYtDesc').onclick=function(){copyText(ytData().desc)};
+$('#copyYtTags').onclick=function(){copyText(ytData().tags.join(', '))};
 function reelFile(){return new File([reelBlob],'reel.'+reelExt,{type:reelBlob.type})}
 $('#saveReel').onclick=function(){if(reelBlob){dl(reelFile(),'reel.'+reelExt);toast(T('saved'))}};
 $('#shareReel').onclick=function(){if(reelBlob)shareFiles([reelFile()],$('#capIg').textContent)};
-$('#remakeReel').onclick=function(){stopReel=true;setTimeout(renderReel,300)};
+$('#remakeReel').onclick=function(){renderReel()};
 
 /* ---------- 이용권 ---------- */
 function openShop(){
@@ -339,7 +376,7 @@ function demoApi(fn,args){
     for(var c=1;c<Math.min(cnt+1,7);c++)cards.push({title:['분위기','대표 메뉴','숨은 메뉴','가격','꿀팁','총평'][c-1],body:'사진 속 이 장면이 제일 좋았어요. 다음엔 다른 메뉴도 꼭 먹어 볼 거예요.'});
     localStorage.setItem('snap_demo_n',Math.max(0,n-1));
     res({credits:Math.max(0,n-1),result:{title:pl+' 솔직 후기 | 웨이팅 해도 아깝지 않았던 곳',blog:blog,tags:['맛집','솔직후기','데이트코스'],cards:cards,
-      reel:{hook:pl+'\n여기 진짜예요',lines:(args.images||[]).map(function(_,i){return ['들어가자마자 이 분위기','대표 메뉴 비주얼','한 입 먹고 감탄','숨은 꿀조합','디저트까지 완벽'][i%5]}),outro:'저장해 두고\n꼭 가 보세요'},
+      yt:{title:pl+' 솔직 후기 | 웨이팅 해도 아깝지 않은 이유',shorts_title:pl+' 여기 진짜예요 #shorts',desc:pl+' 다녀온 솔직 후기예요.\n분위기부터 대표 메뉴까지 사진 순서대로 보여 드릴게요.\n\n도움이 됐다면 구독과 좋아요 부탁해요!\n#'+pl.replace(/\s/g,'')+' #솔직후기 #브이로그',tags:['맛집','솔직후기','브이로그',pl],thumb:'여기 진짜 미쳤다',thumb_sub:pl,n:1,lines:(args.images||[]).map(function(_,i){return ['문을 열자마자 보이는 분위기','이게 바로 대표 메뉴예요','한 입 먹자마자 감탄','숨겨진 꿀조합 발견'][i%4]})},reel:{hook:pl+'\n여기 진짜예요',lines:(args.images||[]).map(function(_,i){return ['들어가자마자 이 분위기','대표 메뉴 비주얼','한 입 먹고 감탄','숨은 꿀조합','디저트까지 완벽'][i%5]}),outro:'저장해 두고\n꼭 가 보세요'},
       ig_caption:'['+(args.ad==='sponsored'?'협찬':'내돈내산')+'] '+pl+' 다녀왔어요\n\n웨이팅 20분, 그래도 아깝지 않았던 곳.',hashtags:['맛집추천','솔직후기','주말데이트'],threads:pl+' 다녀왔는데 웨이팅 20분이 하나도 안 아까웠어요. 사진 보고 판단해 주세요.'}});
   },1200)});
 }

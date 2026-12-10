@@ -150,13 +150,14 @@ function snapPrompt_(a, imgs) {
     'ig_caption: 인스타 캡션 본문 300~600자, 첫 줄은 궁금증을 주는 한 줄, 줄바꿈으로 읽기 쉽게, 해시태그는 넣지 마라. hashtags: 12~18개(# 없이, 큰 태그와 작은 태그 섞어서).',
     'threads: 스레드용 2~4문장, 대화하듯 짧게, 해시태그 없이.',
     'title: 블로그 제목.',
+    'yt: 유튜브용. {"title":"유튜브 검색에 잘 걸리는 제목 40자 이내(핵심 검색어 앞쪽)","shorts_title":"쇼츠 제목 30자 이내, 끝에 #shorts","desc":"설명란 400~800자. 첫 2줄에 핵심 요약과 검색어, 이어서 장면 순서대로 짧은 소개, 끝에 구독·좋아요 유도 한 줄. 해시태그 3개를 맨 끝에","tags":["유튜브 태그 10~15개, # 없이"],"thumb":"썸네일 큰 글자 10자 이내, 클릭하고 싶게","thumb_sub":"썸네일 작은 글자 16자 이내","n":썸네일에 쓸 사진 번호(얼굴·주인공이 크게 나온 사진),"lines":["가로 영상 자막. 사진 순서와 똑같이 정확히 ' + n + '개, 각 28자 이내, 장면을 설명하는 내레이션 말투"]}. 사실 규칙은 위와 같다.',
     'focus: 사진 자르기 기준점. 사진 순서와 똑같이 정확히 ' + n + '개 [{"x":0~1,"y":0~1,"w":0~1,"h":0~1}]. 사진에서 가장 중요한 피사체(사람이 있으면 모든 얼굴과 머리를 포함, 없으면 음식·상품·주인공 사물)를 감싸는 사각형. x,y는 왼쪽 위 모서리, w,h는 너비·높이, 모두 사진 크기 대비 비율. 사람 머리 위가 잘리지 않게 넉넉히.',
-    '출력은 JSON 하나만: {"title":"","blog":[{"type":"p|sub|photo","text":"","n":0}],"tags":[],"cards":[{"n":1,"tag":"","title":"","body":""}],"reel":{"hook":"","lines":[],"outro":""},"ig_caption":"","hashtags":[],"threads":"","focus":[{"x":0,"y":0,"w":1,"h":1}]}'
+    '출력은 JSON 하나만: {"title":"","blog":[{"type":"p|sub|photo","text":"","n":0}],"tags":[],"cards":[{"n":1,"tag":"","title":"","body":""}],"reel":{"hook":"","lines":[],"outro":""},"ig_caption":"","hashtags":[],"threads":"","yt":{"title":"","shorts_title":"","desc":"","tags":[],"thumb":"","thumb_sub":"","n":1,"lines":[]},"focus":[{"x":0,"y":0,"w":1,"h":1}]}'
   ].join('\n');
   var LN = { en: 'English (US)', ja: 'Japanese', 'zh-CN': 'Simplified Chinese', 'zh-TW': 'Traditional Chinese (Taiwan)', es: 'Spanish', pt: 'Portuguese (Brazil)', fr: 'French', de: 'German', id: 'Indonesian', vi: 'Vietnamese', th: 'Thai' };
   var ADX = { en: '#ad / "Gifted" (FTC)', ja: '「PR」「提供」(ステマ規制)', 'zh-CN': '「广告」「合作」', 'zh-TW': '「廣告」「合作」', es: '#publi / #colaboración', pt: '#publi / "recebido"', fr: '#sponsorisé / "Collaboration commerciale"', de: '"Werbung" / "Anzeige"', id: '#ad / #sponsored', vi: '#quangcao / "Được tài trợ"', th: '#โฆษณา / #ได้รับการสนับสนุน' };
   if (LN[a.lang]) {
-    sys += '\n\n[LANGUAGE OVERRIDE — highest priority] The user\'s language is ' + LN[a.lang] + '. Write EVERY output field (title, blog, tags, cards, reel, ig_caption, hashtags, threads) natively in ' + LN[a.lang] + ', as a local creator would. Ignore the Korean/Naver specifics above: optimise the blog for Google search instead of Naver; 내돈내산 means "paid for it myself" (say it naturally in that language); for sponsored posts use the local disclosure convention ' + (ADX[a.lang] || '#ad') + ' at the very start of the blog and caption. Character limits above are for Korean: for alphabetic languages allow about 1.8x the characters (card cover title ≤ 36 chars, other card titles ≤ 26, reel lines ≤ 30). Hashtags in that language. Same JSON format.';
+    sys += '\n\n[LANGUAGE OVERRIDE — highest priority] The user\'s language is ' + LN[a.lang] + '. Write EVERY output field (title, blog, tags, cards, reel, ig_caption, hashtags, threads, yt) natively in ' + LN[a.lang] + ', as a local creator would. Ignore the Korean/Naver specifics above: optimise the blog for Google search instead of Naver; 내돈내산 means "paid for it myself" (say it naturally in that language); for sponsored posts use the local disclosure convention ' + (ADX[a.lang] || '#ad') + ' at the very start of the blog and caption. Character limits above are for Korean: for alphabetic languages allow about 1.8x the characters (card cover title ≤ 36 chars, other card titles ≤ 26, reel lines ≤ 30, yt.thumb ≤ 20, yt.lines ≤ 50). Optimise yt for YouTube search in that language. Hashtags in that language. Same JSON format.';
   }
   if (a.style) sys += '\n\n[사용자 말투 예시 — 문체·어미·이모지 습관을 따라 하되 내용은 베끼지 마라]\n' + String(a.style).slice(0, 3000);
   var info = '장소·상품 이름: ' + String(a.place || '').slice(0, 80) + '\n메모: ' + (String(a.memo || '').slice(0, 500) || '없음') +
@@ -179,6 +180,7 @@ function snapClean_(r, n) {
     cards: (r.cards || []).slice(0, 10).map(function (c) { var k = parseInt(c.n, 10); return { n: (k >= 1 && k <= n) ? k : 0, tag: s(c.tag, 24), title: s(c.title, 60), body: s(c.body, 220) }; }),
     reel: { hook: s(rl.hook, 60), lines: lines.slice(0, n), outro: s(rl.outro, 60) },
     focus: (function () { var f = r.focus || [], out = []; for (var i = 0; i < n; i++) { var o = f[i] || {}, c = function (v, d) { v = parseFloat(v); return isNaN(v) ? d : Math.max(0, Math.min(1, v)); }; var x = c(o.x, 0), y = c(o.y, 0), w = c(o.w, 1), h = c(o.h, 1); out.push({ x: x, y: y, w: Math.max(0.05, Math.min(1 - x, w)), h: Math.max(0.05, Math.min(1 - y, h)) }); } return out; })(),
+    yt: (function () { var y = r.yt || {}, k = parseInt(y.n, 10), ln = (y.lines || []).map(function (x) { return s(x, 90); }); while (ln.length < n) ln.push(''); return { title: s(y.title, 100) || s(r.title, 100), shorts_title: s(y.shorts_title, 100), desc: s(y.desc, 4500), tags: (y.tags || []).slice(0, 20).map(function (x) { return s(x, 40); }), thumb: s(y.thumb, 40), thumb_sub: s(y.thumb_sub, 60), n: (k >= 1 && k <= n) ? k : 1, lines: ln.slice(0, n) }; })(),
     ig_caption: s(r.ig_caption, 2000), hashtags: (r.hashtags || []).slice(0, 25).map(function (x) { return s(x, 30); }), threads: s(r.threads, 500)
   };
 }
@@ -189,7 +191,7 @@ function snapLlm_(model, messages) {
   var r = UrlFetchApp.fetch(API_BASE + '/chat/completions', {
     method: 'post', contentType: 'application/json', muteHttpExceptions: true,
     headers: { Authorization: 'Bearer ' + key_() },
-    payload: JSON.stringify({ model: model, messages: messages, max_tokens: 6000, temperature: 0.8, usage: { include: true } })
+    payload: JSON.stringify({ model: model, messages: messages, max_tokens: 9000, temperature: 0.8, usage: { include: true } })
   });
   var code = r.getResponseCode(), j;
   try { j = JSON.parse(r.getContentText()); } catch (e) { throw new Error('HTTP ' + code); }

@@ -108,6 +108,8 @@ textarea.t{min-height:76px;resize:vertical;line-height:1.55}
 .cards canvas{width:80%;flex:none;border-radius:16px;scroll-snap-align:center;box-shadow:0 10px 26px rgba(40,20,10,.16)}
 .reel{display:flex;flex-direction:column;align-items:center;gap:12px}
 .reel video,.reel canvas{width:64%;border-radius:20px;background:#000;box-shadow:0 14px 34px rgba(40,20,10,.25)}
+.reel.yt video,.reel.yt canvas{width:100%;border-radius:14px}
+canvas.thumb{width:100%;border-radius:14px;box-shadow:0 10px 28px rgba(40,20,10,.2);display:block}
 .bar{height:6px;border-radius:9px;background:#f0e6e1;overflow:hidden;width:100%}
 .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--main),var(--main2));transition:width .2s}
 .cap{white-space:pre-wrap;line-height:1.75;font-size:15px;background:#fcf8f5;border-radius:16px;padding:16px;border:1px solid var(--line)}
@@ -215,6 +217,7 @@ textarea.t{min-height:76px;resize:vertical;line-height:1.55}
       <button data-t="blog" class="on" data-i="tBlog">블로그</button>
       <button data-t="cards" data-i="tCards">카드</button>
       <button data-t="reel" data-i="tReel">릴스</button>
+      <button data-t="yt" data-i="tYt">유튜브</button>
       <button data-t="caption" data-i="tCap">캡션</button>
     </div></div>
 
@@ -248,6 +251,38 @@ textarea.t{min-height:76px;resize:vertical;line-height:1.55}
         <button class="btn dark" id="shareReel" disabled data-i="shareIg">인스타로 보내기</button>
       </div>
       <button class="btn ghost" style="margin-top:8px" id="remakeReel" data-i="remakeReel">영상 다시 만들기</button>
+    </div>
+
+    <div class="sec hide" data-p="yt">
+      <h2 data-i="ytThumbH">썸네일</h2>
+      <canvas id="thumbCv" class="thumb" width="1280" height="720"></canvas>
+      <button class="btn ghost" style="margin-top:10px" id="saveThumb" data-i="saveThumb">썸네일 저장</button>
+      <h2 style="margin-top:18px" data-i="ytLongH">가로 영상 (16:9)</h2>
+      <div class="reel yt" id="ytBox">
+        <canvas id="ytCv" class="hide" width="1280" height="720"></canvas>
+        <div class="bar hide" id="ytBarW"><i id="ytBar"></i></div>
+        <small id="ytMsg" style="color:var(--sub)"></small>
+      </div>
+      <button class="btn" style="margin-top:10px" id="makeYt" data-i="makeYt">가로 영상 만들기</button>
+      <div class="row" style="margin-top:8px">
+        <button class="btn ghost" id="saveYt" disabled data-i="saveReel">영상 저장</button>
+        <button class="btn dark" id="shareYt" disabled data-i="shareYt">유튜브로 보내기</button>
+      </div>
+      <h2 style="margin-top:18px" data-i="ytTitleH">영상 제목</h2>
+      <div class="cap" id="ytTitle"></div>
+      <button class="btn ghost" style="margin-top:10px" id="copyYtTitle" data-i="copy">복사</button>
+      <div id="ytShortsBox">
+        <h2 style="margin-top:18px" data-i="ytShortsH">쇼츠 제목</h2>
+        <p class="hint" data-i="ytShortsHint">쇼츠는 릴스 탭의 세로 영상을 그대로 올리면 돼요.</p>
+        <div class="cap" id="ytShorts"></div>
+        <button class="btn ghost" style="margin-top:10px" id="copyYtShorts" data-i="copy">복사</button>
+      </div>
+      <h2 style="margin-top:18px" data-i="ytDescH">설명</h2>
+      <div class="cap" id="ytDesc"></div>
+      <button class="btn ghost" style="margin-top:10px" id="copyYtDesc" data-i="copy">복사</button>
+      <h2 style="margin-top:18px" data-i="ytTagsH">태그</h2>
+      <div class="cap" id="ytTags"></div>
+      <button class="btn ghost" style="margin-top:10px" id="copyYtTags" data-i="copy">복사</button>
     </div>
 
     <div class="sec hide" data-p="caption">
