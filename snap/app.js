@@ -174,6 +174,16 @@ function cover(ctx,src,x,y,w,h,zoom,px,py){
   var dx=x+(w-dw)*(px==null?.5:px),dy=y+(h-dh)*(py==null?.5:py);
   ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();ctx.drawImage(src,dx,dy,dw,dh);ctx.restore();
 }
+/* 사진 전체 보이기: 화면 비율과 많이 다르면 흐린 배경 위에 사진 전체를 맞춰 넣음 */
+var _bl=document.createElement('canvas');_bl.width=27;_bl.height=48;
+function fit(ctx,src,W,H,zoom){
+  var sw=src.naturalWidth||src.videoWidth,sh=src.naturalHeight||src.videoHeight;if(!sw||!sh)return;
+  var cut=1-Math.min(W/sw,H/sh)/Math.max(W/sw,H/sh);
+  if(cut<0.12){cover(ctx,src,0,0,W,H,zoom);return}
+  var b=_bl.getContext('2d');cover(b,src,0,0,_bl.width,_bl.height,1.1);
+  ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(_bl,0,0,W,H);ctx.fillStyle='rgba(0,0,0,.28)';ctx.fillRect(0,0,W,H);ctx.restore();
+  var k=Math.min(W/sw,H/sh)*((zoom||1)-0.04),dw=sw*k,dh=sh*k;ctx.drawImage(src,(W-dw)/2,(H-dh)/2,dw,dh);
+}
 function wrap(ctx,text,maxW){
   var words=String(text||'').split(/(\s+)/),lines=[],cur='';
   words.forEach(function(w){
@@ -273,7 +283,7 @@ function renderReel(){
   function drawSeg(x,W,H,s,p){
     x.fillStyle='#000';x.fillRect(0,0,W,H);
     var m=media[s.i],src=m&&m.el;
-    if(s.t==='clip'&&src){var z=m.kind==='image'?1.0+0.08*p:1.0;cover(x,src,0,0,W,H,z,.5,.5-.04*p*(s.i%2?1:-1)+.0)}
+    if(s.t==='clip'&&src){var z=m.kind==='image'?1.0+0.04*p:1.0;fit(x,src,W,H,z)}
     else if(src){cover(x,src,0,0,W,H,1.12);x.fillStyle='rgba(0,0,0,.45)';x.fillRect(0,0,W,H)}
     if(s.t==='hook'){
       x.textAlign='center';x.fillStyle='#fff';x.font=FDW+'76px "'+FD+'"';
