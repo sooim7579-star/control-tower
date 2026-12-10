@@ -41,38 +41,40 @@ export async function loadPhoto(asset) {
   if (!sk) throw new Error('image');
   return { kind: 'image', uri: r.uri, w: sk.width(), h: sk.height(), raw: new ImageEl(sk), el: new ImageEl(sk), sourceUri: asset.uri };
 }
-/* 영상: 장면을 시간에 맞춰 꺼내 쓰는 영상 객체 */
+/* 영상: 앞 6초 장면을 초당 15장 JPEG로 꺼내 두고(앱 안 모듈, 정확한 시간), 그릴 때 그 시간 장면을 바로 읽어 씀 */
+const VFPS = 15, VSEC = 6;
 class VideoEl {
-  constructor(v) {
-    this.v = v; this.img = null; this.cur = -1;
-    const rot = v.rotation ? v.rotation() : 0, sz = v.size();
-    this.rot = rot; this.vw = rot === 90 || rot === 270 ? sz.height : sz.width; this.vh = rot === 90 || rot === 270 ? sz.width : sz.height;
-    this.cv = rot ? new CanvasEl(this.vw, this.vh) : null;
-  }
+  constructor(paths, w, h) { this.paths = paths; this.vw = w; this.vh = h; this.img = null; this.cur = -1; }
   get videoWidth() { return this.vw; } get videoHeight() { return this.vh; }
   get naturalWidth() { return this.vw; } get naturalHeight() { return this.vh; }
   get width() { return this.vw; } get height() { return this.vh; }
-  _take(im) {
-    if (!im) return;
-    if (!this.rot) { this.img = im; return; }
-    const c = this.cv._canvas(); c.save(); c.translate(this.vw / 2, this.vh / 2); c.rotate(this.rot, 0, 0); c.translate(-im.width() / 2, -im.height() / 2);
-    c.drawImage(im, 0, 0); c.restore(); this.cv._dirty = true; this.img = this.cv._snapshot();
-  }
   __seek(t) {
-    const v = this.v;
-    if (t < this.cur - 0.02 || t > this.cur + 1.5 || !this.img) { v.seek(Math.max(0, t) * 1000); this._take(v.nextImage()); this.cur = t; return; }
-    let guard = 0;
-    while (this.cur < t && guard++ < 8) { const im = v.nextImage(); if (!im) break; this._take(im); this.cur += 1 / Math.max(1, v.framerate() || 30); }
+    const n = this.paths.length; if (!n) return;
+    let i = Math.max(0, Math.min(n - 1, Math.round(t * VFPS)));
+    while (i > 0 && !this.paths[i]) i--;
+    if (i === this.cur && this.img) return;
+    try {
+      const im = Skia.Image.MakeImageFromEncoded(Skia.Data.fromBytes(new File('file://' + this.paths[i]).bytesSync()));
+      if (im) { this.img = im; this.cur = i; }
+    } catch (e) {}
   }
   __sk() { if (!this.img) this.__seek(0); return this.img; }
 }
 export async function loadVideo(asset) {
-  const v = await Skia.Video(asset.uri);
-  const el = new VideoEl(v);
-  let dur = v.duration(); if (dur > 600) dur /= 1000; // 밀리초면 초로
-  const t0 = Math.min(1, (dur || 2) / 2);
-  el.__seek(t0);
-  return { kind: 'video', uri: asset.uri, w: el.vw, h: el.vh, el, raw: el, dur: dur || 3, sourceUri: asset.uri };
+  const E = require('../../modules/ws-video-encoder').default;
+  const src = decodeURI(String(asset.uri).replace(/^file:\/\//, ''));
+  const inf = await E.vinfo(src);
+  const dur = +inf.dur || 3;
+  const dir = workDir('v' + (++seq));
+  const times = []; for (let k = 0; k < Math.ceil(Math.min(VSEC, dur) * VFPS); k++) times.push(+(k / VFPS).toFixed(3));
+  const id = await E.vopen(src, 960);
+  let paths = [];
+  try { paths = await E.vframes(id, times, decodeURI(dir.uri.replace(/^file:\/\//, ''))); } finally { try { await E.vclose(id); } catch (e) {} }
+  if (!paths.some(Boolean)) throw new Error('video');
+  const el = new VideoEl(paths, inf.w, inf.h);
+  el.__seek(Math.min(1, dur / 2));
+  if (!el.img) el.__seek(0);
+  return { kind: 'video', uri: asset.uri, w: inf.w, h: inf.h, el, raw: el, dur, sourceUri: asset.uri };
 }
 /* 서버에 보낼 작은 사진(768px JPEG) */
 export function jpegB64(src, max, q) {
