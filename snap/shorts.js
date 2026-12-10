@@ -397,7 +397,7 @@ function compose(x,F,ta,c,Wd,Ht,lay,still){
     if(o.sub!=='off')drawSub(x,c,ta,Wd,Y0+PH2-Math.round(Ht*.1),still,1);
   }else if(lay==='duo'){ // 위아래 비교: 위 제목 띠 + 영상 두 칸 + 칸마다 이름표 + 가운데 자막
     var g0=x.createLinearGradient(0,0,0,Ht);g0.addColorStop(0,'#17142a');g0.addColorStop(1,'#0b0a10');x.fillStyle=g0;x.fillRect(0,0,Wd,Ht);
-    var arA=F[0].m?F[0].m.dw/F[0].m.dh:16/9,arB=F[1]&&F[1].m?F[1].m.dw/F[1].m.dh:arA,PH=Math.round(Math.max(Ht*.3,Math.min(Ht*.38,Wd/Math.max(arA,arB)*1.2))),Y1=Math.round(Math.min(Ht*.935-2*PH-6,Math.max(Ht*.16,(Ht-2*PH-6)/2+Ht*.03))),Y2=Y1+PH+6; // 칸을 크게(가로 영상은 양옆만 살짝, 주인공 중심) 화면을 꽉
+    var arA=F[0].m?F[0].m.dw/F[0].m.dh:16/9,arB=F[1]&&F[1].m?F[1].m.dw/F[1].m.dh:arA,PH=Math.round(Ht*.38),Y1=Math.round(Math.min(Ht*.935-2*PH-6,Math.max(Ht*.16,(Ht-2*PH-6)/2+Ht*.03))),Y2=Y1+PH+6; // 칸을 크게(가로 영상은 양옆만 살짝, 주인공 중심) 화면을 꽉
     x.fillStyle='#c8a35a';x.font='700 30px "'+FW+'"';x.textAlign='center';var kk=(c.kicker||'').toUpperCase(),tt=(c.hook||c.title||'').replace(/#\S+/g,'').trim(),ty=Y1-48;
     if(tt){var ft=fitFont(x,tt,FDW+'{s}px "'+FDISP+'"',80,56,Wd*.88,2),lh=Math.round(ft.s*1.22);ty=Y1-48-(ft.l.length-1)*lh;ft.l.forEach(function(l,i){richLine(x,l,Wd/2,ty+i*lh,kw,'#ffffff','#FFE135',0)})}
     if(kk){x.fillStyle='#c8a35a';x.font='700 30px "'+FW+'"';x.textAlign='center';try{x.letterSpacing='4px'}catch(e){}x.fillText(kk,Wd/2,ty-100);try{x.letterSpacing='0px'}catch(e){}}
