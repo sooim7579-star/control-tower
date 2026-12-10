@@ -22,7 +22,7 @@
     "android": {
       "package": "com.aprilsoom.wannastar",
       "adaptiveIcon": {
-        "backgroundColor": "#FF7A4D",
+        "backgroundColor": "#15122b",
         "foregroundImage": "./assets/android-icon-foreground.png"
       },
       "permissions": [
@@ -46,7 +46,7 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 140,
           "resizeMode": "contain",
-          "backgroundColor": "#FBF6F2"
+          "backgroundColor": "#15122b"
         }
       ],
       [
@@ -65,7 +65,7 @@
         "projectId": "3c31dc3d-1199-4274-abcb-ce21244c6a26"
       }
     },
-    "backgroundColor": "#FBF6F2",
+    "backgroundColor": "#15122b",
     "owner": "sooim75"
   }
 }

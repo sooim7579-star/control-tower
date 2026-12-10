@@ -806,8 +806,8 @@ $('#remakeReel').onclick=function(){renderReel()};
 function openShop(){
   $('#vMake').classList.add('hide');$('#vResult').classList.add('hide');$('#vShop').classList.remove('hide');
   $('#stickyMake').classList.add('hide');$('#stickyRes').classList.add('hide');
-  var ps=CFG.PLANS||[];
-  $('#plans').innerHTML=ps.length?ps.map(function(p,i){return '<div class="plan'+(p.best?' best':'')+'"><div>'+(p.best?'<span class="bestTag">'+T('planBest')+'</span>':'')+'<b>'+esc(p.name)+'</b><small>'+esc(p.desc)+'</small></div><button class="btn" style="width:auto;padding:11px 16px;font-size:15px" data-k="'+i+'">'+esc(p.price)+'</button></div>'}).join(''):'<p class="hint">'+T('shopSoon')+'</p>';
+  var ps=NATIVE?[]:(CFG.PLANS||[]);var sn=document.querySelector('[data-i=shopNote]');if(sn)sn.classList.toggle('hide',NATIVE);
+  $('#plans').innerHTML=ps.length?ps.map(function(p,i){return '<div class="plan'+(p.best?' best':'')+'"><div>'+(p.best?'<span class="bestTag">'+T('planBest')+'</span>':'')+'<b>'+esc(p.name)+'</b><small>'+esc(p.desc)+'</small></div><button class="btn" style="width:auto;padding:11px 16px;font-size:15px" data-k="'+i+'">'+esc(p.price)+'</button></div>'}).join(''):'<p class="hint">'+T(NATIVE?'shopApp':'shopSoon')+'</p>';
   $$('#plans [data-k]').forEach(function(b){b.onclick=function(){var p=ps[+b.dataset.k];if(!p)return;if(p.amount)return payPlan(p);if(p.url)location.href=p.url.replace('{uid}',encodeURIComponent(ownerId()))}});
 }
 $('#credit').onclick=openShop;
@@ -972,6 +972,50 @@ api('credits',{}).then(function(j){setCredit(j.credits)}).catch(function(){setCr
   window.addEventListener('touchmove',function(e){if(y0==null)return;dy=e.touches[0].clientY-y0;if(dy<=0){ind.style.opacity=0;return}var d=Math.min(dy*.5,TH+20);ind.style.opacity=Math.min(1,d/TH);ind.style.transform='translateY('+(d-40)+'px) rotate('+(d*3)+'deg)'},{passive:true});
   window.addEventListener('touchend',function(){if(y0==null)return;y0=null;if(dy*.5>=TH){ind.classList.add('go');ind.style.transform='translateY(30px)';saveDraft();setTimeout(function(){location.reload()},250)}else{ind.style.opacity=0;ind.style.transform='translateY(-60px)'}},{passive:true});
 })();
+/* 홈 화면에 추가 + 앱 안 브라우저(카톡·인스타 등) 안내 */
+(function(){
+  if(DEMO&&!/[?&]a2=/.test(location.search)||NATIVE)return;
+  var ua=navigator.userAgent||'',q=location.search;
+  var standalone=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
+  if(standalone)return;
+  var mobile=/Android|iPhone|iPad|iPod/i.test(ua)||(navigator.maxTouchPoints>1&&/Macintosh/.test(ua));
+  var ios=/iPhone|iPad|iPod/i.test(ua)||(navigator.maxTouchPoints>1&&/Macintosh/.test(ua));
+  var android=/Android/i.test(ua);
+  var kakao=/KAKAOTALK/i.test(ua);
+  var inapp=/KAKAOTALK|Instagram|FBAN|FBAV|FB_IAB|NAVER\(|Line\/|DaumApps|everytimeApp|; wv\)/i.test(ua);
+  var moved=/[?&]a2hs=1/.test(q);
+  var bip=null;
+  window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();bip=e});
+  window.addEventListener('appinstalled',function(){toast(T('a2Done'));var b=$('#a2bar');if(b)b.remove();try{localStorage.setItem('ws_a2done','1')}catch(e){}});
+  if(!mobile&&!moved)return;
+  try{if(localStorage.getItem('ws_a2done')||(+localStorage.getItem('ws_a2x')||0)>Date.now())return}catch(e){}
+  function sheet(h,s,a,b){
+    var g=document.createElement('div');g.className='gsh';
+    g.innerHTML='<div class="in"><h3>'+h+'</h3><p class="sub">'+s+'</p><ol><li><em>1</em><span>'+a+'</span></li><li><em>2</em><span>'+b+'</span></li></ol><button class="ok">'+T('a2Ok')+'</button></div>';
+    g.onclick=function(e){if(e.target===g||e.target.classList.contains('ok'))g.remove()};
+    document.body.appendChild(g);
+  }
+  function go(){
+    if(bip){var p=bip;bip=null;p.prompt();p.userChoice.then(function(r){if(r&&r.outcome==='accepted'){var b=$('#a2bar');if(b)b.remove()}});return}
+    if(inapp){
+      var u=location.origin+location.pathname+'?a2hs=1';
+      if(android){
+        if(kakao){location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(u);return}
+        location.href='intent://'+u.replace(/^https?:\/\//,'')+'#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(u)+';end';return;
+      }
+      if(kakao){location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(u);return}
+      sheet(T('a2InH'),T('a2InS'),T('a2In1'),T('a2In2'));return;
+    }
+    if(ios){sheet(T('a2IoH'),T('a2IoS'),T('a2Io1'),T('a2Io2'));return}
+    sheet(T('a2DtH'),T('a2DtS'),T('a2Dt1'),T('a2Dt2'));
+  }
+  var d=document.createElement('div');d.className='ibar';d.id='a2bar';
+  d.innerHTML='<span class="st"></span><p><b>'+T(moved&&!inapp?'a2MvT':'a2T')+'</b><br>'+T(moved&&!inapp?'a2MvS':'a2S')+'</p><button class="go">'+T('a2Go')+'</button><button class="x" aria-label="close">×</button>';
+  d.querySelector('.go').onclick=go;
+  d.querySelector('.x').onclick=function(){d.remove();try{localStorage.setItem('ws_a2x',String(Date.now()+3*864e5))}catch(e){}};
+  var w=document.querySelector('.wrap');w.insertBefore(d,w.firstChild);
+  if(moved)try{history.replaceState(null,'',location.pathname+location.search.replace(/[?&]a2hs=1/,'').replace(/^&/,'?')+location.hash)}catch(e){}
+})();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
 
 /* ---------- 체험용(서버 없이 화면 확인) ---------- */
@@ -994,4 +1038,4 @@ function demoApi(fn,args){
 }
 })();
 
-/* build 2026-12-11b */
+/* build 2026-12-11d */

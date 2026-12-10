@@ -15,7 +15,7 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 const WEB_URL = Constants.expoConfig?.extra?.webUrl || 'https://wannastar.sumandshim.com/';
 const HOST = WEB_URL.replace(/^https?:\/\//, '').split('/')[0];
 const START = WEB_URL + (WEB_URL.includes('?') ? '&' : '?') + 'native=' + Platform.OS;
-const C = { bg: '#fbf6f2', ink: '#17130f', sub: '#7a716a', main: '#ff5f3f' };
+const C = { bg: '#f5f2ec', ink: '#121117', sub: '#6f6b76', main: '#c8a35a' };
 
 function Shell() {
   const web = useRef(null);
