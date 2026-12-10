@@ -26,6 +26,7 @@ function snapHandle_(b) {
     else if (b.fn === 'workMedia') out = snapWorkMedia_(owner, a);
     else if (b.fn === 'workPut') out = snapWorkPut_(owner, a);
     else if (b.fn === 'workDel') out = snapWorkDel_(owner, a);
+    else if (b.fn === 'workImport') out = snapWorkImport_(owner, acct, a);
     else if (b.fn === 'payCredit') out = snapPayCredit_(a);
     else throw new Error('허용되지 않은 요청이에요.');
   } catch (err) {
@@ -372,6 +373,19 @@ function snapWorkCreate_(owner, a, res, imgs) {
     snapWorks_().appendRow([id, owner, now_(), String(res.title || a.place || '').slice(0, 80), JSON.stringify(info), '', JSON.stringify({ meta: file.getId(), m: {} }), '완료']);
     return id;
   } catch (e) { return ''; }
+}
+
+/** 화면에 남아 있는 결과를 작업함에 넣기 (로그인한 계정만) */
+function snapWorkImport_(owner, acct, a) {
+  if (!acct) throw new Error('로그인 후 저장할 수 있어요.');
+  var res = a.result;
+  if (!res || typeof res !== 'object' || !res.title) throw new Error('저장할 결과가 없어요.');
+  if (JSON.stringify(res).length > 200000) throw new Error('결과가 너무 커요.');
+  var low = (a.low || []).slice(0, 20).filter(function (u) { return typeof u === 'string' && /^data:image\/jpeg;base64,/.test(u) && u.length < 600000; });
+  var o = a.opts || {};
+  var id = snapWorkCreate_(owner, { use: o.use, tone: o.tone, ad: o.ad, place: o.place, memo: o.memo, lang: o.lang, style: o.style, kinds: low.map(function () { return 'image'; }), dev: 'import' }, res, low);
+  if (!id) throw new Error('저장하지 못했어요.');
+  return { id: id };
 }
 
 /** 화질 좋은 사진·영상·썸네일 덧붙이기 (한 번에 하나) */
