@@ -860,7 +860,7 @@ function drawMy(j){
   h+='</ul><div class="row2" style="margin-top:12px"><button id="mpOut">'+T('logout')+'</button><button id="mpDel" class="danger">'+T('mpDel')+'</button></div></div>';
   h=h.replace('<div class="box"><h4>'+T('mpPriv')+'</h4>',helpBox()+'<div class="box"><h4>'+T('mpPriv')+'</h4>');
   h+='<p class="foot">'+T('mpFoot')+'</p>';
-  h+='<p class="biz">에이프릴숨(AprilSoom) · 사업자등록번호 121-66-64646 · 문의 support@sumandshim.com</p>';
+  h+='<p class="biz">상호 에이프릴숨(Aprilsoom) · 대표 양수임 · 사업자등록번호 121-66-64646 · 통신판매업 신고 제2026-부산수영-0558호<br>부산광역시 수영구 광안로16번길 52, 403호(광안동, 태경더클래스센텀) · 문의 support@sumandshim.com</p>';
   $('#mpBody').innerHTML=h;
   if($('#mpBuy'))$('#mpBuy').onclick=function(){closeMy();openShop()};
   bindHelp();
@@ -1141,4 +1141,4 @@ function demoApi(fn,args){
 }
 })();
 
-/* build 2026-12-11l */
+/* build 2026-12-11m */
