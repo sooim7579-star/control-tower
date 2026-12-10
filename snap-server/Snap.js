@@ -14,14 +14,25 @@ function snapHandle_(b) {
     var uid = String(b.uid || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40);
     if (uid.length < 8) throw new Error('잘못된 요청이에요.');
     var a = b.args || {};
-    if (b.fn === 'credits') out = { credits: snapUser_(uid).left };
-    else if (b.fn === 'generate') out = snapGenerate_(uid, a);
+    var tok = String(b.tok || '').replace(/[^a-zA-Z0-9]/g, '').slice(0, 64), owner = uid, acct = null;
+    if (tok) { acct = snapSession_(tok); if (!acct) return snapOut_({ error: '로그인이 만료됐어요. 다시 로그인해 주세요.', relogin: true }); owner = acct; }
+    if (b.fn === 'credits') out = { credits: snapUser_(owner).left, acct: acct ? { id: acct } : null };
+    else if (b.fn === 'generate') out = snapGenerate_(owner, a);
+    else if (b.fn === 'loginStart') out = snapLoginStart_(a);
+    else if (b.fn === 'loginVerify') out = snapLoginVerify_(uid, a);
+    else if (b.fn === 'logout') out = snapLogout_(tok);
+    else if (b.fn === 'workList') out = snapWorkList_(owner);
+    else if (b.fn === 'workGet') out = snapWorkGet_(owner, a);
+    else if (b.fn === 'workMedia') out = snapWorkMedia_(owner, a);
+    else if (b.fn === 'workPut') out = snapWorkPut_(owner, a);
+    else if (b.fn === 'workDel') out = snapWorkDel_(owner, a);
     else throw new Error('허용되지 않은 요청이에요.');
   } catch (err) {
     out = { error: String((err && err.message) || err) };
   }
-  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
+  return snapOut_(out);
 }
+function snapOut_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
 function snapSS_() {
   var p = props_(), id = p.getProperty('SNAP_DATA_ID'), ss = null;
@@ -116,7 +127,8 @@ function snapGenerate_(uid, a) {
     throw new Error('만들기에 실패했어요. 잠시 후 다시 시도해 주세요. (횟수는 차감되지 않았어요)');
   }
   log.appendRow([now_(), uid, a.use, String(a.place || '').slice(0, 60), imgs.length, used, '성공 $' + SNAP_COST.toFixed(4) + (lastErr ? ' (앞 실패: ' + lastErr.slice(0, 200) + ')' : ''), Math.round((Date.now() - t0) / 1000)]);
-  return { credits: u.left, result: res };
+  var wid = snapWorkCreate_(uid, a, res, imgs);
+  return { credits: u.left, result: res, work: wid };
 }
 
 function snapPrompt_(a, imgs) {
@@ -171,6 +183,11 @@ function snapPrompt_(a, imgs) {
   if (LN[a.lang]) {
     sys += '\n\n[LANGUAGE OVERRIDE — highest priority] The user\'s language is ' + LN[a.lang] + '. Write EVERY output field (title, blog, tags, cards, reel, ig_caption, hashtags, threads, yt) natively in ' + LN[a.lang] + ', as a local creator would. Ignore the Korean/Naver specifics above: optimise the blog for Google search instead of Naver; 내돈내산 means "paid for it myself" (say it naturally in that language); for sponsored posts use the local disclosure convention ' + (ADX[a.lang] || '#ad') + ' at the very start of the blog and caption. Character limits above are for Korean: for alphabetic languages allow about 1.8x the characters (card cover title ≤ 36 chars, other card titles ≤ 26, reel lines ≤ 30, yt.thumb ≤ 20, yt.lines ≤ 50). Optimise yt for YouTube search in that language. Hashtags in that language. Same JSON format.';
   }
+  var LN = { en: 'English (US)', ja: 'Japanese', 'zh-CN': 'Simplified Chinese', 'zh-TW': 'Traditional Chinese (Taiwan)', es: 'Spanish', pt: 'Portuguese (Brazil)', fr: 'French', de: 'German', id: 'Indonesian', vi: 'Vietnamese', th: 'Thai' };
+  var ADX = { en: '#ad / "Gifted" (FTC)', ja: '「PR」「提供」(ステマ規制)', 'zh-CN': '「广告」「合作」', 'zh-TW': '「廣告」「合作」', es: '#publi / #colaboración', pt: '#publi / "recebido"', fr: '#sponsorisé / "Collaboration commerciale"', de: '"Werbung" / "Anzeige"', id: '#ad / #sponsored', vi: '#quangcao / "Được tài trợ"', th: '#โฆษณา / #ได้รับการสนับสนุน' };
+  if (LN[a.lang]) {
+    sys += '\n\n[LANGUAGE OVERRIDE — highest priority] The user\'s language is ' + LN[a.lang] + '. Write EVERY output field (title, blog, tags, cards, reel, ig_caption, hashtags, threads) natively in ' + LN[a.lang] + ', as a local creator would. Ignore the Korean/Naver specifics above: optimise the blog for Google search instead of Naver; 내돈내산 means "paid for it myself" (say it naturally in that language); for sponsored posts use the local disclosure convention ' + (ADX[a.lang] || '#ad') + ' at the very start of the blog and caption. Character limits above are for Korean: for alphabetic languages allow about 1.8x the characters (card cover title ≤ 36 chars, other card titles ≤ 26, reel lines ≤ 30). Hashtags in that language. Same JSON format.';
+  }
   if (a.style) sys += '\n\n[사용자 말투 예시 — 문체·어미·이모지 습관을 따라 하되 내용은 베끼지 마라]\n' + String(a.style).slice(0, 3000);
   var info = '장소·상품 이름: ' + String(a.place || '').slice(0, 80) + '\n메모: ' + (String(a.memo || '').slice(0, 500) || '없음') +
     '\n사진 종류: ' + (a.kinds || []).slice(0, n).map(function (k, i) { return '사진' + (i + 1) + '=' + (k === 'video' ? '영상의 한 장면' : '사진'); }).join(', ');
@@ -212,4 +229,223 @@ function snapLlm_(model, messages) {
   if (code !== 200 || j.error) throw new Error((j.error && j.error.message) || ('HTTP ' + code));
   if (j.usage && j.usage.cost) SNAP_COST += Number(j.usage.cost) || 0;
   return ((j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '').trim();
+}
+
+/* =====================================================================
+ * 계정·작업함 (2026-12-10)
+ * - 로그인 전: 브라우저 번호(uid)로 작업물·횟수 보관
+ * - 로그인(이메일 6자리 번호): 그 uid의 작업물·횟수를 계정으로 한 번만 합침
+ * - 작업물: 드라이브 '워나스타 작업함(서버용)' 폴더 + 시트 '작업함' 목록, 30일 뒤 자동 삭제
+ * ===================================================================== */
+var SNAP_KEEP_DAYS = 30;
+var SNAP_MAIL_DAY = 300;
+
+function snapAcctId_(email) {
+  var d = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, 'ws:' + email);
+  return 'a' + d.slice(0, 12).map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('');
+}
+function snapSheet_(name, head) {
+  var ss = snapSS_(), sh = ss.getSheetByName(name);
+  if (!sh) { sh = ss.insertSheet(name); sh.appendRow(head); sh.setFrozenRows(1); }
+  return sh;
+}
+function snapEmail_(e) {
+  e = String(e || '').trim().toLowerCase();
+  if (!/^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/.test(e)) throw new Error('이메일 주소를 다시 확인해 주세요.');
+  return e;
+}
+function snapMask_(e) { var p = e.split('@'); return p[0].slice(0, 2) + '***@' + p[1]; }
+
+/** 로그인 1단계: 번호 메일 보내기 */
+function snapLoginStart_(a) {
+  var email = snapEmail_(a.email), c = CacheService.getScriptCache(), k = 'lc_' + snapAcctId_(email);
+  var prev = c.get(k + '_t');
+  if (prev) throw new Error('방금 보냈어요. 1분 뒤에 다시 눌러 주세요.');
+  var p = props_(), dk = 'SNAP_MAIL_' + today_(), n = Number(p.getProperty(dk) || 0);
+  if (n >= SNAP_MAIL_DAY) throw new Error('오늘은 로그인 메일을 더 보낼 수 없어요. 내일 다시 시도해 주세요.');
+  var code = String(Math.floor(100000 + Math.random() * 900000));
+  c.put(k, JSON.stringify({ code: code, tries: 0 }), 600);
+  c.put(k + '_t', '1', 60);
+  p.setProperty(dk, String(n + 1));
+  var ko = String(a.lang || 'ko') === 'ko';
+  GmailApp.sendEmail(email,
+    ko ? '[워나스타] 로그인 번호 ' + code : '[WannaStar] Your login code ' + code,
+    ko ? '워나스타 로그인 번호: ' + code + '\n\n10분 안에 화면에 넣어 주세요. 직접 요청하지 않았다면 이 메일은 무시해 주세요.'
+       : 'Your WannaStar login code: ' + code + '\n\nEnter it within 10 minutes. If you did not ask for this, ignore this email.',
+    { name: ko ? '워나스타' : 'WannaStar' });
+  return { sent: true, to: snapMask_(email) };
+}
+
+/** 로그인 2단계: 번호 확인 → 세션 + 브라우저 번호 합치기 */
+function snapLoginVerify_(uid, a) {
+  var email = snapEmail_(a.email), aid = snapAcctId_(email), c = CacheService.getScriptCache(), k = 'lc_' + aid;
+  var s = c.get(k); if (!s) throw new Error('번호가 만료됐어요. 다시 받아 주세요.');
+  s = JSON.parse(s);
+  if (String(a.code || '').replace(/\D/g, '') !== s.code) {
+    s.tries++; if (s.tries >= 5) c.remove(k); else c.put(k, JSON.stringify(s), 600);
+    throw new Error('번호가 맞지 않아요. 다시 확인해 주세요.');
+  }
+  c.remove(k);
+  var acc = snapSheet_('계정', ['계정ID', '이메일', '가입', '마지막로그인', '합친기기']);
+  var f = acc.createTextFinder(aid).matchEntireCell(true).findNext(), row;
+  if (f) { row = f.getRow(); acc.getRange(row, 4).setValue(now_()); }
+  else { acc.appendRow([aid, email, now_(), now_(), '']); row = acc.getLastRow(); }
+  var merged = snapMerge_(uid, aid, acc, row);
+  var tok = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '').slice(0, 16);
+  snapSheet_('세션', ['토큰', '계정ID', '만든시각']).appendRow([tok, aid, now_()]);
+  return { tok: tok, acct: { id: aid, email: snapMask_(email) }, credits: snapUser_(aid).left, merged: merged };
+}
+
+/** 브라우저 번호(uid) → 계정(aid): 횟수·작업물을 한 번만 옮김 */
+function snapMerge_(uid, aid, acc, row) {
+  if (!uid || uid === aid) return { works: 0, credits: 0 };
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var done = String(acc.getRange(row, 5).getValue() || '');
+    var list = done ? done.split(',') : [];
+    var u = snapUser_(uid), memo = String(u.sh.getRange(u.row, 7).getValue() || '');
+    var movedCredits = 0;
+    if (memo.indexOf('합침→') < 0) {
+      var t = snapUser_(aid);
+      t.freeUsed = Math.max(t.freeUsed, u.freeUsed);
+      t.paid += u.paid; movedCredits = u.paid;
+      t.total += u.total;
+      t.sh.getRange(t.row, 3, 1, 3).setValues([[t.freeUsed, t.paid, t.total]]);
+      u.sh.getRange(u.row, 3, 1, 2).setValues([[SNAP_FREE, 0]]);
+      u.sh.getRange(u.row, 7).setValue((memo ? memo + ' / ' : '') + '합침→' + aid);
+    }
+    // 작업물은 매번 옮김(로그인 전 새로 만든 것까지)
+    var ws = snapSheet_('작업함', ['작업ID', '주인', '만든시각', '제목', '정보', '썸네일', '파일', '상태']);
+    var n = ws.getLastRow(), moved = 0;
+    if (n > 1) {
+      var own = ws.getRange(2, 2, n - 1, 1).getValues();
+      for (var i = 0; i < own.length; i++) if (own[i][0] === uid) { ws.getRange(i + 2, 2).setValue(aid); moved++; }
+    }
+    if (list.indexOf(uid) < 0) { list.push(uid); acc.getRange(row, 5).setValue(list.join(',')); }
+    return { works: moved, credits: movedCredits };
+  } finally { lock.releaseLock(); }
+}
+
+function snapSession_(tok) {
+  if (!tok) return null;
+  var c = CacheService.getScriptCache(), hit = c.get('ss_' + tok);
+  if (hit) return hit;
+  var sh = snapSheet_('세션', ['토큰', '계정ID', '만든시각']);
+  var f = sh.createTextFinder(tok).matchEntireCell(true).findNext();
+  if (!f) return null;
+  var aid = String(sh.getRange(f.getRow(), 2).getValue());
+  c.put('ss_' + tok, aid, 21600);
+  return aid;
+}
+function snapLogout_(tok) {
+  var sh = snapSheet_('세션', ['토큰', '계정ID', '만든시각']);
+  var f = sh.createTextFinder(tok).matchEntireCell(true).findNext();
+  if (f) sh.deleteRow(f.getRow());
+  CacheService.getScriptCache().remove('ss_' + tok);
+  return { ok: true };
+}
+
+/* ---------- 작업함 ---------- */
+function snapFolder_() {
+  var p = props_(), id = p.getProperty('SNAP_WORKS_DIR'), f = null;
+  if (id) { try { f = DriveApp.getFolderById(id); } catch (e) { f = null; } }
+  if (!f) { f = DriveApp.createFolder('워나스타 작업함 (서버용, 지우지 마세요)'); p.setProperty('SNAP_WORKS_DIR', f.getId()); }
+  return f;
+}
+function snapWorks_() { return snapSheet_('작업함', ['작업ID', '주인', '만든시각', '제목', '정보', '썸네일', '파일', '상태']); }
+function snapWorkRow_(owner, id) {
+  var ws = snapWorks_(), f = ws.createTextFinder(String(id)).matchEntireCell(true).findNext();
+  if (!f || f.getColumn() !== 1) throw new Error('작업을 찾지 못했어요.');
+  var r = f.getRow(), v = ws.getRange(r, 1, 1, 8).getValues()[0];
+  if (v[1] !== owner) throw new Error('작업을 찾지 못했어요.');
+  return { ws: ws, row: r, v: v };
+}
+
+/** 만들기 성공 직후 서버가 바로 보관(AI 결과 + AI에 보낸 사진) */
+function snapWorkCreate_(owner, a, res, imgs) {
+  try {
+    var id = 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    var meta = { v: 1, result: res, opts: { use: a.use, tone: a.tone, ad: a.ad, place: a.place, memo: a.memo, lang: a.lang, style: a.style }, kinds: a.kinds || [], low: imgs };
+    var file = snapFolder_().createFile(id + '.json', JSON.stringify(meta), 'application/json');
+    var info = { use: a.use, place: String(a.place || '').slice(0, 60), n: imgs.length, cards: (res.cards || []).length, dev: String(a.dev || '').slice(0, 10) };
+    snapWorks_().appendRow([id, owner, now_(), String(res.title || a.place || '').slice(0, 80), JSON.stringify(info), '', JSON.stringify({ meta: file.getId(), m: {} }), '완료']);
+    return id;
+  } catch (e) { return ''; }
+}
+
+/** 화질 좋은 사진·영상·썸네일 덧붙이기 (한 번에 하나) */
+function snapWorkPut_(owner, a) {
+  var w = snapWorkRow_(owner, a.id), files = JSON.parse(w.v[6] || '{}');
+  var b64 = String(a.b64 || ''), type = String(a.type || '');
+  if (a.kind === 'thumb') {
+    if (b64.length > 40000) throw new Error('썸네일이 너무 커요.');
+    w.ws.getRange(w.row, 6).setValue(b64); return { ok: true };
+  }
+  if (!/^(image\/(jpeg|png|webp)|video\/(mp4|webm|quicktime))$/.test(type)) throw new Error('보관할 수 없는 파일이에요.');
+  if (b64.length > 40 * 1024 * 1024) throw new Error('파일이 너무 커서 보관하지 못했어요.');
+  var i = Math.max(0, Math.min(19, Number(a.i) || 0));
+  var blob = Utilities.newBlob(Utilities.base64Decode(b64), type, a.id + '_' + i + '.' + type.split('/')[1]);
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    w = snapWorkRow_(owner, a.id); files = JSON.parse(w.v[6] || '{}'); files.m = files.m || {};
+    if (files.m[i]) { try { DriveApp.getFileById(files.m[i]).setTrashed(true); } catch (e) {} }
+    files.m[i] = snapFolder_().createFile(blob).getId();
+    w.ws.getRange(w.row, 7).setValue(JSON.stringify(files));
+  } finally { lock.releaseLock(); }
+  return { ok: true };
+}
+
+function snapWorkList_(owner) {
+  var ws = snapWorks_(), n = ws.getLastRow(), out = [];
+  if (n < 2) return { works: [] };
+  var v = ws.getRange(2, 1, n - 1, 8).getValues();
+  for (var i = v.length - 1; i >= 0 && out.length < 60; i--) {
+    if (v[i][1] !== owner || v[i][7] !== '완료') continue;
+    var info = {}; try { info = JSON.parse(v[i][4] || '{}'); } catch (e) {}
+    out.push({ id: v[i][0], t: v[i][2] instanceof Date ? v[i][2].getTime() : 0, title: v[i][3], info: info, thumb: v[i][5] || '' });
+  }
+  return { works: out };
+}
+
+function snapWorkGet_(owner, a) {
+  var w = snapWorkRow_(owner, a.id), files = JSON.parse(w.v[6] || '{}');
+  var meta = JSON.parse(DriveApp.getFileById(files.meta).getBlob().getDataAsString());
+  var hq = Object.keys(files.m || {}).map(Number);
+  return { id: a.id, meta: meta, hq: hq };
+}
+function snapWorkMedia_(owner, a) {
+  var w = snapWorkRow_(owner, a.id), files = JSON.parse(w.v[6] || '{}'), fid = (files.m || {})[Number(a.i)];
+  if (!fid) throw new Error('파일이 없어요.');
+  var b = DriveApp.getFileById(fid).getBlob();
+  return { type: b.getContentType(), b64: Utilities.base64Encode(b.getBytes()) };
+}
+function snapWorkDel_(owner, a) {
+  var w = snapWorkRow_(owner, a.id), files = JSON.parse(w.v[6] || '{}');
+  [files.meta].concat(Object.keys(files.m || {}).map(function (k) { return files.m[k]; })).forEach(function (id) { try { DriveApp.getFileById(id).setTrashed(true); } catch (e) {} });
+  w.ws.deleteRow(w.row);
+  return { ok: true };
+}
+
+/** 매일 새벽: 30일 지난 작업 지우기 */
+function snapCleanupWorks() {
+  var ws = snapWorks_(), n = ws.getLastRow(); if (n < 2) return 0;
+  var v = ws.getRange(2, 1, n - 1, 8).getValues(), cut = Date.now() - SNAP_KEEP_DAYS * 864e5, del = 0;
+  for (var i = v.length - 1; i >= 0; i--) {
+    var t = v[i][2] instanceof Date ? v[i][2].getTime() : 0;
+    if (t && t < cut) {
+      var files = {}; try { files = JSON.parse(v[i][6] || '{}'); } catch (e) {}
+      [files.meta].concat(Object.keys(files.m || {}).map(function (k) { return files.m[k]; })).forEach(function (id) { if (id) try { DriveApp.getFileById(id).setTrashed(true); } catch (e) {} });
+      ws.deleteRow(i + 2); del++;
+    }
+  }
+  return del;
+}
+
+/** 대표님이 편집기에서 한 번 실행: 드라이브·메일 허용 + 매일 정리 예약 */
+function snapSetupWorks() {
+  snapFolder_();
+  snapWorks_(); snapSheet_('계정', ['계정ID', '이메일', '가입', '마지막로그인', '합친기기']); snapSheet_('세션', ['토큰', '계정ID', '만든시각']);
+  if (!ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'snapCleanupWorks'; }))
+    ScriptApp.newTrigger('snapCleanupWorks').timeBased().everyDays(1).atHour(4).create();
+  return 'ok';
 }

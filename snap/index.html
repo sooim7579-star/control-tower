@@ -205,13 +205,44 @@ canvas.thumb{width:100%;border-radius:14px;box-shadow:var(--e2);display:block}
 .plan b{font-size:16px}.plan small{display:block;color:var(--sub);margin-top:3px}
 .note{font-size:12.5px;color:var(--sub);line-height:1.6;margin-top:12px}
 @media (min-width:480px){.hero h1{font-size:35px}.show{height:270px}}
+
+/* 내 작업함·로그인 */
+.hr{display:flex;align-items:center;gap:8px}
+.ibxb{position:relative;width:40px;height:36px;border-radius:999px;border:0;background:var(--ink);display:grid;place-items:center;box-shadow:0 6px 14px rgba(18,17,23,.22)}
+.ibxb svg{width:19px;height:19px}
+.ibxb .dot{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;border-radius:9px;background:var(--gold);color:#1b1407;font-size:10.5px;font-weight:800;display:grid;place-items:center;padding:0 4px}
+.loginNudge{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin:14px 0 0;background:var(--card);border:1px solid var(--line);border-radius:var(--r2);padding:14px 16px;box-shadow:var(--e1)}
+.loginNudge .ln1{flex:1}.loginNudge b{display:block;font-size:14.5px}.loginNudge small{display:block;color:var(--sub);font-size:12.5px;margin-top:3px;line-height:1.45}
+.loginNudge .ln2{flex:none;background:var(--ink);color:#fff;font-weight:700;font-size:13.5px;border-radius:999px;padding:9px 14px}
+.savedBar{display:flex;align-items:center;gap:10px;width:100%;border:0;background:var(--night);color:#fff;border-radius:16px;padding:13px 15px;font-size:14px;font-weight:600;margin:4px 0 14px;text-align:left}
+.savedBar .ck{width:22px;height:22px;border-radius:50%;background:var(--gold);color:#1b1407;display:grid;place-items:center;font-weight:900;font-size:12px;flex:none}
+.savedBar b{margin-left:auto;color:var(--gold2)}
+.ov{position:fixed;inset:0;background:var(--paper);z-index:50;overflow:auto;-webkit-overflow-scrolling:touch}
+.ovin{max-width:500px;margin:0 auto;padding:22px 20px calc(40px + env(safe-area-inset-bottom))}
+.ovtop{display:flex;align-items:center;justify-content:space-between}
+.ovt{font-size:26px;font-weight:800;letter-spacing:-.035em}.ovs{color:var(--sub);font-size:13.5px;margin:6px 0 16px;line-height:1.5}
+.lgc{background:var(--card);border-radius:var(--r2);padding:18px;box-shadow:var(--e2);margin-bottom:18px}
+.lgc b{font-size:17px;letter-spacing:-.03em}.lgc>p{color:var(--sub);font-size:13px;margin:4px 0 14px;line-height:1.5}
+.lgc .btn{margin-top:10px}.lgc input.code{font-size:24px;letter-spacing:.4em;text-align:center;font-weight:800}
+.lgc ul{margin:14px 0 0;padding:0 0 0 18px;color:var(--ink2);font-size:12.5px;line-height:1.7}
+.lnk{display:block;margin:10px auto 0;border:0;background:none;color:var(--sub);font-size:13px;text-decoration:underline}
+.acct{display:flex;align-items:center;justify-content:space-between;background:var(--card);border-radius:14px;padding:12px 14px;font-size:13px;color:var(--ink2);box-shadow:var(--e1);margin-bottom:16px}
+.acct button{border:0;background:none;color:var(--sub);text-decoration:underline;font-size:12.5px}
+.ibxCnt{font-size:12.5px;color:var(--sub);margin:0 0 8px 4px}
+.wk{display:flex;gap:12px;align-items:center;width:100%;text-align:left;border:0;background:var(--card);border-radius:18px;padding:11px;box-shadow:var(--e1);margin-bottom:10px}
+.wk img,.wk .ph0{width:58px;height:72px;border-radius:10px;object-fit:cover;flex:none;background:var(--paper)}
+.wk .wt{flex:1;min-width:0}.wk .wt b{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wk small{display:block;color:var(--sub);font-size:12px;margin-top:2px}
+.wk .chp{display:flex;gap:4px;margin-top:6px}.wk .chp i{font-style:normal;font-size:10.5px;font-weight:700;background:var(--paper);border-radius:6px;padding:3px 6px;color:var(--ink2)}
+.wk .go{width:32px;height:32px;border-radius:50%;background:var(--paper);display:grid;place-items:center;font-weight:800;flex:none}
+.empty{text-align:center;color:var(--sub);font-size:13.5px;padding:34px 10px;line-height:1.6}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header class="top">
     <div class="logo"><span class="mark"><svg viewBox="0 0 24 24"><path d="M12 2.5c.5 4.6 2.4 7.6 9.5 9.5-7.1 1.9-9 4.9-9.5 9.5-.5-4.6-2.4-7.6-9.5-9.5 7.1-1.9 9-4.9 9.5-9.5z" fill="url(#g)"/><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3dca3"/><stop offset="1" stop-color="#c8a35a"/></linearGradient></defs></svg></span><span class="wordmark" data-i="brand">WannaStar</span></div>
-    <div class="pill" id="credit">남은 횟수 <b>-</b></div>
+    <div class="hr"><div class="pill" id="credit">남은 횟수 <b>-</b></div><button class="ibxb" id="ibxBtn" aria-label="내 작업함"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M3.5 10.5h17M9.5 14.5h5"/></svg><span class="dot hide" id="ibxN">0</span></button></div>
   </header>
 
   <!-- 홈 / 만들기 -->
@@ -228,6 +259,8 @@ canvas.thumb{width:100%;border-radius:14px;box-shadow:var(--e2);display:block}
       <div class="chips"><span data-i="f1t">블로그 글</span><span data-i="f2t">인스타 카드</span><span data-i="f3t">릴스 영상</span><span data-i="tYt">유튜브</span><span data-i="f4t">캡션·해시태그</span></div>
     </div>
 
+
+    <button class="loginNudge hide" id="loginNudge"><span class="ln1"><b data-i="nudgeT">로그인하고 어디서든 이어서</b><small data-i="nudgeS">PC에서 만든 카드·릴스를 휴대폰에서 그대로 열어요</small></span><span class="ln2" data-i="nudgeGo">로그인</span></button>
 
     <div class="how" id="how">
       <span class="heb">HOW IT WORKS</span>
@@ -312,6 +345,7 @@ canvas.thumb{width:100%;border-radius:14px;box-shadow:var(--e2);display:block}
       <button data-t="yt" data-i="tYt">유튜브</button>
       <button data-t="caption" data-i="tCap">캡션</button>
     </div></div>
+    <button class="savedBar hide" id="savedBar"><span class="ck">✓</span><span data-i="savedT">내 작업함에 보관했어요</span><b data-i="savedGo">보기 ›</b></button>
     <div class="artNote hide" id="artNote"></div>
     <div class="lookw"><b data-i="lookH">사진 색감</b><div class="looks" id="looks"></div></div>
 
@@ -418,6 +452,12 @@ canvas.thumb{width:100%;border-radius:14px;box-shadow:var(--e2);display:block}
 <div class="sticky hide" id="stickyRes"><div class="in row"><button class="btn ghost" id="newOne" data-i="newOne">새로 만들기</button></div></div>
 
 <div class="loading hide" id="loading"><div><div class="orbit"><span class="sat"></span><span class="core"></span></div><b id="ldT" data-i="ld1T">사진을 살펴보는 중…</b><p id="ldS" data-i="ld1S">보통 20~40초 걸려요</p><div class="dots"></div></div></div></div>
+<div class="ov hide" id="ibx"><div class="ovin">
+  <div class="ovtop"><b class="ovt" data-i="ibxH">내 작업함</b><button class="pill" id="ibxClose" data-i="close">닫기</button></div>
+  <p class="ovs" data-i="ibxS">PC에서 만든 것도 휴대폰에서 그대로 열려요. 30일 동안 보관해요.</p>
+  <div id="ibxLogin"></div>
+  <div id="ibxList"></div>
+</div></div>
 <div class="toast" id="toast"></div>
 
 <script src="config.js"></script>
@@ -426,4 +466,4 @@ canvas.thumb{width:100%;border-radius:14px;box-shadow:var(--e2);display:block}
 </body>
 </html>
 
-<!-- build 2026-12-10m -->
+<!-- build 2026-12-10n -->
