@@ -199,7 +199,7 @@ function wrap(ctx,text,maxW){
   if(cur.trim())lines.push(cur.trim());return lines;
 }
 /* 줄 길이를 고르게(마지막 줄에 한 단어만 남지 않게) */
-function bwrap(ctx,text,maxW){var l=wrap(ctx,text,maxW),n=l.length;if(n<2)return l;var w=maxW;while(w>maxW*.45){var t=wrap(ctx,text,w-12);if(t.length!==n)break;w-=12;l=t}return l}
+function bwrap(ctx,text,maxW){var l=wrap(ctx,text,maxW),n=l.length;if(n<2)return l;var w=maxW,mw=Math.max.apply(null,String(text).split(/\s+/).map(function(t){return ctx.measureText(t).width}));while(w-12>=mw&&w>maxW*.45){var t=wrap(ctx,text,w-12);if(t.length!==n)break;w-=12;l=t}return l}
 function rr(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
 function srcOf(i){var m=media[i%media.length];return m?m.el:null}
 
@@ -550,4 +550,4 @@ function demoApi(fn,args){
 }
 })();
 
-/* build 2026-12-10d */
+/* build 2026-12-10e */
