@@ -149,6 +149,24 @@ textarea.t{min-height:80px;resize:vertical;line-height:1.6}
 .artNote .atags{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.artNote .atags span{background:#fff;border-radius:999px;padding:5px 11px;font-size:12.5px;font-weight:600;color:#3a352e}
 .artNote .atags i{width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
 .artNote .why{margin:10px 0 0;font-size:12.5px;color:#7a7166;line-height:1.6}
+.how{margin:18px 0 6px;padding:26px 20px 22px;border-radius:var(--r3);background:#FBF8F3;border:1px solid #EFE7DA}
+.how .heb{font-size:11px;font-weight:700;letter-spacing:.18em;color:#A07A4A}
+.how .hh{font-family:'Noto Serif KR',serif;font-weight:700;font-size:22px;line-height:1.4;letter-spacing:-.02em;margin:8px 0 18px;color:#1E1B17}
+.how .st{display:flex;gap:14px;position:relative;padding-bottom:22px}
+.how .st:not(:last-child):before{content:'';position:absolute;left:14px;top:34px;bottom:4px;border-left:1.5px dashed #D9CBB5}
+.how .sn{flex:none;width:29px;height:29px;border-radius:50%;background:#1E1B17;color:#F3EEE6;font:700 14px 'Noto Serif KR',serif;display:grid;place-items:center}
+.how .sb{flex:1;min-width:0}.how .sb>b{display:block;font-size:16px;font-weight:800;letter-spacing:-.03em;color:#1E1B17;margin-top:4px}
+.how .sb>small{display:block;font-size:13px;color:#7a7166;line-height:1.55;margin:4px 0 12px}
+.how .raw{display:flex;gap:6px}.how .raw img{width:calc(25% - 4.5px);aspect-ratio:1;object-fit:cover;border-radius:10px;filter:saturate(.92)}
+.how .read{background:#fff;border-radius:16px;padding:10px;box-shadow:0 6px 20px rgba(60,40,20,.07)}
+.how .ba{position:relative;aspect-ratio:16/9;border-radius:11px;overflow:hidden}.how .ba img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.how .ba .af{clip-path:inset(0 0 0 50%);animation:wipe 5s ease-in-out infinite}.how .ba:after{content:'';position:absolute;top:0;bottom:0;left:50%;width:2px;background:#fff;animation:wipeL 5s ease-in-out infinite}
+@keyframes wipe{0%,100%{clip-path:inset(0 0 0 62%)}50%{clip-path:inset(0 0 0 30%)}}@keyframes wipeL{0%,100%{left:62%}50%{left:30%}}
+.how .ba span{position:absolute;bottom:8px;font-size:11px;font-weight:700;color:#fff;background:rgba(0,0,0,.38);padding:3px 8px;border-radius:99px;z-index:1}.how .ba .l1{left:8px}.how .ba .l2{right:8px}
+.how .rn{padding:12px 4px 2px}.how .rn em{display:block;font-style:normal;font-family:'Noto Serif KR',serif;font-weight:700;font-size:15px;color:#1E1B17;margin-bottom:8px}
+.how .atags{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.how .atags span{background:#F3EEE6;border-radius:99px;padding:4px 10px;font-size:12px;font-weight:600;color:#3a352e}.how .atags i{width:16px;height:16px;border-radius:50%}
+.how .done{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin-right:-20px;padding:2px 20px 8px 0}.how .done::-webkit-scrollbar{display:none}
+.how .done img{flex:none;width:44%;aspect-ratio:4/5;object-fit:cover;border-radius:10px;box-shadow:0 8px 20px rgba(60,40,20,.12)}
 .lookw{margin:14px 0 4px}.lookw b{display:block;font-size:13px;font-weight:700;color:var(--sub);margin:0 2px 8px}
 .looks{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding:2px}.looks::-webkit-scrollbar{display:none}
 .lk{flex:none;display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;padding:0;font-size:12.5px;font-weight:600;color:var(--sub)}
@@ -208,6 +226,33 @@ canvas.thumb{width:100%;border-radius:14px;box-shadow:var(--e2);display:block}
         <figure class="f3"><img src="assets/sample-thumb.jpg" alt=""><figcaption data-i="tYt">유튜브</figcaption></figure>
       </div>
       <div class="chips"><span data-i="f1t">블로그 글</span><span data-i="f2t">인스타 카드</span><span data-i="f3t">릴스 영상</span><span data-i="tYt">유튜브</span><span data-i="f4t">캡션·해시태그</span></div>
+    </div>
+
+
+    <div class="how" id="how">
+      <span class="heb">HOW IT WORKS</span>
+      <h2 class="hh" data-i="howH">사진 몇 장이면, 나머지는 워나스타가</h2>
+      <div class="st">
+        <div class="sn">1</div>
+        <div class="sb"><b data-i="how1T">사진만 골라요</b><small data-i="how1S">찍은 그대로 괜찮아요. 보정은 안 해도 돼요.</small>
+          <div class="raw"><img src="assets/how-raw-1.jpg" alt=""><img src="assets/how-raw-2.jpg" alt=""><img src="assets/how-raw-3.jpg" alt=""><img src="assets/how-raw-4.jpg" alt=""></div>
+        </div>
+      </div>
+      <div class="st">
+        <div class="sn">2</div>
+        <div class="sb"><b data-i="how2T">AI가 사진을 읽어요</b><small data-i="how2S">어떤 이야기가 반응이 좋을지, 분위기·색감·디자인을 사진에 맞게 정해요.</small>
+          <div class="read">
+            <div class="ba"><img src="assets/how-before.jpg" alt=""><img class="af" src="assets/how-after.jpg" alt=""><span class="l1" data-i="howBefore">원본</span><span class="l2" data-i="howAfter">색감 보정</span></div>
+            <div class="rn"><em data-i="howStory">“햇살 드는 창가에서 보낸 느린 오후”</em><div class="atags"><span data-i="md_cozy">포근한 감성</span><span data-i="lkButter">햇살</span><i style="background:#B9824E"></i><i style="background:#EADBC4"></i></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="st">
+        <div class="sn">3</div>
+        <div class="sb"><b data-i="how3T">올리기만 하면 끝</b><small data-i="how3S">카드뉴스·릴스·블로그·유튜브까지 한 번에 완성돼요.</small>
+          <div class="done"><img src="assets/how-card-1.jpg" alt=""><img src="assets/how-card-2.jpg" alt=""><img src="assets/how-card-3.jpg" alt=""><img src="assets/how-card-4.jpg" alt=""></div>
+        </div>
+      </div>
     </div>
 
     <div class="sec">

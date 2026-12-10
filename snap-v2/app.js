@@ -388,11 +388,14 @@ function drawPremium(x,W,H,tpl,cd,i,N,src,pi,pal,place,cards){
       if(f3.l.length<2&&cd.body){x.font='400 30px '+SB;x.fillStyle=SUB2;x.fillText(wrap(x,cd.body,W-144)[0]||'',68,yy+164)}
       x.font='600 22px '+SB;x.fillStyle=SUB2;x.textAlign='right';x.fillText(pg,W-68,yy);x.textAlign='left';return;
     }
-    x.fillStyle='#eee';x.fillRect(0,0,W,820);if(src)smart(x,src,0,0,W,820,1,pi);
-    x.font='800 30px '+SB;x.fillStyle=pal.light;x.fillText(num,68,912);x.fillStyle='rgba(20,22,26,.18)';x.fillRect(120,902,60,2);
-    var f4=fitTitle(x,cd.title,'800 {s}px '+SB,58,46,W-136,2),lh4=f4.s*1.26;x.fillStyle=INK2;f4.l.forEach(function(l,k){x.fillText(l,68,1000+k*lh4)});
-    x.font='400 31px '+SB;x.fillStyle=SUB2;wrap(x,cd.body||'',W-136).slice(0,f4.l.length>1?3:4).forEach(function(l,k){x.fillText(l,68,1000+(f4.l.length-1)*lh4+70+k*50)});
-    x.font='600 22px '+SB;x.fillStyle=SUB2;x.textAlign='right';x.fillText(pg,W-68,912);x.textAlign='left';markText(x,W,false,H-40);return;
+    var f4=fitTitle(x,cd.title,'800 {s}px '+SB,58,46,W-136,2),lh4=f4.s*1.26;x.font='400 31px '+SB;var bl4=wrap(x,cd.body||'',W-136).slice(0,f4.l.length>1?2:3);
+    var tb=56+f4.s+(f4.l.length-1)*lh4+(bl4.length?40+bl4.length*50:0),ph4=Math.max(760,Math.min(1000,H-tb-190)),ty4=ph4+(H-ph4-tb)/2-20;
+    x.fillStyle='#eee';x.fillRect(0,0,W,ph4);if(src)smart(x,src,0,0,W,ph4,1,pi);
+    x.font='800 28px '+SB;x.fillStyle=pal.light;x.fillText(num,68,ty4+28);x.fillStyle='rgba(20,22,26,.18)';x.fillRect(116,ty4+18,60,2);
+    x.font='600 22px '+SB;x.fillStyle=SUB2;x.textAlign='right';x.fillText(pg,W-68,ty4+28);x.textAlign='left';
+    var tt=ty4+56+f4.s;x.font='800 '+f4.s+'px '+SB;x.fillStyle=INK2;f4.l.forEach(function(l,k){x.fillText(l,68,tt+k*lh4)});
+    x.font='400 31px '+SB;x.fillStyle=SUB2;bl4.forEach(function(l,k){x.fillText(l,68,tt+(f4.l.length-1)*lh4+60+k*50)});
+    markText(x,W,false,H-40);return;
   }
   if(tpl==='film'){
     var PAPR='#EAE0CE',INK3='#2A241C',RED='#C8552A';x.fillStyle=PAPR;x.fillRect(0,0,W,H);grainFill(x,W,H,26);
