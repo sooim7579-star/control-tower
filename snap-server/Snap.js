@@ -18,6 +18,8 @@ function snapHandle_(b) {
     if (tok) { acct = snapSession_(tok); if (!acct) return snapOut_({ error: '로그인이 만료됐어요. 다시 로그인해 주세요.', relogin: true }); owner = acct; }
     if (b.fn === 'credits') out = { credits: snapUser_(owner).left, acct: acct ? { id: acct } : null };
     else if (b.fn === 'generate') out = snapGenerate_(owner, a);
+    else if (b.fn === 'shorts') out = snapShorts_(owner, a);
+    else if (b.fn === 'shortsLog') out = snapShortsLog_(owner, a);
     else if (b.fn === 'loginStart') out = snapLoginStart_(a);
     else if (b.fn === 'loginVerify') out = snapLoginVerify_(uid, a);
     else if (b.fn === 'loginGoogle') out = snapLoginGoogle_(uid, a);

@@ -1121,6 +1121,9 @@ api('credits',{}).then(function(j){setCredit(j.credits)}).catch(function(){setCr
 })();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
 
+/* 영상→쇼츠(shorts.js)에서 쓰는 공통 기능 */
+window.WS={api:function(fn,a){return api(fn,a)},toast:toast,loading:loading,setCredit:setCredit,openShop:function(){openShop()},esc:esc,dl:dl,shareFiles:shareFiles,rr:rr,bwrap:bwrap,wrap:wrap,DEMO:DEMO,NATIVE:NATIVE,GCID:GCID,FB:FB,FD:FD,FDW:FDW,SERIFK:SERIFK,loadJs:loadJs,toB64:toB64,
+  ensureFontsFor:function(txt){if(!document.fonts||!document.fonts.load)return Promise.resolve();txt='가나다Aa0123'+(txt||'')+(CFG.MARK_TEXT||'');return Promise.all([FDW+'40px "'+FD+'"','900 40px "'+FB+'"','500 40px "'+FB+'"','700 40px "'+SERIFK+'"'].map(function(f){return document.fonts.load(f,txt)})).catch(function(){})}};
 /* ---------- 체험용(서버 없이 화면 확인) ---------- */
 function demoApi(fn,args){
   var n=+(localStorage.getItem('snap_demo_n')||3);
@@ -1141,4 +1144,4 @@ function demoApi(fn,args){
 }
 })();
 
-/* build 2026-12-11m */
+/* build 2026-12-11s1 */

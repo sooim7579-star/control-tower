@@ -2,6 +2,8 @@
 window.SNAP_CONFIG = {
   API: 'https://script.google.com/macros/s/AKfycbxXzU6fuxtZ060ynuIS10mZQtL-QbfJ_YcvJMFKBUqEeH6SHnVPszccm7XIH0P1AK_L/exec',
   MARK: true,
+  // 유튜브 바로 올리기: 'off' | 'test'(주소에 ?yt=1 붙인 기기만) | 'on'. 구글 검사(API 감사·OAuth 검증) 통과 전엔 'test'
+  YT_UPLOAD: 'test',
   MARK_TEXT: 'made with WannaStar',
   PAYAPP_USER: 'aprilsoom',
   PAY_FEEDBACK: 'https://hook.eu1.make.com/e254la67zxwbcio1ns1t6h9aqlje2bm5',
