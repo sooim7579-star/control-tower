@@ -858,8 +858,14 @@ function payPlan(p){
   if(!TOK){toast(T('payNeedLogin'));openIbx();return}
   loadJs('https://lite.payapp.kr/public/api/v2/payapp-lite.js').then(function(){
     PayApp.setDefault('userid',CFG.PAYAPP_USER);PayApp.setDefault('shopname','WannaStar 워나스타');
-    PayApp.setParam({goodname:'WannaStar '+p.name,price:String(p.amount),var1:ownerId()+'-'+Date.now().toString(36),var2:'ws|'+p.id+'|'+ownerId(),feedbackurl:CFG.PAY_FEEDBACK,smsuse:'n',skip_cstpage:'y'});
-    PayApp.payrequest();
+    var base={goodname:'WannaStar '+p.name,var1:ownerId()+'-'+Date.now().toString(36),var2:'ws|'+p.id+'|'+ownerId(),feedbackurl:CFG.PAY_FEEDBACK,smsuse:'n',skip_cstpage:'y'};
+    if(p.sub){
+      /* 월 정기결제: 오늘 날짜에 매달 결제(29~31일은 말일), 2년 뒤 만료 */
+      var d=new Date(),day=d.getDate(),ex=new Date(d.getFullYear()+2,d.getMonth(),d.getDate());
+      base.goodprice=String(p.amount);base.rebillCycleType='Month';base.rebillCycleMonth=String(day>28?90:day);
+      base.rebillExpire=ex.getFullYear()+'-'+('0'+(ex.getMonth()+1)).slice(-2)+'-'+('0'+ex.getDate()).slice(-2);
+      PayApp.setParam(base);PayApp.rebill();
+    }else{base.price=String(p.amount);PayApp.setParam(base);PayApp.payrequest();}
     toast(T('payAfter'));
   }).catch(function(){toast(T('fail'))});
 }
@@ -890,4 +896,4 @@ function demoApi(fn,args){
 }
 })();
 
-/* build 2026-12-10q */
+/* build 2026-12-10r */
