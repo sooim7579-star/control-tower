@@ -68,7 +68,7 @@ o4:{ko:'유튜브 바로 올리기',en:'Post to YouTube'},o4s:{ko:'지금 올리
 copy:{ko:'복사',en:'Copy'},
 kind:{ko:'만들기 방식',en:'Format'},kHl:{ko:'하이라이트 쇼츠',en:'Highlight Shorts'},kDuo:{ko:'분할 화면',en:'Split screen'},
 s1d:{ko:'영상 두 개 고르기',en:'Choose two videos'},
-duoHint:{ko:'두 영상을 위아래로 동시에 틀어요. 비교·전후는 물론, 두 사람의 하루를 나란히 보여 주거나 드라마틱한 장면 연출도 돼요. 처음부터 최대 90초까지 함께 재생돼요.',en:'Plays two videos at once, stacked. Compare, before/after, two people’s day side by side, or a dramatic cut. Up to 90 seconds from the start.'},
+duoHint:{ko:'두 영상을 위아래로 동시에 틀어요. 비교·전후는 물론, 두 사람의 하루를 나란히 보여 주거나 드라마틱한 장면 연출도 돼요. 처음부터 최대 90초까지 함께 재생돼요. 칸이 가로로 길어서 가로로 찍은 영상이 가장 예뻐요(세로 영상은 주인공 중심으로 잘라 꽉 채워요).',en:'Plays two videos at once, stacked. Compare, before/after, two people’s day side by side, or a dramatic cut. Up to 90 seconds from the start. Each panel is wide, so landscape videos look best (vertical ones are cropped around the subject to fill).'},
 top:{ko:'위 영상 넣기',en:'Add top video'},topS:{ko:'예) 나의 하루 / 원본 / 전',en:'e.g. my day / original / before'},bot:{ko:'아래 영상 넣기',en:'Add bottom video'},botS:{ko:'예) 남편의 하루 / 완성본 / 후',en:'e.g. his day / final / after'},
 topL:{ko:'위',en:'Top'},botL:{ko:'아래',en:'Bottom'},snd:{ko:'소리',en:'Sound'},sndA:{ko:'위 영상 소리',en:'Top video'},sndB:{ko:'아래 영상 소리',en:'Bottom video'},
 goEmptyDuo:{ko:'영상 두 개를 넣어 주세요',en:'Add two videos'},goDuo:{ko:'분할 화면 만들기 · 1회 사용',en:'Make split screen · uses 1'},
@@ -372,12 +372,10 @@ function richLine(x,l,cx,y,hl,col,hc,stroke){ // 한 줄 가운데 정렬 + 강�
   x.textAlign='left';parts.forEach(function(p){if(!p[0])return;if(stroke){x.lineWidth=stroke;x.strokeStyle='rgba(0,0,0,.85)';x.lineJoin='round';x.strokeText(p[0],X,y)}x.fillStyle=p[1];x.fillText(p[0],X,y);X+=x.measureText(p[0]).width});
 }
 /* 칸 안에 영상 넣기: 모양이 많이 다르면(세로 영상을 가로 칸에) 잘리지 않게 통째로, 아니면 꽉 채움 */
-var BGC=null,BGC2=null;
-function panel(x,fr,m,X,Y,w,h,fx){
-  var dw=m.dw,dh=m.dh,ar=dw/dh,pr=w/h;x.save();x.beginPath();x.rect(X,Y,w,h);x.clip();
-  if(ar<pr*.7||ar>pr*1.6){x.fillStyle='#14121c';x.fillRect(X,Y,w,h);var q=8,sw2=Math.ceil(w/q),sh2=Math.ceil(h/q);if(!BGC){BGC=document.createElement('canvas');BGC2=document.createElement('canvas')}if(BGC.width!==sw2||BGC.height!==sh2){BGC.width=BGC2.width=sw2;BGC.height=BGC2.height=sh2}var bx=BGC.getContext('2d'),b2=BGC2.getContext('2d'),sb=Math.max(sw2/dw,sh2/dh)*1.15;drawRot(bx,fr,m.rot,(sw2-dw*sb)/2,(sh2-dh*sb)/2,dw*sb,dh*sb);b2.clearRect(0,0,sw2,sh2);try{b2.filter='blur(5px)'}catch(e){}b2.drawImage(BGC,0,0);try{b2.filter='none'}catch(e){}x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(BGC2,6,6,sw2-12,sh2-12,X,Y,w,h);x.fillStyle='rgba(8,7,14,.42)';x.fillRect(X,Y,w,h);
-    var s=Math.min(w/dw,h/dh),cw=dw*s,ch=dh*s;x.save();x.shadowColor='rgba(0,0,0,.45)';x.shadowBlur=30;drawRot(x,fr,m.rot,X+(w-cw)/2,Y+(h-ch)/2,cw,ch);x.restore()}
-  else{var s2=Math.max(w/dw,h/dh),cw2=dw*s2,ch2=dh*s2,f=fx==null?.5:fx;drawRot(x,fr,m.rot,Math.min(X,Math.max(X+w-cw2,X+w/2-f*cw2)),Y+(h-ch2)/2,cw2,ch2)}
+function panel(x,fr,m,X,Y,w,h,fx,fy){ // 칸을 항상 꽉 채움: 주인공 위치(fx 가로, fy 세로) 기준으로 자름
+  var dw=m.dw,dh=m.dh;x.save();x.beginPath();x.rect(X,Y,w,h);x.clip();
+  var s2=Math.max(w/dw,h/dh),cw2=dw*s2,ch2=dh*s2,f=fx==null?.5:fx,g=fy==null?(dh>dw?.4:.5):fy;
+  drawRot(x,fr,m.rot,Math.min(X,Math.max(X+w-cw2,X+w/2-f*cw2)),Math.min(Y,Math.max(Y+h-ch2,Y+h/2-g*ch2)),cw2,ch2);
   x.restore();
 }
 function label(x,txt,X,Y,gold){if(!txt)return;x.font='800 34px "'+FW+'"';var w=x.measureText(txt).width+40;x.fillStyle=gold?'rgba(243,220,163,.96)':'rgba(10,9,16,.72)';W.rr(x,X,Y,w,58,14);x.fill();x.fillStyle=gold?'#2a2112':'#fff';x.textAlign='left';x.fillText(txt,X+20,Y+41)}
@@ -390,8 +388,8 @@ function compose(x,F,ta,c,Wd,Ht,lay,still){
     x.fillStyle='#c8a35a';x.font='700 30px "'+FW+'"';x.textAlign='center';var kk=(c.kicker||'').toUpperCase();if(kk){try{x.letterSpacing='4px'}catch(e){}x.fillText(kk,Wd/2,Y1-262);try{x.letterSpacing='0px'}catch(e){}}
     var tt=(c.hook||c.title||'').replace(/#\S+/g,'').trim();
     if(tt){var ft=fitFont(x,tt,FDW+'{s}px "'+FDISP+'"',80,56,Wd*.88,2),lh=Math.round(ft.s*1.22),ty=Y1-48-(ft.l.length-1)*lh;ft.l.forEach(function(l,i){richLine(x,l,Wd/2,ty+i*lh,kw,'#ffffff','#FFE135',0)})}
-    if(F[0].fr)panel(x,F[0].fr,F[0].m,0,Y1,Wd,PH,c.fx);
-    if(F[1]&&F[1].fr)panel(x,F[1].fr,F[1].m,0,Y2,Wd,PH,c.fx2);
+    if(F[0].fr)panel(x,F[0].fr,F[0].m,0,Y1,Wd,PH,c.fx,c.fy);
+    if(F[1]&&F[1].fr)panel(x,F[1].fr,F[1].m,0,Y2,Wd,PH,c.fx2,c.fy2);
     var lb=c.labels||[],mk2=(c.marks||[]).filter(function(q){return q.s<=ta+1e-3}).pop();if(mk2)lb=[mk2.a||lb[0],mk2.b||lb[1]];label(x,lb[0],28,Y1+28,false);label(x,lb[1],28,Y2+28,true);
     if(o.sub!=='off')drawSub(x,c,ta,Wd,Y2-3,still,.86);
   }else if(lay==='full'){ // 꽉 채우기: 주인공 가로 위치(fx) 기준으로 자름

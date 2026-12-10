@@ -85,10 +85,11 @@ function snapShortsPrompt_(a, dur, audio, frames, duo) {
       '너는 유튜브 쇼츠·인스타 릴스 연출가다. 사용자가 영상 두 개(A=위 칸, B=아래 칸)를 한 화면 위아래로 동시에 틀어 ' + dur.toFixed(1) + '초짜리 분할 화면 영상을 만든다. 장면 사진(src a/b, 각 영상 속 시각 t초)과 소리(' + (a.snd === 'b' ? 'B' : 'A') + ' 영상의 소리)를 보고 두 영상이 함께 보여 줄 이야기를 정한다.',
       '이야기 유형을 스스로 판단: 비교(전·후, 원본·완성, 두 메뉴), 동시 진행(두 사람의 같은 시간대, 같은 장소 다른 시점), 드라마틱 연출(같은 순간을 다른 각도로, 기대 vs 현실 등). 사용자 메모가 있으면 그 뜻을 우선.',
       'kicker = 제목 위 작은 영문/한글 말머리 20자 이내(예: "BEFORE · AFTER", "SAME DAY · TWO LIVES"). labels = 위 칸·아래 칸 이름표 각 12자 이내(예: ["나","남편"], ["원본","완성"]). marks = 시간에 따라 이름표가 바뀌면 [{"s":초,"a":"위 이름표","b":"아래 이름표"}](예: 하루 일과면 시각 표시), 필요 없으면 [].',
+      '각 칸은 가로로 긴 칸(가로:세로 약 1.6:1)이라 영상을 꽉 채우도록 잘라 넣는다. 잘라도 주인공이 칸 안에 오게 위 칸 영상의 주인공 위치 fx,fy(0~1, 가로·세로)와 아래 칸 영상의 fx2,fy2를 준다(세로 영상이면 얼굴·손·주요 사물이 있는 높이를 fy로).',
       '자막 시각은 0 ~ ' + dur.toFixed(1) + '초 기준(두 영상 모두 0초부터 함께 재생).'
     ].concat(common).concat([
       'summary = 이 분할 화면이 보여 주는 이야기 한두 문장.',
-      '출력은 JSON 하나만: {"summary":"","clips":[{"s":0,"e":' + dur.toFixed(1) + ',"score":0,"kicker":"","title":"","hook":"","hl":"","labels":["",""],"marks":[],"why":"","desc":"","cap":"","hashtags":[],"subs":[{"s":0,"e":0,"t":"","k":""}]}]}'
+      '출력은 JSON 하나만: {"summary":"","clips":[{"s":0,"e":' + dur.toFixed(1) + ',"score":0,"kicker":"","title":"","hook":"","hl":"","labels":["",""],"marks":[],"fx":0.5,"fy":0.4,"fx2":0.5,"fy2":0.4,"why":"","desc":"","cap":"","hashtags":[],"subs":[{"s":0,"e":0,"t":"","k":""}]}]}'
     ]).join('\n');
   }
   var info = '영상 길이: ' + dur.toFixed(1) + '초, 화면 ' + (Number(a.w) || 0) + '×' + (Number(a.h) || 0) + '\n사용자 메모: ' + (String(a.memo || '').slice(0, 300) || '없음') + (audio ? '' : '\n(소리가 없는 영상이다. 장면만 보고 판단하고 자막은 비워라.)');
@@ -122,6 +123,7 @@ function snapShortsClean_(r, dur, duo) {
     };
     if (duo) {
       o.kicker = s(c.kicker, 30);
+      ['fy', 'fx2', 'fy2'].forEach(function (k) { o[k] = Math.max(0, Math.min(1, num(c[k], k === 'fx2' ? 0.5 : 0.4))); });
       o.labels = (c.labels || []).slice(0, 2).map(function (x) { return s(x, 24); });
       o.marks = (c.marks || []).slice(0, 20).map(function (m) { return { s: Math.max(0, num(m.s, 0)), a: s(m.a, 24), b: s(m.b, 24) }; }).sort(function (x, y) { return x.s - y.s; });
     }
