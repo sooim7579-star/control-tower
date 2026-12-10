@@ -134,7 +134,7 @@ function Shell() {
     const url = req.url || '';
     if (url.startsWith('about:') || url.startsWith('data:') || url.startsWith('blob:')) return true;
     if (url === BASE || url.split('#')[0] === BASE) return true;
-    if (url.includes(HOST)) { WebBrowser.openBrowserAsync(url).catch(() => {}); return false; }
+    if (url.includes(HOST) || /\bsumandshim\.com\//.test(url)) { WebBrowser.openBrowserAsync(url).catch(() => {}); return false; }
     Linking.openURL(url).catch(() => {});
     return false;
   };
