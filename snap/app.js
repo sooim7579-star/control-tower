@@ -174,15 +174,16 @@ function cover(ctx,src,x,y,w,h,zoom,px,py){
   var dx=x+(w-dw)*(px==null?.5:px),dy=y+(h-dh)*(py==null?.5:py);
   ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();ctx.drawImage(src,dx,dy,dw,dh);ctx.restore();
 }
-/* 사진 전체 보이기: 화면 비율과 많이 다르면 흐린 배경 위에 사진 전체를 맞춰 넣음 */
-var _bl=document.createElement('canvas');_bl.width=27;_bl.height=48;
-function fit(ctx,src,W,H,zoom){
+/* 스마트 자르기: AI가 알려 준 주인공 영역(얼굴·머리·음식)을 기준으로 잘라서 꽉 채움. 주인공이 칸보다 크면 위(머리)를 살림 */
+function smart(ctx,src,x,y,w,h,zoom,fi){
   var sw=src.naturalWidth||src.videoWidth,sh=src.naturalHeight||src.videoHeight;if(!sw||!sh)return;
-  var cut=1-Math.min(W/sw,H/sh)/Math.max(W/sw,H/sh);
-  if(cut<0.12){cover(ctx,src,0,0,W,H,zoom);return}
-  var b=_bl.getContext('2d');cover(b,src,0,0,_bl.width,_bl.height,1.1);
-  ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(_bl,0,0,W,H);ctx.fillStyle='rgba(0,0,0,.28)';ctx.fillRect(0,0,W,H);ctx.restore();
-  var k=Math.min(W/sw,H/sh)*((zoom||1)-0.04),dw=sw*k,dh=sh*k;ctx.drawImage(src,(W-dw)/2,(H-dh)/2,dw,dh);
+  var f=(result&&result.focus&&result.focus[fi])||{x:.2,y:.12,w:.6,h:.56};
+  var s=Math.max(w/sw,h/sh)*(zoom||1),dw=sw*s,dh=sh*s;
+  var bw=f.w*dw,bh=f.h*dh,bx=f.x*dw,by=f.y*dh;
+  var dx=bw<=w?x+w/2-(bx+bw/2):x+w/2-(bx+bw/2);
+  var dy=bh<=h*0.92?y+h*0.46-(by+bh/2):y+h*0.04-by;
+  dx=Math.min(x,Math.max(x+w-dw,dx));dy=Math.min(y,Math.max(y+h-dh,dy));
+  ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();ctx.drawImage(src,dx,dy,dw,dh);ctx.restore();
 }
 function wrap(ctx,text,maxW){
   var words=String(text||'').split(/(\s+)/),lines=[],cur='';
@@ -202,10 +203,10 @@ function renderCards(){
   cards.forEach(function(cd,i){
     var c=document.createElement('canvas');c.width=W;c.height=H;var x=c.getContext('2d');
     /* 사진 번호(n)가 있으면 그 사진, 없으면 표지=1번, 본문 i장=i번째 사진 */
-    var src=cd.n>0?srcOf(cd.n-1):srcOf(i===0?0:i-1);
+    var pi=(cd.n>0?cd.n-1:(i===0?0:i-1))%Math.max(1,media.length),src=srcOf(pi);
     var place=($('#place').value||'').trim();
     if(i===0){
-      x.fillStyle='#222';x.fillRect(0,0,W,H);if(src)cover(x,src,0,0,W,H,1.02);
+      x.fillStyle='#222';x.fillRect(0,0,W,H);if(src)smart(x,src,0,0,W,H,1.0,pi);
       var g=x.createLinearGradient(0,H*.3,0,H);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.55,'rgba(0,0,0,.45)');g.addColorStop(1,'rgba(0,0,0,.86)');x.fillStyle=g;x.fillRect(0,0,W,H);
       x.font='500 36px "'+FB+'"';var bl=wrap(x,cd.body||'',W-150).slice(0,2);
       x.font=FDW+'92px "'+FD+'"';var ls=wrap(x,cd.title||'',W-150).slice(0,3);
@@ -218,7 +219,7 @@ function renderCards(){
     }else{
       x.fillStyle='#fbf6f2';x.fillRect(0,0,W,H);
       var m=56,ph=760;x.save();rr(x,m,m,W-m*2,ph,44);x.clip();
-      if(src)cover(x,src,m,m,W-m*2,ph,1.0);else{x.fillStyle='#ffe2d8';x.fillRect(m,m,W-m*2,ph)}x.restore();
+      if(src)smart(x,src,m,m,W-m*2,ph,1.0,pi);else{x.fillStyle='#ffe2d8';x.fillRect(m,m,W-m*2,ph)}x.restore();
       x.font='900 58px "'+FB+'"';var tl=wrap(x,cd.title||'',W-200).slice(0,2);
       x.font='400 37px "'+FB+'"';var bd=wrap(x,cd.body||'',W-200).slice(0,4);
       var blockH=52+tl.length*74+20+bd.length*56;var top0=m+ph+40,bot0=H-110;var y0=top0+Math.max(0,(bot0-top0-blockH)/2);
@@ -283,7 +284,7 @@ function renderReel(){
   function drawSeg(x,W,H,s,p){
     x.fillStyle='#000';x.fillRect(0,0,W,H);
     var m=media[s.i],src=m&&m.el;
-    if(s.t==='clip'&&src){var z=m.kind==='image'?1.0+0.04*p:1.0;fit(x,src,W,H,z)}
+    if(s.t==='clip'&&src){var z=m.kind==='image'?1.0+0.06*p:1.0;smart(x,src,0,0,W,H,z,s.i)}
     else if(src){cover(x,src,0,0,W,H,1.12);x.fillStyle='rgba(0,0,0,.45)';x.fillRect(0,0,W,H)}
     if(s.t==='hook'){
       x.textAlign='center';x.fillStyle='#fff';x.font=FDW+'76px "'+FD+'"';

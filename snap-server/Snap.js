@@ -150,7 +150,8 @@ function snapPrompt_(a, imgs) {
     'ig_caption: 인스타 캡션 본문 300~600자, 첫 줄은 궁금증을 주는 한 줄, 줄바꿈으로 읽기 쉽게, 해시태그는 넣지 마라. hashtags: 12~18개(# 없이, 큰 태그와 작은 태그 섞어서).',
     'threads: 스레드용 2~4문장, 대화하듯 짧게, 해시태그 없이.',
     'title: 블로그 제목.',
-    '출력은 JSON 하나만: {"title":"","blog":[{"type":"p|sub|photo","text":"","n":0}],"tags":[],"cards":[{"n":1,"tag":"","title":"","body":""}],"reel":{"hook":"","lines":[],"outro":""},"ig_caption":"","hashtags":[],"threads":""}'
+    'focus: 사진 자르기 기준점. 사진 순서와 똑같이 정확히 ' + n + '개 [{"x":0~1,"y":0~1,"w":0~1,"h":0~1}]. 사진에서 가장 중요한 피사체(사람이 있으면 모든 얼굴과 머리를 포함, 없으면 음식·상품·주인공 사물)를 감싸는 사각형. x,y는 왼쪽 위 모서리, w,h는 너비·높이, 모두 사진 크기 대비 비율. 사람 머리 위가 잘리지 않게 넉넉히.',
+    '출력은 JSON 하나만: {"title":"","blog":[{"type":"p|sub|photo","text":"","n":0}],"tags":[],"cards":[{"n":1,"tag":"","title":"","body":""}],"reel":{"hook":"","lines":[],"outro":""},"ig_caption":"","hashtags":[],"threads":"","focus":[{"x":0,"y":0,"w":1,"h":1}]}'
   ].join('\n');
   var LN = { en: 'English (US)', ja: 'Japanese', 'zh-CN': 'Simplified Chinese', 'zh-TW': 'Traditional Chinese (Taiwan)', es: 'Spanish', pt: 'Portuguese (Brazil)', fr: 'French', de: 'German', id: 'Indonesian', vi: 'Vietnamese', th: 'Thai' };
   var ADX = { en: '#ad / "Gifted" (FTC)', ja: '「PR」「提供」(ステマ規制)', 'zh-CN': '「广告」「合作」', 'zh-TW': '「廣告」「合作」', es: '#publi / #colaboración', pt: '#publi / "recebido"', fr: '#sponsorisé / "Collaboration commerciale"', de: '"Werbung" / "Anzeige"', id: '#ad / #sponsored', vi: '#quangcao / "Được tài trợ"', th: '#โฆษณา / #ได้รับการสนับสนุน' };
@@ -177,6 +178,7 @@ function snapClean_(r, n) {
     title: s(r.title, 120), blog: blog, tags: (r.tags || []).slice(0, 15).map(function (x) { return s(x, 30); }),
     cards: (r.cards || []).slice(0, 10).map(function (c) { var k = parseInt(c.n, 10); return { n: (k >= 1 && k <= n) ? k : 0, tag: s(c.tag, 24), title: s(c.title, 60), body: s(c.body, 220) }; }),
     reel: { hook: s(rl.hook, 60), lines: lines.slice(0, n), outro: s(rl.outro, 60) },
+    focus: (function () { var f = r.focus || [], out = []; for (var i = 0; i < n; i++) { var o = f[i] || {}, c = function (v, d) { v = parseFloat(v); return isNaN(v) ? d : Math.max(0, Math.min(1, v)); }; var x = c(o.x, 0), y = c(o.y, 0), w = c(o.w, 1), h = c(o.h, 1); out.push({ x: x, y: y, w: Math.max(0.05, Math.min(1 - x, w)), h: Math.max(0.05, Math.min(1 - y, h)) }); } return out; })(),
     ig_caption: s(r.ig_caption, 2000), hashtags: (r.hashtags || []).slice(0, 25).map(function (x) { return s(x, 30); }), threads: s(r.threads, 500)
   };
 }
