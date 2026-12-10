@@ -772,8 +772,8 @@ function openShop(){
   $('#vMake').classList.add('hide');$('#vResult').classList.add('hide');$('#vShop').classList.remove('hide');
   $('#stickyMake').classList.add('hide');$('#stickyRes').classList.add('hide');
   var ps=CFG.PLANS||[];
-  $('#plans').innerHTML=ps.length?ps.map(function(p,i){return '<div class="plan"><div><b>'+esc(p.name)+'</b><small>'+esc(p.desc)+'</small></div><button class="btn" style="width:auto;padding:11px 16px;font-size:15px" data-k="'+i+'">'+esc(p.price)+'</button></div>'}).join(''):'<p class="hint">'+T('shopSoon')+'</p>';
-  $$('#plans [data-k]').forEach(function(b){b.onclick=function(){var p=ps[+b.dataset.k];if(p&&p.url)location.href=p.url.replace('{uid}',encodeURIComponent(ownerId()))}});
+  $('#plans').innerHTML=ps.length?ps.map(function(p,i){return '<div class="plan'+(p.best?' best':'')+'"><div>'+(p.best?'<span class="bestTag">'+T('planBest')+'</span>':'')+'<b>'+esc(p.name)+'</b><small>'+esc(p.desc)+'</small></div><button class="btn" style="width:auto;padding:11px 16px;font-size:15px" data-k="'+i+'">'+esc(p.price)+'</button></div>'}).join(''):'<p class="hint">'+T('shopSoon')+'</p>';
+  $$('#plans [data-k]').forEach(function(b){b.onclick=function(){var p=ps[+b.dataset.k];if(!p)return;if(p.amount)return payPlan(p);if(p.url)location.href=p.url.replace('{uid}',encodeURIComponent(ownerId()))}});
 }
 $('#credit').onclick=openShop;
 $('#backFromShop').onclick=function(){$('#vShop').classList.add('hide');if(result){$('#vResult').classList.remove('hide');$('#stickyRes').classList.remove('hide')}else{$('#vMake').classList.remove('hide');$('#stickyMake').classList.remove('hide')}};
@@ -851,6 +851,20 @@ $('#ibxBtn').onclick=openIbx;$('#ibxClose').onclick=closeIbx;$('#savedBar').oncl
 $('#loginNudge').onclick=function(){openIbx()};
 setLogin(TOK,ACCT);
 
+
+/* 페이앱 결제: 로그인한 계정에 이용권이 들어가도록 계정 번호를 함께 보냄 */
+function loadJs(src){return new Promise(function(res,rej){if(document.querySelector('script[src="'+src+'"]'))return res();var s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
+function payPlan(p){
+  if(!TOK){toast(T('payNeedLogin'));openIbx();return}
+  loadJs('https://lite.payapp.kr/public/api/v2/payapp-lite.js').then(function(){
+    PayApp.setDefault('userid',CFG.PAYAPP_USER);PayApp.setDefault('shopname','WannaStar 워나스타');
+    PayApp.setParam({goodname:'WannaStar '+p.name,price:String(p.amount),var1:ownerId()+'-'+Date.now().toString(36),var2:'ws|'+p.id+'|'+ownerId(),feedbackurl:CFG.PAY_FEEDBACK,smsuse:'n',skip_cstpage:'y'});
+    PayApp.payrequest();
+    toast(T('payAfter'));
+  }).catch(function(){toast(T('fail'))});
+}
+/* 결제창에서 돌아오면 남은 횟수 새로고침 */
+window.addEventListener('focus',function(){if(!$('#vShop').classList.contains('hide'))api('credits',{}).then(function(j){setCredit(j.credits)}).catch(function(){})});
 /* ---------- 시작 ---------- */
 if(LANG!=='ko'){var nv=document.getElementById('openNaver');if(nv)nv.classList.add('hide')}
 api('credits',{}).then(function(j){setCredit(j.credits)}).catch(function(){setCredit(null)});refreshCount();
@@ -876,4 +890,4 @@ function demoApi(fn,args){
 }
 })();
 
-/* build 2026-12-10n */
+/* build 2026-12-10o */

@@ -26,6 +26,7 @@ function snapHandle_(b) {
     else if (b.fn === 'workMedia') out = snapWorkMedia_(owner, a);
     else if (b.fn === 'workPut') out = snapWorkPut_(owner, a);
     else if (b.fn === 'workDel') out = snapWorkDel_(owner, a);
+    else if (b.fn === 'payCredit') out = snapPayCredit_(a);
     else throw new Error('허용되지 않은 요청이에요.');
   } catch (err) {
     out = { error: String((err && err.message) || err) };
@@ -448,4 +449,26 @@ function snapSetupWorks() {
   if (!ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'snapCleanupWorks'; }))
     ScriptApp.newTrigger('snapCleanupWorks').timeBased().everyDays(1).atHour(4).create();
   return 'ok';
+}
+
+/* ---------- 결제 → 이용권 (페이앱 결제통보를 Make가 받아 여기로 전달) ---------- */
+var SNAP_PLANS = { s10: { n: 10, krw: 4900 }, s30: { n: 30, krw: 19900 }, s100: { n: 100, krw: 49000 } };
+function snapPayCredit_(a) {
+  var sec = props_().getProperty('SNAP_PAY_SECRET');
+  if (!sec || String(a.secret || '') !== sec) throw new Error('허용되지 않은 요청이에요.');
+  var plan = SNAP_PLANS[String(a.plan || '')], owner = String(a.owner || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40);
+  var mul = String(a.mul_no || '').replace(/\D/g, ''), price = Number(a.price) || 0, cancel = a.cancel === true || a.cancel === 'true';
+  if (!plan || owner.length < 8 || !mul) throw new Error('결제 정보가 올바르지 않아요.');
+  if (price !== plan.krw) throw new Error('결제 금액이 상품 가격과 달라요.');
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var sh = snapSheet_('결제', ['시각', '결제번호', '주인', '상품', '금액', '횟수', '상태']);
+    var key = mul + (cancel ? '-취소' : '');
+    if (sh.createTextFinder(key).matchEntireCell(true).findNext()) return { ok: true, dup: true };
+    var u = snapUser_(owner);
+    u.paid = cancel ? Math.max(0, u.paid - plan.n) : u.paid + plan.n;
+    u.sh.getRange(u.row, 4).setValue(u.paid);
+    sh.appendRow([now_(), key, owner, a.plan, price, cancel ? -plan.n : plan.n, cancel ? '취소' : '충전']);
+    return { ok: true, credits: Math.max(0, SNAP_FREE - u.freeUsed) + u.paid };
+  } finally { lock.releaseLock(); }
 }
