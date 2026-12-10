@@ -384,10 +384,10 @@ function compose(x,F,ta,c,Wd,Ht,lay,still){
   x.fillStyle='#0d0c12';x.fillRect(0,0,Wd,Ht);
   if(lay==='duo'){ // 위아래 비교: 위 제목 띠 + 영상 두 칸 + 칸마다 이름표 + 가운데 자막
     var g0=x.createLinearGradient(0,0,0,Ht);g0.addColorStop(0,'#17142a');g0.addColorStop(1,'#0b0a10');x.fillStyle=g0;x.fillRect(0,0,Wd,Ht);
-    var PH=Math.round(Ht*.355),Y1=Math.round(Ht*.215),Y2=Y1+PH+6;
-    x.fillStyle='#c8a35a';x.font='700 30px "'+FW+'"';x.textAlign='center';var kk=(c.kicker||'').toUpperCase();if(kk){try{x.letterSpacing='4px'}catch(e){}x.fillText(kk,Wd/2,Y1-262);try{x.letterSpacing='0px'}catch(e){}}
-    var tt=(c.hook||c.title||'').replace(/#\S+/g,'').trim();
-    if(tt){var ft=fitFont(x,tt,FDW+'{s}px "'+FDISP+'"',80,56,Wd*.88,2),lh=Math.round(ft.s*1.22),ty=Y1-48-(ft.l.length-1)*lh;ft.l.forEach(function(l,i){richLine(x,l,Wd/2,ty+i*lh,kw,'#ffffff','#FFE135',0)})}
+    var arA=F[0].m?F[0].m.dw/F[0].m.dh:16/9,arB=F[1]&&F[1].m?F[1].m.dw/F[1].m.dh:arA,PH=Math.round(Math.max(Ht*.28,Math.min(Ht*.4,Wd/Math.max(arA,arB)))),Y1=Math.round(Math.max(Ht*.2,(Ht-2*PH-6)/2+Ht*.03)),Y2=Y1+PH+6; // 칸 높이를 영상 모양에 맞춰(16:9면 잘림 없이 꽉)
+    x.fillStyle='#c8a35a';x.font='700 30px "'+FW+'"';x.textAlign='center';var kk=(c.kicker||'').toUpperCase(),tt=(c.hook||c.title||'').replace(/#\S+/g,'').trim(),ty=Y1-48;
+    if(tt){var ft=fitFont(x,tt,FDW+'{s}px "'+FDISP+'"',80,56,Wd*.88,2),lh=Math.round(ft.s*1.22);ty=Y1-48-(ft.l.length-1)*lh;ft.l.forEach(function(l,i){richLine(x,l,Wd/2,ty+i*lh,kw,'#ffffff','#FFE135',0)})}
+    if(kk){x.fillStyle='#c8a35a';x.font='700 30px "'+FW+'"';x.textAlign='center';try{x.letterSpacing='4px'}catch(e){}x.fillText(kk,Wd/2,ty-100);try{x.letterSpacing='0px'}catch(e){}}
     if(F[0].fr)panel(x,F[0].fr,F[0].m,0,Y1,Wd,PH,c.fx,c.fy);
     if(F[1]&&F[1].fr)panel(x,F[1].fr,F[1].m,0,Y2,Wd,PH,c.fx2,c.fy2);
     var lb=c.labels||[],mk2=(c.marks||[]).filter(function(q){return q.s<=ta+1e-3}).pop();if(mk2)lb=[mk2.a||lb[0],mk2.b||lb[1]];label(x,lb[0],28,Y1+28,false);label(x,lb[1],28,Y2+28,true);
