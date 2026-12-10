@@ -386,7 +386,7 @@ function compose(x,F,ta,c,Wd,Ht,lay,still){
   x.fillStyle='#0d0c12';x.fillRect(0,0,Wd,Ht);
   if(lay==='duo'&&sideOf(F[0].m,F[1]&&F[1].m)){ // 좌우 분할: 세로 영상 둘을 나란히(잘림 없이 꽉)
     var g1=x.createLinearGradient(0,0,0,Ht);g1.addColorStop(0,'#17142a');g1.addColorStop(1,'#0b0a10');x.fillStyle=g1;x.fillRect(0,0,Wd,Ht);
-    var PW=Math.floor((Wd-6)/2),qa=F[0].m.dw/F[0].m.dh,qb=F[1]&&F[1].m?F[1].m.dw/F[1].m.dh:qa,PH2=Math.round(Math.min(Ht*.56,PW/Math.min(qa,qb))),Y0=Math.round(Ht*.27),X2=PW+6;
+    var PW=Math.floor((Wd-6)/2),qa=F[0].m.dw/F[0].m.dh,qb=F[1]&&F[1].m?F[1].m.dw/F[1].m.dh:qa,PH2=Math.round(Math.min(Ht*.56,PW/Math.min(qa,qb))),Y0=Math.round(Math.max(Ht*.24,(Ht-PH2)/2+Ht*.01)),X2=PW+6;
     var tt2=(c.hook||c.title||'').replace(/#\S+/g,'').trim(),kk2=(c.kicker||'').toUpperCase(),ty3=Y0-60;
     if(tt2){var f3=fitFont(x,tt2,FDW+'{s}px "'+FDISP+'"',80,56,Wd*.88,2),l3=Math.round(f3.s*1.22);ty3=Y0-60-(f3.l.length-1)*l3;f3.l.forEach(function(l,i){richLine(x,l,Wd/2,ty3+i*l3,kw,'#ffffff','#FFE135',0)})}
     if(kk2){x.fillStyle='#c8a35a';x.font='700 30px "'+FW+'"';x.textAlign='center';try{x.letterSpacing='4px'}catch(e){}x.fillText(kk2,Wd/2,ty3-100);try{x.letterSpacing='0px'}catch(e){}}
