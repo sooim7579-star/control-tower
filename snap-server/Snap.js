@@ -20,6 +20,7 @@ function snapHandle_(b) {
     else if (b.fn === 'generate') out = snapGenerate_(owner, a);
     else if (b.fn === 'loginStart') out = snapLoginStart_(a);
     else if (b.fn === 'loginVerify') out = snapLoginVerify_(uid, a);
+    else if (b.fn === 'loginGoogle') out = snapLoginGoogle_(uid, a);
     else if (b.fn === 'logout') out = snapLogout_(tok);
     else if (b.fn === 'workList') out = snapWorkList_(owner);
     else if (b.fn === 'workGet') out = snapWorkGet_(owner, a);
@@ -288,6 +289,27 @@ function snapLoginVerify_(uid, a) {
     throw new Error('번호가 맞지 않아요. 다시 확인해 주세요.');
   }
   c.remove(k);
+  return snapLoginDone_(uid, email);
+}
+
+/** 구글 로그인: 구글이 준 ID 토큰을 구글에 직접 확인 → 같은 이메일이면 같은 계정 */
+var SNAP_GOOGLE_CLIENT = '1007800123012-l30f2bmqijqs6vtqcaoa4ugca10kf20k.apps.googleusercontent.com';
+function snapLoginGoogle_(uid, a) {
+  var t = String(a.credential || '');
+  if (!/^[A-Za-z0-9_\-]+\.[A-Za-z0-9_\-]+\.[A-Za-z0-9_\-]+$/.test(t) || t.length > 4000) throw new Error('구글 로그인을 다시 시도해 주세요.');
+  var r = UrlFetchApp.fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(t), { muteHttpExceptions: true });
+  if (r.getResponseCode() !== 200) throw new Error('구글 로그인 확인에 실패했어요. 다시 시도해 주세요.');
+  var j = JSON.parse(r.getContentText());
+  if (j.aud !== SNAP_GOOGLE_CLIENT) throw new Error('구글 로그인 확인에 실패했어요.');
+  if (j.iss !== 'accounts.google.com' && j.iss !== 'https://accounts.google.com') throw new Error('구글 로그인 확인에 실패했어요.');
+  if (Number(j.exp || 0) * 1000 < Date.now()) throw new Error('구글 로그인이 만료됐어요. 다시 시도해 주세요.');
+  if (String(j.email_verified) !== 'true') throw new Error('구글 계정 이메일 확인이 안 됐어요.');
+  return snapLoginDone_(uid, snapEmail_(j.email));
+}
+
+/** 로그인 마무리(이메일 번호·구글 공통): 계정 찾기/만들기 → 브라우저 번호 합치기 → 세션 */
+function snapLoginDone_(uid, email) {
+  var aid = snapAcctId_(email);
   var acc = snapSheet_('계정', ['계정ID', '이메일', '가입', '마지막로그인', '합친기기']);
   var f = acc.createTextFinder(aid).matchEntireCell(true).findNext(), row;
   if (f) { row = f.getRow(); acc.getRange(row, 4).setValue(now_()); }

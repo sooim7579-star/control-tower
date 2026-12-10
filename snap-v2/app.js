@@ -847,15 +847,27 @@ function drawLogin(){
   var b=$('#ibxLogin');
   if(TOK){b.innerHTML='<div class="acct"><span>'+T('ibxAs',{e:esc(ACCT&&ACCT.email||'')})+'</span><button id="ibxOut">'+T('logout')+'</button></div>';
     $('#ibxOut').onclick=function(){api('logout',{}).catch(function(){}).then(function(){localStorage.removeItem('ws_cur');localStorage.removeItem('ws_tab');setLogin(null);drawLogin();api('credits',{}).then(function(j){setCredit(j.credits)});refreshCount();openIbx()})};return}
-  b.innerHTML='<div class="lgc"><b>'+T('lgH')+'</b><p>'+T('lgS')+'</p>'+
+  var gok=ibxStep==='email'&&gCan();
+  b.innerHTML='<div class="lgc"><b>'+T('lgH')+'</b><p>'+T(gok?'lgSg':'lgS')+'</p>'+
+    (gok?'<div id="gBtn" class="gbtn"></div><div class="lgor"><span>'+T('lgOr')+'</span></div>':'')+
     (ibxStep==='email'?'<input class="t" id="lgEmail" type="email" inputmode="email" autocomplete="email" placeholder="me@example.com" value="'+esc(ibxEmail)+'"><button class="btn" id="lgSend">'+T('lgSend')+'</button>'
      :'<p class="hint">'+T('lgSent',{e:esc(ibxEmail)})+'</p><input class="t code" id="lgCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000"><button class="btn" id="lgGo">'+T('lgGo')+'</button><button class="lnk" id="lgBack">'+T('lgBack')+'</button>')+
-    '<ul><li>'+T('lgB1')+'</li><li>'+T('lgB2')+'</li></ul></div>';
+    '<ul><li>'+T('lgB1')+'</li><li>'+T('lgB2')+'</li></ul><a class="lgpv" href="privacy.html" target="_blank" rel="noopener">'+T('privacy')+'</a></div>';
+  if(gok)gRender();
   if(ibxStep==='email'){$('#lgSend').onclick=function(){var e=$('#lgEmail').value.trim();if(!e)return;var bt=this;bt.disabled=true;api('loginStart',{email:e,lang:LANG}).then(function(){ibxEmail=e;ibxStep='code';drawLogin();setTimeout(function(){var c=$('#lgCode');if(c)c.focus()},50)}).catch(function(er){bt.disabled=false;toast(er.message||T('fail'))})}}
   else{$('#lgBack').onclick=function(){ibxStep='email';drawLogin()};
     $('#lgGo').onclick=function(){var c=$('#lgCode').value.replace(/\D/g,'');if(c.length!==6)return;var bt=this;bt.disabled=true;bt.textContent=T('ibxLoading');
-      api('loginVerify',{email:ibxEmail,code:c}).then(function(j){setLogin(j.tok,j.acct);ibxStep='email';setCredit(j.credits);var mv=j.merged&&j.merged.works||0;toast(mv?T('lgMerged',{n:mv}):T('lgOk'));openIbx();refreshCount()}).catch(function(er){bt.disabled=false;bt.textContent=T('lgGo');toast(er.message||T('fail'))})}}
+      api('loginVerify',{email:ibxEmail,code:c}).then(loginOk).catch(function(er){bt.disabled=false;bt.textContent=T('lgGo');toast(er.message||T('fail'))})}}
 }
+function loginOk(j){setLogin(j.tok,j.acct);ibxStep='email';setCredit(j.credits);var mv=j.merged&&j.merged.works||0;toast(mv?T('lgMerged',{n:mv}):T('lgOk'));openIbx();refreshCount()}
+/* 구글 로그인 (Google Identity Services 팝업). 앱 안 브라우저·휴대폰 앱 화면에선 구글이 막으므로 숨김 */
+var GCID='1007800123012-l30f2bmqijqs6vtqcaoa4ugca10kf20k.apps.googleusercontent.com',gInit=false;
+function gCan(){if(DEMO||NATIVE)return false;var u=navigator.userAgent||'';return !/KAKAOTALK|Instagram|FBAN|FBAV|FB_IAB|NAVER\(|Line\/|DaumApps|everytimeApp|; wv\)/i.test(u)}
+function gRender(t){var el=$('#gBtn');if(!el)return;var g=window.google&&google.accounts&&google.accounts.id;
+  if(!g){if((t||0)<40)setTimeout(function(){gRender((t||0)+1)},250);else{el.style.display='none';var o=$('.lgor');if(o)o.style.display='none'}return}
+  if(!gInit){gInit=true;g.initialize({client_id:GCID,ux_mode:'popup',auto_select:false,cancel_on_tap_outside:true,callback:function(r){
+    if(!r||!r.credential)return;toast(T('ibxLoading'));api('loginGoogle',{credential:r.credential}).then(loginOk).catch(function(er){toast(er.message||T('fail'))})}})}
+  g.renderButton(el,{type:'standard',theme:'outline',size:'large',shape:'pill',text:'continue_with',logo_alignment:'center',width:Math.min(400,Math.max(220,el.clientWidth||300)),locale:LANG})}
 function drawList(ws){
   var box=$('#ibxList');
   if(!ws.length){box.innerHTML='<div class="empty">'+T('ibxEmpty')+'</div>';return}
