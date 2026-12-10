@@ -1,0 +1,86 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Noto+Serif+KR:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#121117;--ink2:#2a2830;--sub:#6f6b76;--mute:#a6a1ab;--paper:#f5f2ec;--card:#fff;--line:rgba(18,17,23,.08);--line2:rgba(18,17,23,.14);--gold:#c8a35a;--gold2:#e9cf8f;--goldInk:#8a6a2c;--night:#14121b;--night2:#211d2b;--e1:0 1px 2px rgba(18,17,23,.04),0 4px 14px rgba(18,17,23,.05);--e2:0 2px 4px rgba(18,17,23,.05),0 16px 40px rgba(18,17,23,.10);--serif:'Instrument Serif',serif}
+*{box-sizing:border-box}body{margin:0;background:#e9e5dd;font-family:'Pretendard Variable',Pretendard,sans-serif;color:var(--ink);letter-spacing:-.012em}
+.board{display:flex;gap:36px;padding:36px 40px 40px;align-items:flex-start}
+.col{width:390px}.cap{font-size:14px;font-weight:700;color:var(--ink2);margin:0 0 12px 4px;display:flex;gap:8px;align-items:center}.cap i{font-family:var(--serif);font-size:22px;color:var(--gold);font-weight:400}
+.ph{width:390px;height:844px;background:var(--paper);border-radius:34px;overflow:hidden;box-shadow:0 30px 70px rgba(10,8,16,.18);position:relative;padding:18px 20px}
+header{display:flex;align-items:center;justify-content:space-between;padding:6px 0 16px}
+.logo{display:flex;align-items:center;gap:9px}.mark{width:32px;height:32px;border-radius:10px;background:var(--ink);display:grid;place-items:center}
+.wm{font-family:var(--serif);font-style:italic;font-size:25px}
+.right{display:flex;gap:7px;align-items:center}
+.pill{background:#fff;border:1px solid var(--line);border-radius:999px;padding:7px 12px;font-size:12.5px;font-weight:600;color:var(--sub);display:flex;align-items:center;gap:6px;box-shadow:var(--e1)}.pill b{color:var(--ink)}
+.star{width:8px;height:8px;background:var(--gold);clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%)}
+.box{width:38px;height:34px;border-radius:999px;background:var(--ink);display:grid;place-items:center;position:relative;box-shadow:0 6px 14px rgba(18,17,23,.25)}
+.box .dot{position:absolute;top:-3px;right:-3px;min-width:17px;height:17px;border-radius:9px;background:var(--gold);color:#1b1407;font-size:10.5px;font-weight:800;display:grid;place-items:center;padding:0 4px}
+.hl{outline:3px solid #e0533d;outline-offset:4px;border-radius:999px}
+.note{position:absolute;background:#e0533d;color:#fff;font-size:12px;font-weight:700;padding:6px 10px;border-radius:9px;box-shadow:0 6px 16px rgba(224,83,61,.35)}
+.card{background:#fff;border-radius:22px;box-shadow:var(--e2);padding:18px}
+h3{margin:0 0 4px;font-size:19px;letter-spacing:-.03em}.s{color:var(--sub);font-size:13px;line-height:1.5;margin:0}
+.saved{display:flex;align-items:center;gap:10px;background:var(--night);color:#fff;border-radius:16px;padding:13px 15px;font-size:13.5px;font-weight:600;margin:12px 0}
+.saved .ck{width:22px;height:22px;border-radius:50%;background:var(--gold);color:#1b1407;display:grid;place-items:center;font-weight:900;font-size:13px}
+.saved span{color:var(--gold2);margin-left:auto;font-weight:700}
+.cards{display:flex;gap:8px;margin:10px 0 14px}.cards img{width:110px;height:137px;object-fit:cover;border-radius:10px;box-shadow:var(--e1)}
+.btn{display:flex;align-items:center;justify-content:center;border-radius:14px;padding:14px;font-size:15px;font-weight:700;background:var(--ink);color:#fff;margin-top:8px}
+.btn.g{background:#fff;color:var(--ink);border:1px solid var(--line2)}
+.row2{display:flex;gap:8px}.row2 .btn{flex:1}
+.ttl{font-size:24px;font-weight:800;letter-spacing:-.035em;margin:6px 0 4px}
+.tabs{display:flex;gap:6px;margin:14px 0}.tabs b{font-size:13px;padding:7px 13px;border-radius:999px;background:#fff;border:1px solid var(--line);color:var(--sub);font-weight:600}.tabs b.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.item{display:flex;gap:12px;background:#fff;border-radius:18px;padding:11px;box-shadow:var(--e1);margin-bottom:10px;align-items:center}
+.item img{width:62px;height:78px;border-radius:10px;object-fit:cover}
+.item .t{font-weight:700;font-size:14.5px;margin-bottom:3px}.item .m{font-size:12px;color:var(--sub)}
+.item .chips{display:flex;gap:4px;margin-top:6px}.item .chips i{font-style:normal;font-size:10.5px;font-weight:700;background:var(--paper);border-radius:6px;padding:3px 6px;color:var(--ink2)}
+.item .go{margin-left:auto;width:34px;height:34px;border-radius:50%;background:var(--paper);display:grid;place-items:center;font-weight:800}
+.dev{background:var(--night);color:#fff;border-radius:20px;padding:16px;display:flex;gap:12px;align-items:center;margin-top:14px}
+.dev .q{width:54px;height:54px;border-radius:10px;background:#fff;display:grid;place-items:center;flex:none}
+.dev b{display:block;font-size:14px}.dev small{color:#bdb7c7;font-size:12px}
+.qr{width:200px;height:200px;margin:18px auto 12px;background:#fff;border-radius:18px;padding:14px;box-shadow:var(--e2)}
+.code{display:flex;justify-content:center;gap:8px;margin:6px 0 6px}.code b{width:42px;height:52px;border-radius:12px;background:#fff;border:1px solid var(--line2);display:grid;place-items:center;font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
+.center{text-align:center}
+.step{display:flex;gap:10px;font-size:13px;color:var(--ink2);margin:9px 0;align-items:flex-start}.step i{font-style:normal;width:20px;height:20px;border-radius:50%;background:var(--ink);color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center;flex:none}
+.eb{font-size:11px;font-weight:800;letter-spacing:.14em;color:var(--goldInk)}
+</style></head><body><div class="board">
+
+<div class="col"><p class="cap"><i>01</i> 만들면 자동 보관 (결과 화면)</p><div class="ph">
+<header><div class="logo"><div class="mark"><svg width="18" height="18" viewBox="0 0 24 24"><path fill="#e9cf8f" d="M12 2l2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6z"/></svg></div><span class="wm">WannaStar</span></div>
+<div class="right"><div class="pill"><span class="star"></span>남은 횟수 <b>3</b></div><div class="box hl"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 10h18M9 14h6"/></svg><span class="dot">4</span></div></div></header>
+<div class="note" style="top:70px;right:14px">새 버튼: 내 작업함</div>
+<div class="card" style="margin-top:22px">
+<div class="eb">완성됐어요</div><h3 style="margin-top:6px">나른한 햇살과 커피 한 잔의 여유</h3><p class="s">블로그 글 · 인스타 카드 6장 · 릴스 18초</p>
+<div class="saved"><div class="ck">✓</div>내 작업함에 보관했어요<span>보기 ›</span></div>
+<div class="cards"><img src="RAW/assets/how-card-1.jpg"><img src="RAW/assets/how-card-2.jpg"><img src="RAW/assets/how-card-3.jpg"></div>
+<div class="row2"><div class="btn g">카드 저장</div><div class="btn">인스타로 보내기</div></div>
+</div>
+<p class="s" style="margin:14px 4px 0">만들기가 끝나면 카드·릴스·글이 자동으로 작업함에 들어가요. 따로 누를 것 없어요.</p>
+</div></div>
+
+<div class="col"><p class="cap"><i>02</i> 내 작업함 (어느 기기든 같은 목록)</p><div class="ph">
+<header><div class="logo"><div class="mark"><svg width="18" height="18" viewBox="0 0 24 24"><path fill="#e9cf8f" d="M12 2l2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6z"/></svg></div><span class="wm">WannaStar</span></div><div class="pill">닫기</div></header>
+<div class="ttl">내 작업함</div><p class="s">PC에서 만든 것도 휴대폰에서 그대로 열려요.</p>
+<div class="tabs"><b class="on">전체 4</b><b>카드</b><b>릴스</b><b>블로그</b></div>
+<div class="item"><img src="RAW/assets/how-card-1.jpg"><div><div class="t">오후 햇살이 드리우는 카페</div><div class="m">오늘 19:40 · PC에서 만듦</div><div class="chips"><i>카드 6</i><i>릴스</i><i>블로그</i></div></div><div class="go">›</div></div>
+<div class="item"><img src="RAW/assets/how-card-2.jpg"><div><div class="t">식물로 채워진 커피</div><div class="m">오늘 15:12 · 휴대폰에서 만듦</div><div class="chips"><i>카드 5</i><i>블로그</i></div></div><div class="go">›</div></div>
+<div class="item"><img src="RAW/assets/how-card-3.jpg"><div><div class="t">주말 브런치 기록</div><div class="m">어제 · PC에서 만듦</div><div class="chips"><i>카드 6</i><i>릴스</i></div></div><div class="go">›</div></div>
+<div class="item"><img src="RAW/assets/how-card-4.jpg"><div><div class="t">바다 앞 산책</div><div class="m">12/8 · 휴대폰에서 만듦</div><div class="chips"><i>카드 4</i><i>릴스</i></div></div><div class="go">›</div></div>
+<div class="dev"><div class="q"><svg width="34" height="34" viewBox="0 0 24 24" fill="#121117"><path d="M3 3h7v7H3zM5 5v3h3V5zM14 3h7v7h-7zm2 2v3h3V5zM3 14h7v7H3zm2 2v3h3v-3zM14 14h3v3h-3zm4 0h3v3h-3zm-4 4h3v3h-3zm4 3v-3h3v3z"/></svg></div><div><b>휴대폰에서도 같은 이메일로</b><small>로그인하면 이 목록이 그대로 보여요</small></div></div>
+</div></div>
+
+<div class="col"><p class="cap"><i>03</i> 로그인 (이메일 번호, 비밀번호 없음)</p><div class="ph">
+<header><div class="logo"><div class="mark"><svg width="18" height="18" viewBox="0 0 24 24"><path fill="#e9cf8f" d="M12 2l2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6z"/></svg></div><span class="wm">WannaStar</span></div><div class="pill">닫기</div></header>
+<div class="ttl" style="margin-top:18px">로그인하고<br>어디서든 이어서</div><p class="s">PC에서 만든 카드·릴스를 휴대폰에서 그대로 열어요.</p>
+<div class="card" style="margin-top:18px">
+<div style="font-size:13px;font-weight:600;color:var(--ink2);margin-bottom:8px">이메일</div>
+<div style="border:1px solid var(--line2);border-radius:14px;padding:14px;font-size:15px;color:var(--ink)">me@example.com</div>
+<div style="font-size:13px;font-weight:600;color:var(--ink2);margin:16px 0 8px">메일로 온 6자리 번호</div>
+<div class="code" style="justify-content:flex-start"><b>4</b><b>8</b><b>2</b><b>7</b><b>1</b><b>5</b></div>
+<div class="btn" style="margin-top:14px">로그인</div>
+</div>
+<div class="card" style="margin-top:14px;padding:14px 16px">
+<div class="step"><i>1</i>지금 이 기기에서 쓴 횟수·남은 횟수가 계정으로 합쳐져요.</div>
+<div class="step"><i>2</i>로그인 뒤 만든 건 작업함에 자동 보관돼요.</div>
+<div class="step"><i>3</i>로그인 안 해도 지금처럼 쓸 수 있어요.</div>
+</div>
+</div></div>
+</div></body></html>
