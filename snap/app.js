@@ -555,6 +555,37 @@ $('#shareCards').onclick=function(){shareFiles(cardFiles(),$('#capIg').textConte
 
 /* ---------- 릴스 영상 720x1280 ---------- */
 var stopReel=false;
+function wcRecorder(cv,W,H,total,done){
+  var FPS=30,canEnc=window.VideoEncoder&&window.VideoFrame&&window.Mp4Muxer;
+  function viaRecorder(){
+    var mime=pickMime();if(!mime||!cv.captureStream)return null;
+    var ext=/mp4/.test(mime)?'mp4':'webm',stream=cv.captureStream(30),mr=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:6000000}),chunks=[];
+    mr.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data)};
+    mr.onstop=function(){done(new Blob(chunks,{type:mime.split(';')[0]}),ext)};
+    return {start:function(){mr.start(500)},stop:function(){try{mr.stop()}catch(e){}},pause:function(){try{if(mr.state==='recording')mr.pause()}catch(e){}},resume:function(){try{if(mr.state==='paused')mr.resume()}catch(e){}},state:function(){return mr.state}};
+  }
+  if(!canEnc)return viaRecorder();
+  var codec=null,muxer,enc,next=0,n=0,dead=false,stopped=false,fb=null;
+  var cands=['avc1.640028','avc1.4d0028','avc1.42e028','avc1.640033'];
+  var api={start:function(){},pause:function(){},resume:function(){},state:function(){return 'recording'},
+    draw:function(t){if(dead||stopped||!enc)return;if(t+1e-6<next)return;if(enc.encodeQueueSize>8)return;
+      try{var f=new VideoFrame(cv,{timestamp:Math.round(next*1e6),duration:Math.round(1e6/FPS)});enc.encode(f,{keyFrame:n%(FPS*2)===0});f.close();n++;next+=1/FPS;while(next<t)next+=1/FPS}catch(e){dead=true}},
+    stop:function(){if(stopped)return;stopped=true;if(fb){fb.stop();return}
+      if(!enc||dead){done(new Blob([],{type:'video/mp4'}),'mp4');return}
+      enc.flush().then(function(){muxer.finalize();done(new Blob([muxer.target.buffer],{type:'video/mp4'}),'mp4')}).catch(function(){done(new Blob([],{type:'video/mp4'}),'mp4')})}};
+  /* 부호기 준비(비동기). 준비 전 그려진 앞 프레임은 next=0부터 다시 채움 */
+  (function pick(i){
+    if(i>=cands.length){fb=viaRecorder();if(fb)fb.start();return}
+    var cfg={codec:cands[i],width:W,height:H,bitrate:6000000,framerate:FPS,avc:{format:'avc'}};
+    VideoEncoder.isConfigSupported(cfg).then(function(r){
+      if(!r.supported)return pick(i+1);
+      muxer=new Mp4Muxer.Muxer({target:new Mp4Muxer.ArrayBufferTarget(),video:{codec:'avc',width:W,height:H,frameRate:FPS},fastStart:'in-memory',firstTimestampBehavior:'offset'});
+      enc=new VideoEncoder({output:function(ch,meta){try{muxer.addVideoChunk(ch,meta)}catch(e){dead=true}},error:function(){dead=true}});
+      enc.configure(cfg);
+    }).catch(function(){pick(i+1)});
+  })(0);
+  return api;
+}
 function pickMime(){
   var c=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];
   for(var i=0;i<c.length;i++){if(window.MediaRecorder&&MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(c[i]))return c[i]}return '';
@@ -571,18 +602,15 @@ function makeVideo(o){
   media.forEach(function(m,i){var base=land?3.4:(o.tpl?2.3:1.9);segs.push({t:'clip',i:i,d:m.kind==='video'?Math.min(land?6:4,Math.max(2,(m.dur||3))):base,txt:o.lines[i]||''})});
   segs[0].d=land?2.6:(o.tpl?2.6:2.0);segs.push({t:'outro',d:land?2.6:(o.tpl?3.0:2.4),i:(o.hookI||0)});
   var total=segs.reduce(function(a,s){return a+s.d},0);
-  var mime=pickMime();
-  if(!mime||!cv.captureStream){o.msg.textContent=T('reelNo');return st}
-  var ext=/mp4/.test(mime)?'mp4':'webm';
-  var stream=cv.captureStream(30),rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:land?6000000:6000000}),chunks=[];
-  rec.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data)};
-  rec.onstop=function(){if(st.stop)return;o.done(new Blob(chunks,{type:mime.split(';')[0]}),ext,total)};
-  o.msg.textContent=T('reelMaking');rec.start(500);
+  /* 인스타·유튜브가 길이를 정확히 읽는 '보통 MP4'로 만들기: 가능하면 영상 부호기(WebCodecs)+MP4 포장, 안 되면 녹화기(MediaRecorder) */
+  var rec=wcRecorder(cv,W,H,total,function(b,ext){if(!st.stop)o.done(b,ext,total)});
+  if(!rec){o.msg.textContent=T('reelNo');return st}
+  o.msg.textContent=T('reelMaking');rec.start();
   var t0=performance.now(),cur=-1,last=t0,hid=false;
-  function vis(){if(st.stop)return;if(document.hidden){hid=true;try{if(rec.state==='recording')rec.pause()}catch(e){}}else if(hid){hid=false;try{if(rec.state==='paused')rec.resume()}catch(e){}}}
+  function vis(){if(st.stop)return;if(document.hidden){hid=true;rec.pause()}else if(hid){hid=false;rec.resume()}}
   document.addEventListener('visibilitychange',vis);
   function frame(now){
-    if(st.stop){document.removeEventListener('visibilitychange',vis);try{rec.stop()}catch(e){}return}
+    if(st.stop){document.removeEventListener('visibilitychange',vis);rec.stop();return}
     if(hid||document.hidden){t0+=now-last;last=now;requestAnimationFrame(frame);return}
     if(now-last>250)t0+=now-last-33;last=now;
     var t=(now-t0)/1000;if(t>=total){o.bar.style.width='100%';document.removeEventListener('visibilitychange',vis);rec.stop();return}
@@ -591,6 +619,7 @@ function makeVideo(o){
     var s=segs[k],p=(t-acc)/s.d;
     if(k!==cur){cur=k;var mm=media[s.i];if(s.t==='clip'&&mm&&mm.kind==='video'&&mm.el){try{mm.el.currentTime=0;mm.el.play()}catch(e){}}}
     if(land)drawLand(s,p);else if(o.tpl)drawReelPrem(s,p,(t-acc),t,k);else drawReel(s,p,(t-acc),t);
+    rec.draw&&rec.draw(t);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
@@ -953,4 +982,4 @@ function demoApi(fn,args){
 }
 })();
 
-/* build 2026-12-11a */
+/* build 2026-12-11b */
