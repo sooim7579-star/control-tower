@@ -143,6 +143,11 @@ textarea.t{min-height:80px;resize:vertical;line-height:1.6}
 .blog .sub:before{content:'';width:9px;height:9px;background:var(--gold);clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);flex:none}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .tags span{background:var(--paper);color:var(--ink2);border-radius:999px;padding:6px 11px;font-size:13px;font-weight:600}
+.lookw{margin:14px 0 4px}.lookw b{display:block;font-size:13px;font-weight:700;color:var(--sub);margin:0 2px 8px}
+.looks{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding:2px}.looks::-webkit-scrollbar{display:none}
+.lk{flex:none;display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;padding:0;font-size:12.5px;font-weight:600;color:var(--sub)}
+.lkimg{width:62px;height:62px;object-fit:cover;border-radius:16px;border:2px solid transparent;transition:.2s var(--ease)}
+.lk.on .lkimg{border-color:#111014;box-shadow:0 0 0 2px #FFE135}.lk.on{color:#111014}
 .styles{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -2px 14px;padding:2px}
 .styles::-webkit-scrollbar{display:none}
 .sty{flex:none;display:flex;align-items:center;gap:9px;border:1px solid var(--line2);background:#fff;border-radius:999px;padding:6px 14px 6px 6px;font-size:13.5px;font-weight:600;color:var(--sub);transition:.2s var(--ease)}
@@ -256,6 +261,7 @@ canvas.thumb{width:100%;border-radius:14px;box-shadow:var(--e2);display:block}
       <button data-t="yt" data-i="tYt">유튜브</button>
       <button data-t="caption" data-i="tCap">캡션</button>
     </div></div>
+    <div class="lookw"><b data-i="lookH">사진 색감</b><div class="looks" id="looks"></div></div>
 
     <div class="sec blog" data-p="blog">
       <div id="blogBody"></div>

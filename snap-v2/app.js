@@ -120,7 +120,7 @@ function showResult(){
   $('#vMake').classList.add('hide');$('#vResult').classList.remove('hide');
   $('#stickyMake').classList.add('hide');$('#stickyRes').classList.remove('hide');
   window.scrollTo(0,0);tab('blog');
-  renderBlog();renderCaptions();
+  applyLookAll();renderLooks();renderBlog();renderCaptions();
   ensureFonts().then(function(){renderCards();renderReel();renderYt()});
 }
 $$('#tabs button').forEach(function(b){b.onclick=function(){tab(b.dataset.t)}});
@@ -140,7 +140,7 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return
 function renderBlog(){
   var r=result,h='<h3>'+esc(r.title)+'</h3>';
   (r.blog||[]).forEach(function(b){
-    if(b.type==='photo'){var m=media[(b.n||1)-1];if(m)h+= m.kind==='image'?'<img src="'+m.url+'">':'<video src="'+m.url+'" controls playsinline style="width:100%;border-radius:12px;margin:4px 0 14px"></video>'}
+    if(b.type==='photo'){var m=media[(b.n||1)-1];if(m)h+= m.kind==='image'?'<img src="'+(m.lookUrl||m.url)+'">':'<video src="'+m.url+'" controls playsinline style="width:100%;border-radius:12px;margin:4px 0 14px"></video>'}
     else if(b.type==='sub')h+='<div class="sub">'+esc(b.text)+'</div>';
     else h+='<p>'+esc(b.text)+'</p>';
   });
@@ -174,14 +174,14 @@ function ensureFonts(){
   return Promise.all(['italic 40px "Instrument Serif"','800 40px "'+FB+'"','900 40px "'+FB+'"','700 40px "'+FB+'"','500 40px "'+FB+'"','400 40px "'+FB+'"',FDW+'40px "'+FD+'"'].map(function(f){return document.fonts.load(f,txt)})).then(function(){return document.fonts.ready}).catch(function(){});
 }
 function cover(ctx,src,x,y,w,h,zoom,px,py){
-  var sw=src.naturalWidth||src.videoWidth,sh=src.naturalHeight||src.videoHeight;if(!sw||!sh)return;
+  var sw=src.naturalWidth||src.videoWidth||src.width,sh=src.naturalHeight||src.videoHeight||src.height;if(!sw||!sh)return;
   var s=Math.max(w/sw,h/sh)*(zoom||1);var dw=sw*s,dh=sh*s;
   var dx=x+(w-dw)*(px==null?.5:px),dy=y+(h-dh)*(py==null?.5:py);
   ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();ctx.drawImage(src,dx,dy,dw,dh);ctx.restore();
 }
 /* 스마트 자르기: AI가 알려 준 주인공 영역(얼굴·머리·음식)을 기준으로 잘라서 꽉 채움. 주인공이 칸보다 크면 위(머리)를 살림 */
 function smart(ctx,src,x,y,w,h,zoom,fi){
-  var sw=src.naturalWidth||src.videoWidth,sh=src.naturalHeight||src.videoHeight;if(!sw||!sh)return;
+  var sw=src.naturalWidth||src.videoWidth||src.width,sh=src.naturalHeight||src.videoHeight||src.height;if(!sw||!sh)return;
   var f=(result&&result.focus&&result.focus[fi])||{x:.2,y:.12,w:.6,h:.56};
   var s=Math.max(w/sw,h/sh)*(zoom||1),dw=sw*s,dh=sh*s;
   var bw=f.w*dw,bh=f.h*dh,bx=f.x*dw,by=f.y*dh;
@@ -202,6 +202,60 @@ function wrap(ctx,text,maxW){
 function bwrap(ctx,text,maxW){var l=wrap(ctx,text,maxW),n=l.length;if(n<2)return l;var w=maxW,mw=Math.max.apply(null,String(text).split(/\s+/).map(function(t){return ctx.measureText(t).width}));while(w-12>=mw&&w>maxW*.45){var t=wrap(ctx,text,w-12);if(t.length!==n)break;w-=12;l=t}return l}
 function rr(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
 function srcOf(i){var m=media[i%media.length];return m?m.el:null}
+
+/* ---------- 사진 색감(필터): 브라우저 안에서 처리(무료) ----------
+   2026-12 조사: 버터·밀크(뽀얗고 크림 같은 빛), 음식은 따뜻하고 진하게, 청량, 필름(바랜 색+입자)이 인기 */
+var LOOKS=[
+  {id:'none',k:'lkNone'},
+  {id:'butter',k:'lkButter',temp:16,tint:2,exp:4,con:-10,fade:16,sat:.96,glow:.34,hi:[255,236,206],hiA:.10,grain:3},
+  {id:'milk',k:'lkMilk',temp:3,tint:4,exp:12,con:-18,fade:26,sat:.84,glow:.46,hi:[255,246,240],hiA:.12,grain:2},
+  {id:'tasty',k:'lkTasty',temp:10,tint:-1,exp:3,con:14,fade:0,sat:1.2,vib:.25,glow:.12,vig:.22},
+  {id:'fresh',k:'lkFresh',temp:-12,tint:-3,exp:8,con:6,fade:6,sat:1.1,vib:.2,glow:.16},
+  {id:'film',k:'lkFilm',temp:6,tint:-4,exp:0,con:4,fade:22,sat:.88,glow:.1,sh:[30,62,58],shA:.16,hi:[255,226,186],hiA:.10,grain:9,vig:.18}
+];
+var lookId=localStorage.getItem('ws_look')||'butter';
+function lookOf(id){for(var i=0;i<LOOKS.length;i++)if(LOOKS[i].id===id)return LOOKS[i];return LOOKS[0]}
+function applyLook(img,L,maxS){
+  var sw=img.naturalWidth||img.videoWidth||img.width,sh=img.naturalHeight||img.videoHeight||img.height,s=Math.min(1,(maxS||1800)/Math.max(sw,sh)),w=Math.round(sw*s),h=Math.round(sh*s);
+  var c=document.createElement('canvas');c.width=w;c.height=h;var x=c.getContext('2d');x.drawImage(img,0,0,w,h);
+  if(!L||L.id==='none')return c;
+  var d=x.getImageData(0,0,w,h),p=d.data,lr=[],lg=[],lb=[],ex=1+(L.exp||0)/100,cn=1+(L.con||0)/100,fd=(L.fade||0),tp=(L.temp||0),tn=(L.tint||0);
+  for(var v=0;v<256;v++){
+    var f=function(val,gain){var t=Math.min(255,val*ex*gain);t=(t-128)*cn+128;t=fd+t*(255-fd)/255;return Math.max(0,Math.min(255,t))};
+    lr[v]=f(v,1+tp/200+tn/400);lg[v]=f(v,1-tn/200);lb[v]=f(v,1-tp/170+tn/400);
+  }
+  var sat=L.sat==null?1:L.sat,vib=L.vib||0,hi=L.hi,hiA=L.hiA||0,shc=L.sh,shA=L.shA||0,gr=L.grain||0;
+  for(var i=0;i<p.length;i+=4){
+    var r=lr[p[i]],g=lg[p[i+1]],b=lb[p[i+2]],l=.299*r+.587*g+.114*b,mx=Math.max(r,g,b),mn=Math.min(r,g,b),sv=sat*(1+vib*(1-(mx-mn)/255));
+    r=l+(r-l)*sv;g=l+(g-l)*sv;b=l+(b-l)*sv;
+    if(hi){var a=hiA*Math.max(0,(l-128)/127);r+=(hi[0]-r)*a;g+=(hi[1]-g)*a;b+=(hi[2]-b)*a}
+    if(shc){var a2=shA*Math.max(0,(128-l)/128);r+=(shc[0]-r)*a2;g+=(shc[1]-g)*a2;b+=(shc[2]-b)*a2}
+    if(gr){var n=(Math.random()-.5)*gr*2;r+=n;g+=n;b+=n}
+    p[i]=r;p[i+1]=g;p[i+2]=b;
+  }
+  x.putImageData(d,0,0);
+  if(L.glow){ /* 빛 번짐: 작게 줄였다 키워 흐린 사진을 '스크린'으로 겹침(모든 브라우저에서 동작) */
+    var sm=document.createElement('canvas');sm.width=Math.max(1,Math.round(w/14));sm.height=Math.max(1,Math.round(h/14));var sx=sm.getContext('2d');sx.imageSmoothingQuality='high';sx.drawImage(c,0,0,sm.width,sm.height);
+    x.save();x.globalCompositeOperation='screen';x.globalAlpha=L.glow;x.imageSmoothingQuality='high';x.drawImage(sm,0,0,w,h);x.restore();
+  }
+  if(L.vig){var g2=x.createRadialGradient(w/2,h/2,Math.min(w,h)*.35,w/2,h/2,Math.max(w,h)*.75);g2.addColorStop(0,'rgba(0,0,0,0)');g2.addColorStop(1,'rgba(0,0,0,'+L.vig+')');x.fillStyle=g2;x.fillRect(0,0,w,h)}
+  return c;
+}
+/* 모든 사진에 색감 적용(원본은 보관) → 카드·릴스·유튜브·블로그 사진이 같은 색감 */
+function applyLookAll(){
+  var L=lookOf(lookId);
+  media.forEach(function(m){if(m.kind!=='image')return;if(!m.raw)m.raw=m.el;if(!m.raw)return;var c=applyLook(m.raw,L);m.el=c;m.lookUrl=L.id==='none'?'':c.toDataURL('image/jpeg',.9)});
+}
+function renderLooks(){
+  var box=$('#looks');if(!box)return;box.innerHTML='';var first=media.filter(function(m){return m.kind==='image'})[0];
+  LOOKS.forEach(function(L){
+    var b=document.createElement('button');b.className='lk'+(L.id===lookId?' on':'');
+    if(first&&(first.raw||first.el)){var t=applyLook(first.raw||first.el,L,160);t.className='lkimg';b.appendChild(t)}
+    var s=document.createElement('span');s.textContent=T(L.k);b.appendChild(s);
+    b.onclick=function(){if(lookId===L.id)return;lookId=L.id;localStorage.setItem('ws_look',lookId);$$('#looks .lk').forEach(function(z){z.classList.toggle('on',z===b)});applyLookAll();renderBlog();renderCards();renderReel();renderYt()};
+    box.appendChild(b);
+  });
+}
 
 /* ---------- 인스타 카드 1080x1350 ---------- */
 /* 2026-12 조사 반영: 표지는 숫자·후킹 한 줄, 아주 큰 굵은 글씨, 핵심 단어 하나만 형광 강조, 한 장에 하나, 마지막 장은 저장 한 가지만 부탁 */
@@ -550,4 +604,4 @@ function demoApi(fn,args){
 }
 })();
 
-/* build 2026-12-10e */
+/* build 2026-12-10f */
