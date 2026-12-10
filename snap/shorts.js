@@ -61,7 +61,7 @@ noAudio:{ko:'소리가 없는 영상이라 장면만 보고 골랐어요.',en:'N
 keep:{ko:'이 화면을 닫으면 결과가 사라져요. 마음에 드는 쇼츠는 저장하거나 올려 두세요.',en:'Results disappear when you leave. Save or post the ones you like.'},
 newOne:{ko:'다른 영상으로',en:'Another video'},
 outsH:{ko:'영상 하나로 받는 것',en:'What you get'},
-o1:{ko:'하이라이트 쇼츠 여러 개',en:'Several highlight Shorts'},o1s:{ko:'반응 좋을 구간만 골라 세로 9:16으로',en:'Best moments, vertical 9:16'},
+o1:{ko:'하이라이트 쇼츠 여러 개',en:'Several highlight Shorts'},o1d:{ko:'분할 화면 쇼츠 한 편',en:'One split-screen Short'},o1ds:{ko:'두 영상을 위아래로 동시에, 세로 9:16',en:'Two videos at once, vertical 9:16'},costNoteD:{ko:'분할 화면은 한 편에 1회가 차감돼요. 실패하면 차감되지 않아요.',en:'Uses 1 credit per split-screen Short. Nothing is used if it fails.'},o1s:{ko:'반응 좋을 구간만 골라 세로 9:16으로',en:'Best moments, vertical 9:16'},
 o2:{ko:'말에 맞춘 자막',en:'Synced captions'},o2s:{ko:'핵심 단어는 색으로 강조',en:'Key words highlighted'},
 o3:{ko:'제목·설명·해시태그',en:'Title, description, hashtags'},o3s:{ko:'첫 3초 후킹 문구까지',en:'Including a 3-second hook'},
 o4:{ko:'유튜브 바로 올리기',en:'Post to YouTube'},o4s:{ko:'지금 올리거나 예약',en:'Now or scheduled'},
@@ -124,8 +124,8 @@ mk.innerHTML='<div class="shhow"><div><em>01</em><b>'+t('how1T')+'</b><small>'+t
 '<label class="f">'+t('lay')+'</label>'+sg('shLay','lay',[['auto',t('layAuto')],['full',t('layFull')],['title',t('layTitle')]])+'</div>'+
 '<label class="f">'+t('sub')+'</label>'+sg('shSub','sub',[['bold',t('subBold')],['box',t('subBox')],['serif',t('subSerif')],['off',t('subOff')]])+
 '<label class="f" for="shMemo">'+t('memo')+' <small>'+t('opt')+'</small></label><input class="t" id="shMemo" placeholder="'+esc(t('memoPh'))+'"></div>'+
-'<div class="outs"><h3>'+t('outsH')+'</h3>'+[['o1','<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 9.5v5l4-2.5z"/>'],['o2','<path d="M4.5 15.5h15M7 19h10"/><rect x="3.5" y="4.5" width="17" height="8" rx="2"/>'],['o3','<path d="M4.5 6.5h15M4.5 11.5h15M4.5 16.5h9"/>'],['o4','<rect x="3" y="5.5" width="18" height="13" rx="3"/><path d="M10.5 9.5v5l4-2.5z"/>']].map(function(x){return '<div class="out"><span class="oi"><svg class="i" viewBox="0 0 24 24">'+x[1]+'</svg></span><div><b>'+t(x[0])+'</b><small>'+t(x[0]+'s')+'</small></div></div>'}).join('')+'</div>'+
-'<p class="foot">'+t('costNote')+'</p>';
+'<div class="outs"><h3>'+t('outsH')+'</h3>'+[['o1','<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 9.5v5l4-2.5z"/>'],['o2','<path d="M4.5 15.5h15M7 19h10"/><rect x="3.5" y="4.5" width="17" height="8" rx="2"/>'],['o3','<path d="M4.5 6.5h15M4.5 11.5h15M4.5 16.5h9"/>'],['o4','<rect x="3" y="5.5" width="18" height="13" rx="3"/><path d="M10.5 9.5v5l4-2.5z"/>']].map(function(x){return '<div class="out"><span class="oi"><svg class="i" viewBox="0 0 24 24">'+x[1]+'</svg></span><div><b data-k="'+x[0]+'">'+t(x[0])+'</b><small data-k="'+x[0]+'s">'+t(x[0]+'s')+'</small></div></div>'}).join('')+'</div>'+
+'<p class="foot" id="shCost">'+t('costNote')+'</p>';
 modes.parentNode.insertBefore(mk,modes.nextSibling);
 var res=document.createElement('section');res.id='vShorts';res.className='hide shres';
 vMake.parentNode.insertBefore(res,vMake.nextSibling);
@@ -174,7 +174,7 @@ function vdrop(slot,big){return '<div class="drop'+(big?'':' sm')+'" data-s="'+s
 function drawPicked(){
   var b=$('#shVid'),h='';
   $$('.shOnlyHl').forEach(function(e){e.classList.toggle('hide',KIND!=='hl')});$$('.shOnlyDuo').forEach(function(e){e.classList.toggle('hide',KIND!=='duo')});
-  $('#shS1').textContent=t(KIND==='duo'?'s1d':'s1');$('#shS1h').textContent=t(KIND==='duo'?'duoHint':'s1hint');
+  $('#shS1').textContent=t(KIND==='duo'?'s1d':'s1');var d=KIND==='duo';$$('[data-k=o1],[data-k=o1s]').forEach(function(e){e.textContent=t(e.dataset.k.replace('o1','o1'+(d?'d':'')))});var cn=$('#shCost');if(cn)cn.textContent=t(d?'costNoteD':'costNote');$('#shS1h').textContent=t(KIND==='duo'?'duoHint':'s1hint');
   if(KIND==='hl')h=V.a?vcard(V.a,'a'):vdrop('a',1);
   else h=['a','b'].map(function(s){return '<div class="duoSlot"><span class="dl">'+t(s==='a'?'topL':'botL')+'</span>'+(V[s]?vcard(V[s],s):vdrop(s,0))+'</div>'}).join('');
   b.innerHTML=h;
