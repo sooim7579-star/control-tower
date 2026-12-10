@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Black+Han+Sans&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Black+Han+Sans&family=Noto+Serif+KR:wght@500;700&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 <style>
 /* ===== WannaStar Design System v2 — "Starlight Editorial" =====
@@ -143,6 +143,12 @@ textarea.t{min-height:80px;resize:vertical;line-height:1.6}
 .blog .sub:before{content:'';width:9px;height:9px;background:var(--gold);clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);flex:none}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .tags span{background:var(--paper);color:var(--ink2);border-radius:999px;padding:6px 11px;font-size:13px;font-weight:600}
+.artNote{margin:14px 0 2px;padding:16px 18px;border-radius:18px;background:linear-gradient(135deg,#FBF7EF,#F3ECE0);border:1px solid #ECE3D3}
+.artNote b{display:block;font-size:12px;font-weight:700;letter-spacing:.08em;color:#A07A4A;margin-bottom:6px}
+.artNote .story{margin:0 0 10px;font-family:'Noto Serif KR',serif;font-weight:700;font-size:17px;line-height:1.5;color:#1E1B17}
+.artNote .atags{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.artNote .atags span{background:#fff;border-radius:999px;padding:5px 11px;font-size:12.5px;font-weight:600;color:#3a352e}
+.artNote .atags i{width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.artNote .why{margin:10px 0 0;font-size:12.5px;color:#7a7166;line-height:1.6}
 .lookw{margin:14px 0 4px}.lookw b{display:block;font-size:13px;font-weight:700;color:var(--sub);margin:0 2px 8px}
 .looks{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding:2px}.looks::-webkit-scrollbar{display:none}
 .lk{flex:none;display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;padding:0;font-size:12.5px;font-weight:600;color:var(--sub)}
@@ -261,6 +267,7 @@ canvas.thumb{width:100%;border-radius:14px;box-shadow:var(--e2);display:block}
       <button data-t="yt" data-i="tYt">유튜브</button>
       <button data-t="caption" data-i="tCap">캡션</button>
     </div></div>
+    <div class="artNote hide" id="artNote"></div>
     <div class="lookw"><b data-i="lookH">사진 색감</b><div class="looks" id="looks"></div></div>
 
     <div class="sec blog" data-p="blog">
@@ -276,9 +283,13 @@ canvas.thumb{width:100%;border-radius:14px;box-shadow:var(--e2);display:block}
 
     <div class="sec hide" data-p="cards">
       <div class="styles" id="cardStyles">
-        <button class="sty on" data-s="pop"><i style="background:linear-gradient(135deg,#111014 55%,#FFE135 55%)"></i><span data-i="styPop">팝</span></button>
+        <button class="sty on" data-s="auto"><i style="background:conic-gradient(#C8864B,#F3EEE6,#7FB5C9,#1E1B17,#C8864B)"></i><span data-i="styAuto">AI 추천</span></button>
+        <button class="sty" data-s="edit"><i style="background:linear-gradient(#9b8a76 0 62%,#F3EEE6 62%)"></i><span data-i="styEdit">잡지</span></button>
+        <button class="sty" data-s="mini"><i style="background:#fff;box-shadow:inset 0 0 0 5px #fff,inset 0 0 0 40px #a9c6d3"></i><span data-i="styMini">미니멀</span></button>
+        <button class="sty" data-s="full"><i style="background:linear-gradient(#6b5a4a,#12100E)"></i><span data-i="styFull">풀사진</span></button>
+        <button class="sty" data-s="film"><i style="background:#EAE0CE;box-shadow:inset 0 0 0 6px #FBF8F1"></i><span data-i="styFilm">필름</span></button>
+        <button class="sty" data-s="pop"><i style="background:linear-gradient(135deg,#111014 55%,#FFE135 55%)"></i><span data-i="styPop">정보형</span></button>
         <button class="sty" data-s="color"><i style="background:#FF7A1A;box-shadow:inset 0 0 0 3px #111014"></i><span data-i="styColor">컬러블록</span></button>
-        <button class="sty" data-s="mag"><i style="background:linear-gradient(135deg,#F4EFE6 55%,#FF3D7F 55%)"></i><span data-i="styMag">매거진</span></button>
       </div>
       <div class="cards" id="cardsBox"></div>
       <div class="row" style="margin-top:14px">

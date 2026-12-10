@@ -154,6 +154,18 @@ function snapPrompt_(a, imgs) {
     'focus: 사진 자르기 기준점. 사진 순서와 똑같이 정확히 ' + n + '개 [{"x":0~1,"y":0~1,"w":0~1,"h":0~1}]. 사진에서 가장 중요한 피사체(사람이 있으면 모든 얼굴과 머리를 포함, 없으면 음식·상품·주인공 사물)를 감싸는 사각형. x,y는 왼쪽 위 모서리, w,h는 너비·높이, 모두 사진 크기 대비 비율. 사람 머리 위가 잘리지 않게 넉넉히.',
     '출력은 JSON 하나만: {"title":"","blog":[{"type":"p|sub|photo","text":"","n":0}],"tags":[],"cards":[{"n":1,"tag":"","title":"","body":""}],"reel":{"hook":"","lines":[],"outro":""},"ig_caption":"","hashtags":[],"threads":"","yt":{"title":"","shorts_title":"","desc":"","tags":[],"thumb":"","thumb_sub":"","n":1,"lines":[]},"focus":[{"x":0,"y":0,"w":1,"h":1}]}'
   ].join('\n');
+  if (a.v === 2) {
+    sys += '\n\n' + [
+      '[아트 디렉션 — 가장 먼저 사진 전체를 보고 판단하라]',
+      'art: 이 사진 묶음으로 어떤 이야기를 해야 사람들이 좋아요·저장·공유·댓글·팔로우를 누를지 정한다. {"story":"이 콘텐츠의 한 줄 이야기(30자 이내)","mood":"cozy|fresh|luxe|vivid|retro|calm 중 하나","look":"none|butter|milk|tasty|fresh|film 중 사진에 가장 어울리는 색감 하나","palette":["사진에서 뽑은 포인트색 #hex","보조색 #hex"],"why":"왜 이렇게 정했는지 40자 이내"}.',
+      '  mood 기준: cozy=따뜻한 실내·카페·디저트·나무톤, fresh=밝은 낮·바다·초록·하늘, luxe=호텔·파인다이닝·어두운 고급, vivid=선명한 음식·축제·컬러풀, retro=옛 감성·필름·골목, calm=여백 많은 자연·미니멀.',
+      '  look 기준: butter=따뜻한 햇살, milk=부드럽고 밝게, tasty=음식 선명하게, fresh=시원하고 맑게, film=빈티지, none=이미 완성된 사진.',
+      '카드 문구는 고급 잡지 에디터처럼: 표지 title은 궁금증 또는 숫자로 끌되 과장 없이(예: "주말에 또 가고 싶은 이유", "창가 자리가 전부인 카페"), 본문 카드는 한 장에 한 가지 포인트, 사람들이 저장해 두고 싶은 정보(분위기·추천 메뉴·꿀팁·가기 좋은 시간)로.',
+      'cards의 각 장에 hl(그 장 title 안에 실제로 들어 있는 핵심 단어 1개, title에 없는 말 금지)을 넣어라.',
+      'cta: 마지막 장에 쓸 행동 유도 한 문장(22자 이내). 이야기에 맞게: 같이 갈 사람 태그, 저장, 방문 중 가장 자연스러운 것(예: "같이 갈 친구 태그해요", "주말 리스트에 저장").',
+      '출력 JSON에 "art":{...}, "cta":"" 를 추가하고 cards 각 항목에 "hl":"" 를 추가하라.'
+    ].join('\n');
+  }
   var LN = { en: 'English (US)', ja: 'Japanese', 'zh-CN': 'Simplified Chinese', 'zh-TW': 'Traditional Chinese (Taiwan)', es: 'Spanish', pt: 'Portuguese (Brazil)', fr: 'French', de: 'German', id: 'Indonesian', vi: 'Vietnamese', th: 'Thai' };
   var ADX = { en: '#ad / "Gifted" (FTC)', ja: '「PR」「提供」(ステマ規制)', 'zh-CN': '「广告」「合作」', 'zh-TW': '「廣告」「合作」', es: '#publi / #colaboración', pt: '#publi / "recebido"', fr: '#sponsorisé / "Collaboration commerciale"', de: '"Werbung" / "Anzeige"', id: '#ad / #sponsored', vi: '#quangcao / "Được tài trợ"', th: '#โฆษณา / #ได้รับการสนับสนุน' };
   if (LN[a.lang]) {
@@ -177,10 +189,12 @@ function snapClean_(r, n) {
   while (lines.length < n) lines.push('');
   return {
     title: s(r.title, 120), blog: blog, tags: (r.tags || []).slice(0, 15).map(function (x) { return s(x, 30); }),
-    cards: (r.cards || []).slice(0, 10).map(function (c) { var k = parseInt(c.n, 10); return { n: (k >= 1 && k <= n) ? k : 0, tag: s(c.tag, 24), title: s(c.title, 60), body: s(c.body, 220) }; }),
+    cards: (r.cards || []).slice(0, 10).map(function (c) { var k = parseInt(c.n, 10); return { n: (k >= 1 && k <= n) ? k : 0, tag: s(c.tag, 24), title: s(c.title, 60), body: s(c.body, 220), hl: s(c.hl, 20) }; }),
     reel: { hook: s(rl.hook, 60), lines: lines.slice(0, n), outro: s(rl.outro, 60) },
     focus: (function () { var f = r.focus || [], out = []; for (var i = 0; i < n; i++) { var o = f[i] || {}, c = function (v, d) { v = parseFloat(v); return isNaN(v) ? d : Math.max(0, Math.min(1, v)); }; var x = c(o.x, 0), y = c(o.y, 0), w = c(o.w, 1), h = c(o.h, 1); out.push({ x: x, y: y, w: Math.max(0.05, Math.min(1 - x, w)), h: Math.max(0.05, Math.min(1 - y, h)) }); } return out; })(),
     yt: (function () { var y = r.yt || {}, k = parseInt(y.n, 10), ln = (y.lines || []).map(function (x) { return s(x, 90); }); while (ln.length < n) ln.push(''); return { title: s(y.title, 100) || s(r.title, 100), shorts_title: s(y.shorts_title, 100), desc: s(y.desc, 4500), tags: (y.tags || []).slice(0, 20).map(function (x) { return s(x, 40); }), thumb: s(y.thumb, 40), thumb_sub: s(y.thumb_sub, 60), n: (k >= 1 && k <= n) ? k : 1, lines: ln.slice(0, n) }; })(),
+    art: (function () { var t = r.art || {}, M = ['cozy', 'fresh', 'luxe', 'vivid', 'retro', 'calm'], L = ['none', 'butter', 'milk', 'tasty', 'fresh', 'film'], hx = /^#[0-9a-fA-F]{6}$/; return { story: s(t.story, 80), mood: M.indexOf(t.mood) >= 0 ? t.mood : '', look: L.indexOf(t.look) >= 0 ? t.look : '', palette: (t.palette || []).filter(function (c) { return hx.test(String(c)); }).slice(0, 2), why: s(t.why, 100) }; })(),
+    cta: s(r.cta, 60),
     ig_caption: s(r.ig_caption, 2000), hashtags: (r.hashtags || []).slice(0, 25).map(function (x) { return s(x, 30); }), threads: s(r.threads, 500)
   };
 }
