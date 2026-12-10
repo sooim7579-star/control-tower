@@ -539,18 +539,36 @@ function snapRcCredit_(a) {
   var sec = props_().getProperty('SNAP_PAY_SECRET');
   if (!sec || String(a.secret || '') !== sec) throw new Error('허용되지 않은 요청이에요.');
   var pid = String(a.product_id || ''), planId = '';
-  for (var k in SNAP_PLANS) if (pid === SNAP_PLANS[k].rc || pid === 'ws_' + k) planId = k;
+  for (var k in SNAP_PLANS) if (pid === SNAP_PLANS[k].rc || pid === 'ws_' + k || pid.indexOf('ws_' + k + ':') === 0) planId = k;
   if (!planId) return { ok: true, skip: 'not wannastar' };
   if (String(a.environment || '') !== 'PRODUCTION') return { ok: true, skip: 'sandbox' };
+  var store = String(a.store || ''), via = store === 'APP_STORE' ? 'apple' : store === 'PLAY_STORE' ? 'google' : 'paddle';
+  var owner = String(a.app_user_id || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40);
+  var txn = String(a.transaction_id || '').replace(/[^a-zA-Z0-9_.-]/g, '').slice(0, 80);
+  var otx = String(a.original_transaction_id || '').replace(/[^a-zA-Z0-9_.-]/g, '').slice(0, 80) || txn;
+  var subId = planId === 'm30' && via !== 'paddle' ? via + ':' + otx : '';
   var type = String(a.type || ''), cancel;
   if (type === 'INITIAL_PURCHASE' || type === 'NON_RENEWING_PURCHASE' || type === 'RENEWAL') cancel = false;
   else if (type === 'CANCELLATION' && String(a.cancel_reason || '') === 'CUSTOMER_SUPPORT') cancel = true; // 환불
-  else return { ok: true, skip: type };
-  var owner = String(a.app_user_id || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40);
-  var txn = String(a.transaction_id || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 80);
+  else {
+    // 스토어 구독 상태만 바꿈: 자동 갱신 끔=해지요청, 다시 켬=이용 중, 만료=해지
+    if (subId && owner.length >= 8) {
+      var st = type === 'CANCELLATION' ? '해지요청' : type === 'UNCANCELLATION' ? '이용 중' : type === 'EXPIRATION' ? '해지' : '';
+      if (st) snapSubState_(subId, st);
+    }
+    return { ok: true, skip: type };
+  }
   if (owner.length < 8 || !txn) throw new Error('결제 정보가 올바르지 않아요.');
   var price = Math.abs(Number(a.price_in_purchased_currency) || 0) + ' ' + String(a.currency || '').slice(0, 3);
-  return snapApplyCredit_('rc:' + txn, owner, planId, price, cancel, true);
+  var r = snapApplyCredit_('rc:' + txn, owner, planId, price, cancel, true, { ptype: via, rebill: subId });
+  if (subId && !cancel && !r.dup) snapSubNote_(subId, owner, planId, price);
+  return r;
+}
+function snapSubState_(no, st) {
+  var sh = snapSubSheet_(), f = sh.createTextFinder(no).matchEntireCell(true).findNext();
+  if (!f) return;
+  sh.getRange(f.getRow(), 8).setValue(st);
+  if (st === '해지') sh.getRange(f.getRow(), 9).setValue(now_());
 }
 /* 결제번호 하나당 한 번만 충전·취소 (같은 알림이 여러 번 와도 안전) */
 function snapApplyCredit_(id, owner, planId, price, cancel, needCharge, ex) {
@@ -594,7 +612,7 @@ function snapMyInfo_(owner, acct) {
     var v = sh.getRange(2, 1, n - 1, 9).getValues();
     for (var i = v.length - 1; i >= 0 && pays.length < 50; i--) if (v[i][2] === owner) {
       var id = String(v[i][1]);
-      pays.push({ id: id, t: snapTime_(v[i][0]), no: id.indexOf('rc:') === 0 ? '' : id.replace(/-취소$/, ''), plan: v[i][3], price: String(v[i][4]), n: Number(v[i][5]) || 0, state: v[i][6], via: SNAP_PTYPE[String(v[i][7])] || (id.indexOf('rc:') === 0 ? 'paddle' : ''), sub: !!v[i][8] });
+      pays.push({ id: id, t: snapTime_(v[i][0]), no: id.indexOf('rc:') === 0 ? '' : id.replace(/-취소$/, ''), plan: v[i][3], price: String(v[i][4]), n: Number(v[i][5]) || 0, state: v[i][6], via: SNAP_PTYPE[String(v[i][7])] || (/^(apple|google|paddle)$/.test(String(v[i][7])) ? String(v[i][7]) : '') || (id.indexOf('rc:') === 0 ? 'paddle' : ''), sub: !!v[i][8] });
     }
   }
   var rq = snapRefundMap_(owner);
@@ -602,7 +620,7 @@ function snapMyInfo_(owner, acct) {
   var subs = [], ss = snapSubSheet_(), m = ss.getLastRow();
   if (m > 1) {
     var sv = ss.getRange(2, 1, m - 1, 9).getValues();
-    for (var j = 0; j < sv.length; j++) if (sv[j][1] === owner) subs.push({ no: String(sv[j][0]), plan: sv[j][2], price: String(sv[j][3]), start: snapTime_(sv[j][4]), day: Number(sv[j][5]) || 0, last: snapTime_(sv[j][6]), state: sv[j][7], end: snapTime_(sv[j][8]) });
+    for (var j = 0; j < sv.length; j++) if (sv[j][1] === owner) subs.push({ via: (/^(apple|google):/.exec(String(sv[j][0])) || [, 'payapp'])[1], no: String(sv[j][0]), plan: sv[j][2], price: String(sv[j][3]), start: snapTime_(sv[j][4]), day: Number(sv[j][5]) || 0, last: snapTime_(sv[j][6]), state: sv[j][7], end: snapTime_(sv[j][8]) });
   }
   var works = 0, ws = snapWorks_(), k = ws.getLastRow();
   if (k > 1) ws.getRange(2, 2, k - 1, 1).getValues().forEach(function (r) { if (r[0] === owner) works++; });
@@ -636,6 +654,7 @@ function snapRefundReq_(owner, acct, a) {
 /* 구독 해지: 페이앱 정기결제 해지(연동 KEY가 있으면 바로), 없으면 해지 요청으로 표시하고 운영자에게 메일 */
 function snapSubCancel_(owner, acct, a) {
   if (!acct) throw new Error('로그인해 주세요.');
+  if (/^(apple|google):/.test(String(a.no || ''))) throw new Error('앱스토어·구글 플레이 구독은 스토어에서 해지해 주세요.');
   var no = String(a.no || '').replace(/\D/g, ''), sh = snapSubSheet_(), f = no && sh.createTextFinder(no).matchEntireCell(true).findNext();
   if (!f || sh.getRange(f.getRow(), 2).getValue() !== owner) throw new Error('구독 정보를 찾지 못했어요.');
   var row = f.getRow(), st = sh.getRange(row, 8).getValue();

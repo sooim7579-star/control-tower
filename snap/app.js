@@ -848,11 +848,12 @@ function drawMy(j){
     var on=s.state==='이용 중',wait=s.state==='해지요청';
     h+='<h4 style="margin-top:4px"><span class="sub1" style="margin:0">'+esc(planLabel(s.plan))+'</span><span class="badge'+(on?'':wait?' wait':' off')+'">'+(on?'● '+T('mpOn'):wait?T('mpWait'):T('mpOff'))+'</span></h4>';
     h+='<p class="sub2">'+(on?T('mpSubInfo',{d:s.day>28?T('mpLastDay'):s.day,p:money(s.price),next:fmtD(nextPay(s.day))}):wait?T('mpWaitInfo'):T('mpOffInfo',{d:fmtD(s.end)}))+'</p>';
-    if(on)h+='<div class="row2"><button data-cancel="'+esc(s.no)+'">'+T('mpCancel')+'</button></div>';
+    if(on&&(s.via==='apple'||s.via==='google'))h+='<p class="sub2">'+T('mpStoreSub')+'</p>';
+    else if(on)h+='<div class="row2"><button data-cancel="'+esc(s.no)+'">'+T('mpCancel')+'</button></div>';
   });
   h+='</div><div class="box"><h4>'+T('mpPays')+'</h4>';
   if(!(j.pays||[]).length)h+='<p class="empty">'+T('mpNoPay')+'</p>';
-  else{h+='<ul class="hist">';(j.pays||[]).forEach(function(p){var c=p.state==='취소';var RF=(!c&&p.id&&p.via!=='paddle'?'<div class="rfr">'+(p.rq?'<span class="rqs">'+T('rfState',{s:p.rq})+'</span>':'<button data-rf="'+esc(p.id)+'" data-pl="'+esc(planLabel(p.plan))+'" data-pr="'+esc(money(p.price))+'">'+T('rfBtn')+'</button>')+'</div>':'');h+='<li><div><b>'+esc(planLabel(p.plan))+(p.sub?' · '+T('mpAuto'):'')+'</b><small>'+fmtD(p.t,1)+(p.via?' · '+T('pv_'+p.via):'')+(p.no?' · '+T('mpNo')+' '+esc(p.no):'')+'</small>'+RF+'</div><div class="r"><span class="'+(c?'minus':'plus')+'">'+(p.n>0?'+':'')+p.n+T('mpTimes')+'</span><small>'+(c?T('mpRefund')+' ':'')+esc(money(p.price))+'</small></div></li>'});h+='</ul>'}
+  else{h+='<ul class="hist">';(j.pays||[]).forEach(function(p){var c=p.state==='취소';var RF=(!c&&p.id&&!/^(paddle|apple|google)$/.test(p.via)?'<div class="rfr">'+(p.rq?'<span class="rqs">'+T('rfState',{s:p.rq})+'</span>':'<button data-rf="'+esc(p.id)+'" data-pl="'+esc(planLabel(p.plan))+'" data-pr="'+esc(money(p.price))+'">'+T('rfBtn')+'</button>')+'</div>':'');h+='<li><div><b>'+esc(planLabel(p.plan))+(p.sub?' · '+T('mpAuto'):'')+'</b><small>'+fmtD(p.t,1)+(p.via?' · '+T('pv_'+p.via):'')+(p.no?' · '+T('mpNo')+' '+esc(p.no):'')+'</small>'+RF+'</div><div class="r"><span class="'+(c?'minus':'plus')+'">'+(p.n>0?'+':'')+p.n+T('mpTimes')+'</span><small>'+(c?T('mpRefund')+' ':'')+esc(money(p.price))+'</small></div></li>'});h+='</ul>'}
   h+='</div><div class="box"><h4>'+T('mpPriv')+'</h4><ul class="hist">';
   h+='<li><div><b>'+T('mpEmail')+'</b><small>'+esc(j.email)+(j.joined?' · '+T('mpJoined',{d:fmtD(j.joined)}):'')+'</small></div></li>';
   h+='<li><div><b>'+T('mpWorks')+'</b><small>'+T('mpWorksInfo',{n:j.works})+'</small></div></li>';
@@ -1139,4 +1140,4 @@ function demoApi(fn,args){
 }
 })();
 
-/* build 2026-12-11j */
+/* build 2026-12-11k */
