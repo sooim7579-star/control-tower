@@ -68,9 +68,9 @@ o4:{ko:'유튜브 바로 올리기',en:'Post to YouTube'},o4s:{ko:'지금 올리
 copy:{ko:'복사',en:'Copy'},
 kind:{ko:'만들기 방식',en:'Format'},kHl:{ko:'하이라이트 쇼츠',en:'Highlight Shorts'},kDuo:{ko:'분할 화면',en:'Split screen'},
 s1d:{ko:'영상 두 개 고르기',en:'Choose two videos'},
-duoHint:{ko:'두 영상을 위아래로 동시에 틀어요. 비교·전후는 물론, 두 사람의 하루를 나란히 보여 주거나 드라마틱한 장면 연출도 돼요. 처음부터 최대 90초까지 함께 재생돼요. 칸이 가로로 길어서 가로로 찍은 영상이 가장 예뻐요(세로 영상은 주인공 중심으로 잘라 꽉 채워요).',en:'Plays two videos at once, stacked. Compare, before/after, two people’s day side by side, or a dramatic cut. Up to 90 seconds from the start. Each panel is wide, so landscape videos look best (vertical ones are cropped around the subject to fill).'},
+duoHint:{ko:'두 영상을 위아래로 동시에 틀어요. 비교·전후는 물론, 두 사람의 하루를 나란히 보여 주거나 드라마틱한 장면 연출도 돼요. 처음부터 최대 90초까지 함께 재생돼요. 가로로 찍은 영상은 위아래로, 세로로 찍은 영상은 좌우로 알아서 나눠 잘리지 않게 꽉 채워요.',en:'Plays two videos at once, stacked. Compare, before/after, two people’s day side by side, or a dramatic cut. Up to 90 seconds from the start. Landscape videos stack top and bottom, vertical videos sit side by side, so each fills its panel.'},
 top:{ko:'위 영상 넣기',en:'Add top video'},topS:{ko:'예) 나의 하루 / 원본 / 전',en:'e.g. my day / original / before'},bot:{ko:'아래 영상 넣기',en:'Add bottom video'},botS:{ko:'예) 남편의 하루 / 완성본 / 후',en:'e.g. his day / final / after'},
-topL:{ko:'위',en:'Top'},botL:{ko:'아래',en:'Bottom'},snd:{ko:'소리',en:'Sound'},sndA:{ko:'위 영상 소리',en:'Top video'},sndB:{ko:'아래 영상 소리',en:'Bottom video'},
+topL:{ko:'위',en:'Top'},botL:{ko:'아래',en:'Bottom'},leftL:{ko:'왼쪽',en:'Left'},rightL:{ko:'오른쪽',en:'Right'},sndL:{ko:'왼쪽 영상 소리',en:'Left video'},sndR:{ko:'오른쪽 영상 소리',en:'Right video'},snd:{ko:'소리',en:'Sound'},sndA:{ko:'위 영상 소리',en:'Top video'},sndB:{ko:'아래 영상 소리',en:'Bottom video'},
 goEmptyDuo:{ko:'영상 두 개를 넣어 주세요',en:'Add two videos'},goDuo:{ko:'분할 화면 만들기 · 1회 사용',en:'Make split screen · uses 1'},
 resDuo:{ko:'분할 화면이 완성돼요',en:'Your split screen'},
 toReels:{ko:'인스타 릴스',en:'Instagram Reels'},toShorts:{ko:'유튜브 쇼츠',en:'YouTube Shorts'},capL:{ko:'인스타 캡션',en:'Instagram caption'},
@@ -176,13 +176,15 @@ function drawPicked(){
   $$('.shOnlyHl').forEach(function(e){e.classList.toggle('hide',KIND!=='hl')});$$('.shOnlyDuo').forEach(function(e){e.classList.toggle('hide',KIND!=='duo')});
   $('#shS1').textContent=t(KIND==='duo'?'s1d':'s1');var d=KIND==='duo';$$('[data-k=o1],[data-k=o1s]').forEach(function(e){e.textContent=t(e.dataset.k.replace('o1','o1'+(d?'d':'')))});var cn=$('#shCost');if(cn)cn.textContent=t(d?'costNoteD':'costNote');$('#shS1h').textContent=t(KIND==='duo'?'duoHint':'s1hint');
   if(KIND==='hl')h=V.a?vcard(V.a,'a'):vdrop('a',1);
-  else h=['a','b'].map(function(s){return '<div class="duoSlot"><span class="dl">'+t(s==='a'?'topL':'botL')+'</span>'+(V[s]?vcard(V[s],s):vdrop(s,0))+'</div>'}).join('');
+  else var sd=V.a&&V.b&&sideOf(V.a.mp,V.b.mp);h=['a','b'].map(function(s){return '<div class="duoSlot"><span class="dl">'+t(s==='a'?(sd?'leftL':'topL'):(sd?'rightL':'botL'))+'</span>'+(V[s]?vcard(V[s],s):vdrop(s,0))+'</div>'}).join('');
   b.innerHTML=h;
+  if(KIND==='duo'){var sb=$$('#shSnd button');if(sb.length){sb[0].textContent=t(sd?'sndL':'sndA');sb[1].textContent=t(sd?'sndR':'sndB')}}
   $$('.drop',b).forEach(function(d){d.onclick=function(){SLOT=d.dataset.s;$('#shFile').click()}});
   $$('.shvid button',b).forEach(function(x){x.onclick=function(){var s=x.parentNode.dataset.s;URL.revokeObjectURL(V[s].url);V[s]=null;MP=V.a&&V.a.mp;drawPicked()}});
   goBtn();
 }
 function ready(){return KIND==='hl'?!!V.a:!!(V.a&&V.b)}
+function sideOf(a,b){var r=function(q){return q?q.dw/q.dh:16/9};return (r(a)+r(b))/2<1}
 function duoLen(){return Math.min(DUO_MAX,V.a?V.a.mp.dur:DUO_MAX,V.b?V.b.mp.dur:DUO_MAX)}
 function goBtn(){var g=$('#shGo');if(!ready()){g.textContent=t(KIND==='duo'?'goEmptyDuo':'goEmpty');g.classList.add('pick')}else{g.textContent=KIND==='duo'?t('goDuo'):t('go',{n:costOf(MP.dur)});g.classList.remove('pick')}}
 $('#shGo').onclick=function(){if(!ready()){SLOT=!V.a?'a':'b';$('#shFile').click();return}analyze()};
@@ -286,14 +288,14 @@ function analyze(){
   }).then(function(f){F=f;
     W.loading(true,t('ld2'),t('ld2s'));
     var args={v:1,mode:duo?'duo':'hl',dur:+L.toFixed(2),w:MP.dw,h:MP.dh,audio:A,frames:F,memo:($('#shMemo').value||'').slice(0,300),count:o.n,lang:LANG};
-    if(duo)args.snd=SND;
+    if(duo){args.snd=SND;args.side=sideOf(V.a.mp,V.b.mp)?1:0}
     return W.DEMO?demo(args):W.api('shorts',args);
   }).then(function(j){W.loading(false);
     if(j.need_pay){W.openShop();return}
     if(j.error){W.toast(j.error);return}
     if(j.credits!=null)W.setCredit(j.credits);
     if(duo&&j.result.clips[0]){var c=j.result.clips[0];c.s=0;c.e=L}
-    CUR={r:j.result,noAudio:!A,duo:duo,snd:SND};showRes();
+    CUR={r:j.result,noAudio:!A,duo:duo,snd:SND,side:duo&&sideOf(V.a.mp,V.b.mp)};showRes();
   }).catch(function(e){W.loading(false);console.warn(e);W.toast(String((e&&e.message)||e))});
 }
 
@@ -314,7 +316,7 @@ function showRes(){
     '<div class="bar"><i></i></div><small class="st">'+t('queue')+'</small>'+
     '<div class="bt"><button class="sv" disabled>'+t('save')+'</button><button class="ig" disabled>'+t('toReels')+'</button>'+(YT_ON?'<button class="yt" disabled>'+t('ytUp')+'</button>':'<button class="sh" disabled>'+t('toShorts')+'</button>')+'</div>'+
     '<details><summary>'+t('edit')+'</summary><label>'+t('titleL')+'</label><input class="eT" maxlength="100" value="'+esc(c.title)+'">'+
-    (CUR.duo?'<label>'+t('topL')+' · '+t('botL')+'</label><div class="lab2"><input class="eLa" maxlength="24" value="'+esc((c.labels||[])[0]||'')+'"><input class="eLb" maxlength="24" value="'+esc((c.labels||[])[1]||'')+'"></div>':'')+
+    (CUR.duo?'<label>'+(CUR.side?t('leftL')+' · '+t('rightL'):t('topL')+' · '+t('botL'))+'</label><div class="lab2"><input class="eLa" maxlength="24" value="'+esc((c.labels||[])[0]||'')+'"><input class="eLb" maxlength="24" value="'+esc((c.labels||[])[1]||'')+'"></div>':'')+
     '<label>'+t('descL')+'</label><textarea class="eD">'+esc(c.desc)+'</textarea><label>'+t('capL')+'</label><textarea class="eC">'+esc(c.cap||c.desc)+'</textarea><label>'+t('tagsL')+'</label><input class="eH" value="'+esc((c.hashtags||[]).map(function(x){return '#'+x}).join(' '))+'"><button class="btn ghost eR" style="margin-top:8px">'+t('remake')+'</button></details>'+
     '</div></div>';
   });
@@ -382,7 +384,17 @@ function label(x,txt,X,Y,gold){if(!txt)return;x.font='800 34px "'+FW+'"';var w=x
 function compose(x,F,ta,c,Wd,Ht,lay,still){
   var fr=F[0].fr,m=F[0].m,tr=ta-c.s,kw=c.hl||'';
   x.fillStyle='#0d0c12';x.fillRect(0,0,Wd,Ht);
-  if(lay==='duo'){ // 위아래 비교: 위 제목 띠 + 영상 두 칸 + 칸마다 이름표 + 가운데 자막
+  if(lay==='duo'&&sideOf(F[0].m,F[1]&&F[1].m)){ // 좌우 분할: 세로 영상 둘을 나란히(잘림 없이 꽉)
+    var g1=x.createLinearGradient(0,0,0,Ht);g1.addColorStop(0,'#17142a');g1.addColorStop(1,'#0b0a10');x.fillStyle=g1;x.fillRect(0,0,Wd,Ht);
+    var PW=Math.floor((Wd-6)/2),qa=F[0].m.dw/F[0].m.dh,qb=F[1]&&F[1].m?F[1].m.dw/F[1].m.dh:qa,PH2=Math.round(Math.min(Ht*.56,PW/Math.min(qa,qb))),Y0=Math.round(Ht*.27),X2=PW+6;
+    var tt2=(c.hook||c.title||'').replace(/#\S+/g,'').trim(),kk2=(c.kicker||'').toUpperCase(),ty3=Y0-60;
+    if(tt2){var f3=fitFont(x,tt2,FDW+'{s}px "'+FDISP+'"',80,56,Wd*.88,2),l3=Math.round(f3.s*1.22);ty3=Y0-60-(f3.l.length-1)*l3;f3.l.forEach(function(l,i){richLine(x,l,Wd/2,ty3+i*l3,kw,'#ffffff','#FFE135',0)})}
+    if(kk2){x.fillStyle='#c8a35a';x.font='700 30px "'+FW+'"';x.textAlign='center';try{x.letterSpacing='4px'}catch(e){}x.fillText(kk2,Wd/2,ty3-100);try{x.letterSpacing='0px'}catch(e){}}
+    if(F[0].fr)panel(x,F[0].fr,F[0].m,0,Y0,PW,PH2,c.fx,c.fy);
+    if(F[1]&&F[1].fr)panel(x,F[1].fr,F[1].m,X2,Y0,Wd-X2,PH2,c.fx2,c.fy2);
+    var lb2=c.labels||[],mk3=(c.marks||[]).filter(function(q){return q.s<=ta+1e-3}).pop();if(mk3)lb2=[mk3.a||lb2[0],mk3.b||lb2[1]];label(x,lb2[0],22,Y0+22,false);label(x,lb2[1],X2+22,Y0+22,true);
+    if(o.sub!=='off')drawSub(x,c,ta,Wd,Y0+PH2+Math.round(Ht*.075),still,1);
+  }else if(lay==='duo'){ // 위아래 비교: 위 제목 띠 + 영상 두 칸 + 칸마다 이름표 + 가운데 자막
     var g0=x.createLinearGradient(0,0,0,Ht);g0.addColorStop(0,'#17142a');g0.addColorStop(1,'#0b0a10');x.fillStyle=g0;x.fillRect(0,0,Wd,Ht);
     var arA=F[0].m?F[0].m.dw/F[0].m.dh:16/9,arB=F[1]&&F[1].m?F[1].m.dw/F[1].m.dh:arA,PH=Math.round(Math.max(Ht*.28,Math.min(Ht*.36,Wd/Math.max(arA,arB)))),Y1=Math.round(Math.min(Ht*.94-2*PH-6,Math.max(Ht*.18,(Ht-2*PH-6)/2+Ht*.03))),Y2=Y1+PH+6; // 칸 높이를 영상 모양에 맞춰(16:9면 잘림 없이 꽉)
     x.fillStyle='#c8a35a';x.font='700 30px "'+FW+'"';x.textAlign='center';var kk=(c.kicker||'').toUpperCase(),tt=(c.hook||c.title||'').replace(/#\S+/g,'').trim(),ty=Y1-48;
