@@ -210,7 +210,7 @@ var LOOKS=[
   {id:'none',k:'lkNone'},
   {id:'butter',k:'lkButter',temp:28,tint:3,exp:9,con:-4,fade:10,sat:1.06,vib:.1,glow:.24,hi:[255,232,190],hiA:.2,grain:3},
   {id:'milk',k:'lkMilk',temp:4,tint:7,exp:17,con:-14,fade:20,sat:.9,glow:.36,hi:[255,244,240],hiA:.16,grain:2},
-  {id:'tasty',k:'lkTasty',temp:14,tint:-1,exp:5,con:16,fade:0,sat:1.26,vib:.3,glow:.1,vig:.22},
+  {id:'tasty',k:'lkTasty',temp:10,tint:-1,exp:4,con:10,fade:2,sat:1.12,vib:.18,glow:.08,vig:.16},
   {id:'fresh',k:'lkFresh',temp:-24,tint:-5,exp:11,con:8,fade:4,sat:1.16,vib:.25,glow:.14,hi:[236,248,255],hiA:.12},
   {id:'film',k:'lkFilm',temp:8,tint:-6,exp:2,con:6,fade:26,sat:.86,glow:.08,sh:[24,70,66],shA:.26,hi:[255,222,176],hiA:.14,grain:12,vig:.2}
 ];
@@ -443,6 +443,8 @@ function renderCards(){
   var box=$('#cardsBox');box.innerHTML='';cardBlobs=[];
   var cards=(result.cards||[]).slice(0,9).map(function(c){return c}),W=1080,H=1350,place=($('#place').value||'').trim(),st=cardStyle==='auto'?(MOOD_TPL[((result.art)||{}).mood]||'edit'):cardStyle,prem=['edit','mini','full','film'].indexOf(st)>=0;
   /* 마지막 장: 저장 부탁(한 가지 행동만) */
+  /* 같은 사진이 연달아·두 번 나오지 않게: 이미 쓴 사진이면 아직 안 쓴 사진으로 바꿈 */
+  (function(){var M=media.length,used={};cards.forEach(function(c,k){var n=c.n>0?c.n:(k===0?1:Math.min(M,k));if(used[n]){for(var j=1;j<=M;j++)if(!used[j]){n=j;break}}c.n=n;used[n]=1})})();
   if(cards.length>1)cards.push({cta:true,title:(result.cta||(result.reel||{}).outro||T('outro')),body:place});
   var N=cards.length,ac=accentOf(srcOf(cards[0]&&cards[0].n>0?cards[0].n-1:0)||document.createElement('canvas')),INK='#111014';
   var pal=premPal(st,srcOf(cards[0]&&cards[0].n>0?cards[0].n-1:0)||document.createElement('canvas'));
