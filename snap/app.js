@@ -95,7 +95,7 @@ function drawThumbs(){
     d.querySelector('.x').onclick=function(){media.splice(i,1);drawThumbs()};
     box.appendChild(d);
   });
-  var g=$('#go');g.disabled=!media.length;g.textContent=media.length?T('goReady'):T('goEmpty');
+  var g=$('#go');g.disabled=false;g.classList.toggle('pick',!media.length);g.textContent=media.length?T('goReady'):T('goEmpty');
 }
 function snap(src,max){
   var w=src.naturalWidth||src.videoWidth,h=src.naturalHeight||src.videoHeight;if(!w||!h)return null;
@@ -108,7 +108,7 @@ $('#styleOn').onchange=function(){$('#styleTxt').classList.toggle('hide',!this.c
 
 /* ---------- 만들기 ---------- */
 $('#go').onclick=function(){
-  if(!media.length)return;
+  if(!media.length){$('#file').click();return}
   var place=$('#place').value.trim();
   if(!place){toast(T('needPlace'));$('#place').focus();return}
   var style=$('#styleOn').checked?$('#styleTxt').value.trim().slice(0,3000):'';
@@ -1052,4 +1052,4 @@ function demoApi(fn,args){
 }
 })();
 
-/* build 2026-12-11d */
+/* build 2026-12-11f */
