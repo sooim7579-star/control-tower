@@ -255,6 +255,46 @@ canvas.thumb{width:100%;border-radius:14px;box-shadow:var(--e2);display:block}
 .gsh li em{font-style:normal;width:24px;height:24px;border-radius:50%;background:var(--ink);color:#fff;font-size:12px;font-weight:800;display:grid;place-items:center;flex:none}
 .gsh li kbd{font-family:inherit;background:#fff;border:1px solid var(--line2);border-radius:8px;padding:2px 8px;font-weight:700}
 .gsh .ok{margin-top:16px;width:100%;border:0;background:var(--ink);color:#fff;font-weight:700;border-radius:999px;padding:13px}
+.pm .sub b{color:var(--ink)}
+.pms{display:grid;gap:10px}
+.pmb{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;border:0;border-radius:14px;padding:15px 16px;font:inherit;font-size:16px;font-weight:800;letter-spacing:-.02em;cursor:pointer}
+.pmb i{font-style:normal;display:grid;place-items:center;width:22px;height:22px;border-radius:6px;font-size:14px;font-weight:900;line-height:1}
+.pmb.nv{background:#03c75a;color:#fff}.pmb.nv i{background:#fff;color:#03c75a}
+.pmb.ap{background:#000;color:#fff}
+.pmb.cd{background:var(--paper);color:var(--ink);border:1px solid var(--line2);font-weight:700;font-size:15px}.pmb.cd i{background:var(--ink);color:#fff;border-radius:50%;font-size:12px}
+.pmn{margin:14px 2px 0;color:var(--sub);font-size:12px;line-height:1.55;text-align:center}
+
+.mp .acc{background:radial-gradient(120% 80% at 85% 0%,#3a2f52 0%,transparent 60%),var(--night);color:#fff;border-radius:22px;padding:20px 20px 18px;box-shadow:var(--e2);margin:0 0 14px}
+.mp .acc .em{font-size:12.5px;color:rgba(255,255,255,.6);margin:0 0 14px;display:flex;justify-content:space-between}
+.mp .acc .em a{color:rgba(255,255,255,.6);text-decoration:underline}
+.mp .acc .k{font-size:12.5px;color:rgba(255,255,255,.7);margin:0}
+.mp .acc .n{font-size:44px;font-weight:800;letter-spacing:-.04em;margin:2px 0 4px;line-height:1.05}
+.mp .acc .n small{font-size:16px;font-weight:600;margin-left:4px;color:rgba(255,255,255,.75)}
+.mp .acc .br{font-size:12.5px;color:rgba(255,255,255,.65);margin:0 0 16px}
+.mp .acc button{width:100%;border:0;border-radius:999px;padding:13px;font-weight:800;font-size:14.5px;background:linear-gradient(100deg,#f3dca3,#c8a35a);color:#1b1610}
+.mp .box{background:var(--card);border-radius:20px;padding:18px;box-shadow:var(--e1);border:1px solid var(--line);margin:0 0 14px}
+.mp .box h4{margin:0 0 12px;font-size:15px;letter-spacing:-.02em;display:flex;align-items:center;justify-content:space-between}
+.mp .badge{font-size:11.5px;font-weight:800;color:#0c7a43;background:#e3f6ea;border-radius:999px;padding:4px 10px}
+.mp .sub1{font-size:17px;font-weight:800;margin:0 0 4px;letter-spacing:-.02em}
+.mp .sub2{font-size:13px;color:var(--sub);margin:0 0 14px;line-height:1.6}
+.mp .row2{display:flex;gap:8px}
+.mp .row2 button{flex:1;border-radius:999px;padding:11px;font-weight:700;font-size:13.5px;border:1px solid var(--line2);background:var(--paper);color:var(--ink)}
+.mp .hist{list-style:none;margin:0;padding:0}
+.mp .hist li{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-top:1px solid var(--line)}
+.mp .hist li:first-child{border-top:0;padding-top:2px}
+.mp .hist b{display:block;font-size:14px;letter-spacing:-.02em}
+.mp .hist small{display:block;font-size:12px;color:var(--sub);margin-top:2px}
+.mp .hist .r{text-align:right;white-space:nowrap}
+.mp .hist .plus{color:#0c7a43;font-weight:800;font-size:14px}
+.mp .foot{font-size:12px;color:var(--sub);text-align:center;line-height:1.7;margin:6px 0 10px}
+.mp .foot a{color:var(--sub)}
+.mp .acc .em span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mp .badge.off{color:var(--sub);background:var(--paper)}
+.mp .badge.wait{color:#9a6a00;background:#fbf0d4}
+.mp .hist .minus{color:#c0392b;font-weight:800;font-size:14px}
+.mp .lnk{cursor:pointer}
+.mp .empty{font-size:13px;color:var(--sub);margin:0}
+.mp .danger{color:#c0392b !important}
 </style>
 </head>
 <body>
@@ -462,12 +502,13 @@ canvas.thumb{width:100%;border-radius:14px;box-shadow:var(--e2);display:block}
       <p class="hint" data-i="shopHint">1회 = 블로그 글 + 인스타 카드 + 릴스 영상 + 캡션 한 세트</p>
       <div id="plans"></div>
       <p class="note" data-i="shopNote">결제 후 이용권은 자동으로 들어와요.</p>
+      <p class="note" style="opacity:.75"><a style="color:inherit" href="terms.html" target="_blank" rel="noopener" data-i="terms">이용약관</a> · <a style="color:inherit" href="privacy.html" target="_blank" rel="noopener" data-i="privacy">개인정보처리방침</a></p>
     </div>
     <button class="btn ghost" id="backFromShop" data-i="back">돌아가기</button>
   </section>
 </div>
 
-<div class="sticky" id="stickyMake"><div class="in"><button class="btn" id="go" disabled data-i="goEmpty">사진을 넣어 주세요</button></div></div>
+<div class="sticky" id="stickyMake"><div class="in"><button class="btn pick" id="go" data-i="goEmpty">사진을 넣어 주세요</button></div></div>
 <div class="sticky hide" id="stickyRes"><div class="in row"><button class="btn ghost" id="newOne" data-i="newOne">새로 만들기</button></div></div>
 
 <div class="loading hide" id="loading"><div><div class="orbit"><span class="sat"></span><span class="core"></span></div><b id="ldT" data-i="ld1T">사진을 살펴보는 중…</b><p id="ldS" data-i="ld1S">보통 20~40초 걸려요</p><div class="dots"></div></div></div></div>
@@ -476,6 +517,10 @@ canvas.thumb{width:100%;border-radius:14px;box-shadow:var(--e2);display:block}
   <p class="ovs" data-i="ibxS">PC에서 만든 것도 휴대폰에서 그대로 열려요. 30일 동안 보관해요.</p>
   <div id="ibxLogin"></div>
   <div id="ibxList"></div>
+</div></div>
+<div class="ov mp hide" id="mp"><div class="ovin">
+  <div class="ovtop"><b class="ovt" data-i="mpH">내 정보</b><button class="pill" id="mpClose" data-i="close">닫기</button></div>
+  <div id="mpBody" style="margin-top:14px"></div>
 </div></div>
 <div class="toast" id="toast"></div>
 
@@ -487,4 +532,4 @@ canvas.thumb{width:100%;border-radius:14px;box-shadow:var(--e2);display:block}
 </body>
 </html>
 
-<!-- build 2026-12-11d -->
+<!-- build 2026-12-11h -->
