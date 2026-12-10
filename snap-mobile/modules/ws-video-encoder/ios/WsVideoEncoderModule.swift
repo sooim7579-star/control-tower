@@ -343,7 +343,7 @@ public class WsVideoEncoderModule: Module {
     var st = ExtAudioFileCreateWithURL(URL(fileURLWithPath: output) as CFURL, kAudioFileAAC_ADTSType, &dst, nil, AudioFileFlags.eraseFile.rawValue, &ref)
     guard st == noErr, let f = ref else { throw err("aac create \(st)") }
     defer { ExtAudioFileDispose(f) }
-    st = ExtAudioFileSetProperty(f, kExtAudioFilePropertyID_ClientDataFormat, UInt32(MemoryLayout<AudioStreamBasicDescription>.size), &cli)
+    st = ExtAudioFileSetProperty(f, kExtAudioFileProperty_ClientDataFormat, UInt32(MemoryLayout<AudioStreamBasicDescription>.size), &cli)
     if st != noErr { throw err("aac client \(st)") }
     var conv: AudioConverterRef?
     var csz = UInt32(MemoryLayout<AudioConverterRef?>.size)
