@@ -479,7 +479,29 @@ function snapCleanupWorks() {
       ws.deleteRow(i + 2); del++;
     }
   }
+  try { snapPruneLogs_(); } catch (e) {}
   return del;
+}
+
+/** 개인정보처리방침 3번: 생성기록 1년, 로그인 안 한 이용 번호는 마지막 이용 후 1년 */
+function snapPruneLogs_() {
+  var ss = snapSS_(), cut = Date.now() - 365 * 864e5;
+  var g = ss.getSheetByName('생성기록'), n = g ? g.getLastRow() : 0;
+  if (n > 1) {
+    var t = g.getRange(2, 1, n - 1, 1).getValues(), k = 0;
+    while (k < t.length && t[k][0] instanceof Date && t[k][0].getTime() < cut) k++;
+    if (k) g.deleteRows(2, k);
+  }
+  var acc = {}, a = ss.getSheetByName('계정'), an = a ? a.getLastRow() : 0;
+  if (an > 1) a.getRange(2, 1, an - 1, 1).getValues().forEach(function (r) { acc[r[0]] = 1; });
+  var cu = ss.getSheetByName('고객'), cn = cu ? cu.getLastRow() : 0;
+  if (cn > 1) {
+    var v = cu.getRange(2, 1, cn - 1, 6).getValues();
+    for (var i = v.length - 1; i >= 0; i--) {
+      var last = v[i][5] instanceof Date ? v[i][5] : (v[i][1] instanceof Date ? v[i][1] : null);
+      if (!acc[v[i][0]] && last && last.getTime() < cut) cu.deleteRow(i + 2);
+    }
+  }
 }
 
 /** 대표님이 편집기에서 한 번 실행: 드라이브·메일 허용 + 매일 정리 예약 */
@@ -621,6 +643,8 @@ function snapAcctDelete_(owner, acct, tok) {
     if (f) acc.deleteRow(f.getRow());
     var cu = snapSS_().getSheetByName('고객'), g = cu.createTextFinder(owner).matchEntireCell(true).findNext();
     if (g) cu.deleteRow(g.getRow());
+    var lg = snapSS_().getSheetByName('생성기록'), ln = lg ? lg.getLastRow() : 0;
+    if (ln > 1) { var lv = lg.getRange(2, 2, ln - 1, 1).getValues(); for (var q = lv.length - 1; q >= 0; q--) if (lv[q][0] === owner) lg.deleteRow(q + 2); }
   } finally { lock.releaseLock(); }
   return { ok: true };
 }
