@@ -784,7 +784,7 @@ $('#backFromShop').onclick=function(){$('#vShop').classList.add('hide');if(resul
 var TOK=localStorage.getItem('ws_tok')||'',ACCT=null,curWork='',ibxStep='email',ibxEmail='';
 try{ACCT=JSON.parse(localStorage.getItem('ws_acct')||'null')}catch(e){}
 function ownerId(){return ACCT&&ACCT.id||uid()}
-function setLogin(tok,acct){TOK=tok||'';ACCT=acct||null;if(TOK){localStorage.setItem('ws_tok',TOK);localStorage.setItem('ws_acct',JSON.stringify(ACCT))}else{localStorage.removeItem('ws_tok');localStorage.removeItem('ws_acct');localStorage.removeItem('ws_cur');localStorage.removeItem('ws_tab')}$('#loginNudge').classList.toggle('hide',!!TOK||DEMO)}
+function setLogin(tok,acct){TOK=tok||'';ACCT=acct||null;if(TOK){localStorage.setItem('ws_tok',TOK);localStorage.setItem('ws_acct',JSON.stringify(ACCT))}else{localStorage.removeItem('ws_tok');localStorage.removeItem('ws_acct')}$('#loginNudge').classList.toggle('hide',!!TOK||DEMO)}
 function b64Of(blob){return toB64(blob)}
 function jpegOf(el,max,q){var w=el.naturalWidth||el.videoWidth||el.width,h=el.naturalHeight||el.videoHeight||el.height;if(!w||!h)return null;var s=Math.min(1,max/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*s);c.height=Math.round(h*s);c.getContext('2d').drawImage(el,0,0,c.width,c.height);return c.toDataURL('image/jpeg',q).split(',')[1]}
 function showSaved(on){$('#savedBar').classList.toggle('hide',!on)}
@@ -813,7 +813,7 @@ function closeIbx(){$('#ibx').classList.add('hide');document.body.style.overflow
 function drawLogin(){
   var b=$('#ibxLogin');
   if(TOK){b.innerHTML='<div class="acct"><span>'+T('ibxAs',{e:esc(ACCT&&ACCT.email||'')})+'</span><button id="ibxOut">'+T('logout')+'</button></div>';
-    $('#ibxOut').onclick=function(){api('logout',{}).catch(function(){}).then(function(){setLogin(null);drawLogin();api('credits',{}).then(function(j){setCredit(j.credits)});refreshCount();openIbx()})};return}
+    $('#ibxOut').onclick=function(){api('logout',{}).catch(function(){}).then(function(){localStorage.removeItem('ws_cur');localStorage.removeItem('ws_tab');setLogin(null);drawLogin();api('credits',{}).then(function(j){setCredit(j.credits)});refreshCount();openIbx()})};return}
   b.innerHTML='<div class="lgc"><b>'+T('lgH')+'</b><p>'+T('lgS')+'</p>'+
     (ibxStep==='email'?'<input class="t" id="lgEmail" type="email" inputmode="email" autocomplete="email" placeholder="me@example.com" value="'+esc(ibxEmail)+'"><button class="btn" id="lgSend">'+T('lgSend')+'</button>'
      :'<p class="hint">'+T('lgSent',{e:esc(ibxEmail)})+'</p><input class="t code" id="lgCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000"><button class="btn" id="lgGo">'+T('lgGo')+'</button><button class="lnk" id="lgBack">'+T('lgBack')+'</button>')+
@@ -922,4 +922,4 @@ function demoApi(fn,args){
 }
 })();
 
-/* build 2026-12-10u */
+/* build 2026-12-10v */
