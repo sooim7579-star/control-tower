@@ -856,6 +856,12 @@ setLogin(TOK,ACCT);
 function loadJs(src){return new Promise(function(res,rej){if(document.querySelector('script[src="'+src+'"]'))return res();var s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
 function payPlan(p){
   if(!TOK){toast(T('payNeedLogin'));openIbx();return}
+  var phone='';
+  if(p.sub){ /* 정기결제는 페이앱이 휴대폰 번호를 꼭 받아야 해서 먼저 물어봄 */
+    phone=(prompt(T('subPhone'),localStorage.getItem('ws_phone')||'')||'').replace(/\D/g,'');
+    if(!/^01\d{8,9}$/.test(phone)){if(phone)toast(T('subPhoneBad'));return}
+    localStorage.setItem('ws_phone',phone);
+  }
   loadJs('https://lite.payapp.kr/public/api/v2/payapp-lite.js').then(function(){
     PayApp.setDefault('userid',CFG.PAYAPP_USER);PayApp.setDefault('shopname','WannaStar 워나스타');
     var base={goodname:'WannaStar '+p.name,var1:ownerId()+'-'+Date.now().toString(36),var2:'ws|'+p.id+'|'+ownerId(),feedbackurl:CFG.PAY_FEEDBACK,smsuse:'n',skip_cstpage:'y'};
@@ -864,7 +870,7 @@ function payPlan(p){
       var d=new Date(),day=d.getDate(),ex=new Date(d.getFullYear()+2,d.getMonth(),d.getDate());
       base.goodprice=String(p.amount);base.rebillCycleType='Month';base.rebillCycleMonth=String(day>28?90:day);
       base.rebillExpire=ex.getFullYear()+'-'+('0'+(ex.getMonth()+1)).slice(-2)+'-'+('0'+ex.getDate()).slice(-2);
-      PayApp.setParam(base);PayApp.rebill();
+      base.recvphone=phone;PayApp.setParam(base);PayApp.rebill();
     }else{base.price=String(p.amount);PayApp.setParam(base);PayApp.payrequest();}
     toast(T('payAfter'));
   }).catch(function(){toast(T('fail'))});
@@ -896,4 +902,4 @@ function demoApi(fn,args){
 }
 })();
 
-/* build 2026-12-10s */
+/* build 2026-12-10t */
