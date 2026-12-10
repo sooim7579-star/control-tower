@@ -444,5 +444,5 @@ function renderThumbClean(y){
   if(y.sub){x.font='700 32px "'+FB+'"';x.fillStyle='#e9cf8f';x.fillText(y.sub,112,H-70-size-14)}
   return c;
 }
-return {LOOKS:LOOKS,lookOf:lookOf,renderCards:renderCards,makeVideo:makeVideo,renderThumb:renderThumb,ytData:ytData,curTpl:curTpl,premPal:premPal,srcOf:srcOf,smart:smart};
+return {LOOKS:LOOKS,lookOf:lookOf,renderCards:renderCards,makeVideo:makeVideo,renderThumb:renderThumb,ytData:ytData,curTpl:curTpl,premPal:premPal,srcOf:srcOf,smart:smart,wrap:wrap,bwrap:bwrap,rr:rr};
 }

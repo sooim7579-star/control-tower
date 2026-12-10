@@ -21,6 +21,7 @@ import { T, LANG, REMOTE_FONTS } from './src/i18n';
 import { api, initSession, setLogin, session, store, NetError } from './src/api';
 import { iapInit, iapUser } from './src/purchases';
 import Make from './src/screens/Make';
+import { useShorts } from './src/screens/Shorts';
 import { Tabs, TABS, ArtNote, Looks, Blog, Cards, Reel, Yt, Captions } from './src/screens/Result';
 import { Shop, Inbox, MyPage, Loading, Offline } from './src/screens/Panels';
 import { loadPhoto, loadVideo, jpegB64, applyLook, looksList, renderCards, renderThumb, renderVideo, drawer, writeBytes, fontsReady } from './src/draw/engine';
@@ -107,6 +108,7 @@ function Main() {
   const [styleTxt, setStyleTxt] = useState('');
 
   const [view, setView] = useState('make');
+  const [mode, setModeS] = useState('photo');
   const [result, setResult] = useState(null);
   const [curWork, setCurWork] = useState('');
   const [tab, setTabS] = useState('blog');
@@ -134,7 +136,8 @@ function Main() {
       await initSession();
       setLogged(!!session.tok); setAcct(session.acct);
       session.onLogout = () => { setLogged(false); setAcct(null); };
-      const [lk, cs, ts, sty, dr] = await Promise.all([store.get('ws_look'), store.get('ws_card3'), store.get('ws_thumb'), store.get('snap_style'), store.get('ws_draft')]);
+      const [lk, cs, ts, sty, dr, md] = await Promise.all([store.get('ws_look'), store.get('ws_card3'), store.get('ws_thumb'), store.get('snap_style'), store.get('ws_draft'), store.get('ws_mode')]);
+      if (md === 'shorts') setModeS('shorts');
       if (lk) setLook(lk);
       if (cs) setCardStyleS(cs);
       if (ts) setThumbStyleS(ts);
@@ -433,6 +436,11 @@ function Main() {
   }
   async function logoutFromInbox() { try { await api('logout', {}); } catch (e) {} onLoggedOut('mpOutDone'); }
 
+  const scrollTop = () => setTimeout(() => scroll.current && scroll.current.scrollTo({ y: 0, animated: false }), 0);
+  const sh = useShorts({ toast, setLd, setCredit, openShop: () => { openOv('shop'); toast(T('noFree')); }, saveFiles, shareOne, scrollTop });
+  function setMode(m) { if (view !== 'make') return; setModeS(m); store.set('ws_mode', m); }
+  const shortsOn = mode === 'shorts' && view === 'make';
+
   if (!boot) return <View style={{ flex: 1, backgroundColor: C.paper }} />;
   const r = result || {};
   const yt = result ? drawer(mediaRef.current, result, '', cardStyle).ytData() : null;
@@ -443,8 +451,8 @@ function Main() {
           <Header credit={credit} onCredit={() => openOv('shop')} onInbox={() => openOv('ibx')} inboxN={inboxN} onMy={() => openOv('my')} />
           {view === 'result' ? <View style={{ backgroundColor: C.paper, paddingTop: 8, paddingBottom: 10 }}><Tabs tab={tab} setTab={setTab} /></View> : null}
           {offline ? <Offline onRetry={retryNet} /> : null}
-          {view === 'make' ? (
-            <Make media={media} onPick={pick} onRemove={(i) => setMedia((m) => m.filter((_, k) => k !== i))} opts={opts} setOpt={(k, v) => setOpts((o) => ({ ...o, [k]: v }))}
+          {shortsOn && sh.hasRes ? sh.res : view === 'make' ? (
+            <Make mode={mode} setMode={setMode} shortsMake={sh.make} media={media} onPick={pick} onRemove={(i) => setMedia((m) => m.filter((_, k) => k !== i))} opts={opts} setOpt={(k, v) => setOpts((o) => ({ ...o, [k]: v }))}
               place={place} setPlace={setPlace} memo={memo} setMemo={setMemo} styleOn={styleOn} setStyleOn={setStyleOn} styleTxt={styleTxt} setStyleTxt={setStyleTxt}
               loggedIn={logged} onNudge={() => openOv('ibx')} />
           ) : (
@@ -472,7 +480,8 @@ function Main() {
       <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
         <LinearGradient pointerEvents="none" colors={['rgba(245,242,236,0)', C.paper]} locations={[0, 0.38]} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
         <View style={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 16 + insets.bottom, maxWidth: 540, width: '100%', alignSelf: 'center' }}>
-          {view === 'make' ? <Btn title={media.length ? T('goReady') : T('goEmpty')} onPress={go} /> : <Btn kind="ghost" title={T('newOne')} onPress={newOne} />}
+          {shortsOn ? (sh.hasRes ? <Btn kind="ghost" title={sh.newTitle} onPress={sh.newOne} /> : <Btn title={sh.goTitle} onPress={sh.go} />)
+            : view === 'make' ? <Btn title={media.length ? T('goReady') : T('goEmpty')} onPress={go} /> : <Btn kind="ghost" title={T('newOne')} onPress={newOne} />}
         </View>
       </View>
       <Toast msg={toastMsg} bottom={100 + insets.bottom} />

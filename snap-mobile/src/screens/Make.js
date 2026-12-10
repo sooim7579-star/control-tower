@@ -5,6 +5,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Path, Rect } from 'react-native-svg';
 import { C, F, Txt, Sec, SecH, Hint, Label, Input, Seg, Toggle, Icon, ICON } from '../ui/kit';
 import { T } from '../i18n';
+import { Modes, shortsHero } from './Shorts';
 
 const IMG = {
   card1: require('../../assets/web/how-card-1.jpg'), card2: require('../../assets/web/how-card-2.jpg'), card3: require('../../assets/web/how-card-3.jpg'), card4: require('../../assets/web/how-card-4.jpg'),
@@ -13,7 +14,8 @@ const IMG = {
   before: require('../../assets/web/how-before.jpg'), after: require('../../assets/web/how-after.jpg'),
 };
 
-function Hero() {
+function Hero({ shorts }) {
+  const sh = shorts ? shortsHero() : null;
   return (
     <View style={st.hero}>
       <LinearGradient colors={['#3a2f52', 'rgba(20,18,27,0)']} start={{ x: 0.9, y: 0 }} end={{ x: 0.3, y: 0.6 }} style={StyleSheet.absoluteFill} />
@@ -21,10 +23,15 @@ function Hero() {
         <View style={{ width: 18, height: 1, backgroundColor: C.gold2, opacity: 0.7 }} />
         <Txt style={{ fontSize: 11.5, fontFamily: F.b, letterSpacing: 1.6, color: C.gold2 }}>{T('eyebrow').toUpperCase()}</Txt>
       </View>
-      <Txt style={st.h1}>
-        {T('h1a')}{'\n'}{T('h1b')}<Txt style={[st.h1, { color: '#e2c27c' }]}>{T('h1c')}</Txt>{T('h1d')}
-      </Txt>
-      <Txt style={{ color: 'rgba(255,255,255,0.66)', lineHeight: 24, fontSize: 15 }}>{T('lead')}</Txt>
+      {sh ? (
+        <Txt style={st.h1}>{sh.lines.map((l, i) => <React.Fragment key={i}>{i ? '\n' : ''}{l.a}{l.em ? <Txt style={[st.h1, { color: '#e2c27c' }]}>{l.em}</Txt> : null}{l.b || ''}</React.Fragment>)}</Txt>
+      ) : (
+        <Txt style={st.h1}>
+          {T('h1a')}{'\n'}{T('h1b')}<Txt style={[st.h1, { color: '#e2c27c' }]}>{T('h1c')}</Txt>{T('h1d')}
+        </Txt>
+      )}
+      <Txt style={{ color: 'rgba(255,255,255,0.66)', lineHeight: 24, fontSize: 15 }}>{sh ? sh.lead : T('lead')}</Txt>
+      {sh ? null : <>
       <View style={st.show}>
         <Fig src={IMG.card1} label={T('lbCard')} style={{ left: 0, top: 52, width: '40%', aspectRatio: 4 / 5, transform: [{ rotate: '-7deg' }] }} />
         <Fig src={IMG.reel} label={T('lbReel')} style={{ left: '29%', top: 0, width: '40%', aspectRatio: 9 / 16, zIndex: 2 }} />
@@ -35,6 +42,7 @@ function Hero() {
           <View key={k} style={st.chip}><Txt style={{ fontSize: 12, fontFamily: F.sb, color: 'rgba(255,255,255,0.82)' }}>{T(k)}</Txt></View>
         ))}
       </View>
+      </>}
     </View>
   );
 }
@@ -110,10 +118,12 @@ function OutIcon({ d, k }) {
   return <Icon><Rect x="3" y="5.5" width="18" height="13" rx="3" /><Path d="M10.5 9.5v5l4-2.5z" /></Icon>;
 }
 
-export default function Make({ media, onPick, onRemove, opts, setOpt, place, setPlace, memo, setMemo, styleOn, setStyleOn, styleTxt, setStyleTxt, loggedIn, onNudge }) {
+export default function Make({ mode, setMode, shortsMake, media, onPick, onRemove, opts, setOpt, place, setPlace, memo, setMemo, styleOn, setStyleOn, styleTxt, setStyleTxt, loggedIn, onNudge }) {
   return (
     <View>
-      <Hero />
+      <Hero shorts={mode === 'shorts'} />
+      <Modes mode={mode} setMode={setMode} />
+      {mode === 'shorts' ? shortsMake : <>
       {!loggedIn ? (
         <Pressable onPress={onNudge} style={st.nudge}>
           <View style={{ flex: 1 }}>
@@ -176,6 +186,7 @@ export default function Make({ media, onPick, onRemove, opts, setOpt, place, set
         ))}
       </View>
       <Txt style={st.foot}>{T('foot')}</Txt>
+      </>}
     </View>
   );
 }

@@ -94,7 +94,7 @@ export function makeDraw(ENV){
 var document=ENV.document,CFG=ENV.CFG,T=ENV.T,LANG=ENV.LANG,FB=ENV.FB,FD=ENV.FD,FDW=ENV.FDW,SERIF='"Instrument Serif"';
 var media=ENV.media,result=ENV.result,cardStyle=ENV.cardStyle||'auto',thumbStyle=ENV.thumbStyle||'impact';
 ${body}
-return {LOOKS:LOOKS,lookOf:lookOf,renderCards:renderCards,makeVideo:makeVideo,renderThumb:renderThumb,ytData:ytData,curTpl:curTpl,premPal:premPal,srcOf:srcOf,smart:smart};
+return {LOOKS:LOOKS,lookOf:lookOf,renderCards:renderCards,makeVideo:makeVideo,renderThumb:renderThumb,ytData:ytData,curTpl:curTpl,premPal:premPal,srcOf:srcOf,smart:smart,wrap:wrap,bwrap:bwrap,rr:rr};
 }
 `;
 fs.writeFileSync(path.join(OUT, 'webdraw.js'), file);

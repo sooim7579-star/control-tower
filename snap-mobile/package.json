@@ -15,7 +15,6 @@
     "expo-haptics": "~58.0.8",
     "expo-image-manipulator": "~58.0.16",
     "expo-image-picker": "~58.0.10",
-    "expo-image-sequence-encoder": "^0.1.16",
     "expo-linear-gradient": "~58.0.4",
     "expo-localization": "~58.0.5",
     "expo-media-library": "~58.0.15",
@@ -37,14 +36,5 @@
     "ios": "expo start --ios",
     "web": "expo start --web"
   },
-  "private": true,
-  "expo": {
-    "autolinking": {
-      "android": {
-        "exclude": [
-          "expo-image-sequence-encoder"
-        ]
-      }
-    }
-  }
+  "private": true
 }
