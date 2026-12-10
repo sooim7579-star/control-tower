@@ -362,7 +362,7 @@ function next(){
 var STOP=0;function stopAll(){STOP++;RUN=null;JOBS=[]}
 
 /* ---------- 한 장면 그리기 ---------- */
-var FW=W.FB,FDISP=W.FD,FDW=W.FDW||'900 ',SERIF=W.SERIFK;
+var FW=W.FB,FDISP=W.FB,FDW='900 ',SERIF=W.SERIFK; // 쇼츠 제목은 본문 글꼴 가장 굵게(깔끔)
 function subAt(c,ta){var s=c.subs||[];for(var i=0;i<s.length;i++)if(ta>=s[i].s&&ta<s[i].e)return s[i];return null}
 function lines2(x,txt,maxW,max){var w=W.bwrap(x,txt,maxW);if(w.length<=max)return w;return W.wrap(x,txt,maxW).slice(0,max)}
 function fitFont(x,txt,font,size,min,maxW,max){for(var s=size;s>=min;s-=4){x.font=font.replace('{s}',s);var l=lines2(x,txt,maxW,99);if(l.length<=max)return {s:s,l:l}}x.font=font.replace('{s}',min);return {s:min,l:lines2(x,txt,maxW,max)}}
@@ -374,7 +374,8 @@ function richLine(x,l,cx,y,hl,col,hc,stroke){ // 한 줄 가운데 정렬 + 강�
 /* 칸 안에 영상 넣기: 모양이 많이 다르면(세로 영상을 가로 칸에) 잘리지 않게 통째로, 아니면 꽉 채움 */
 function panel(x,fr,m,X,Y,w,h,fx){
   var dw=m.dw,dh=m.dh,ar=dw/dh,pr=w/h;x.save();x.beginPath();x.rect(X,Y,w,h);x.clip();
-  if(ar<pr*.7||ar>pr*1.6){x.fillStyle='#14121c';x.fillRect(X,Y,w,h);var s=Math.min(w/dw,h/dh),cw=dw*s,ch=dh*s;drawRot(x,fr,m.rot,X+(w-cw)/2,Y+(h-ch)/2,cw,ch)}
+  if(ar<pr*.7||ar>pr*1.6){x.fillStyle='#14121c';x.fillRect(X,Y,w,h);var sb=Math.max(w/dw,h/dh)*1.1,bw=dw*sb,bh=dh*sb;try{x.filter='blur(36px) brightness(.55) saturate(1.2)'}catch(e){}drawRot(x,fr,m.rot,X+(w-bw)/2,Y+(h-bh)/2,bw,bh);try{x.filter='none'}catch(e){}
+    var s=Math.min(w/dw,h/dh),cw=dw*s,ch=dh*s;x.save();x.shadowColor='rgba(0,0,0,.45)';x.shadowBlur=30;drawRot(x,fr,m.rot,X+(w-cw)/2,Y+(h-ch)/2,cw,ch);x.restore()}
   else{var s2=Math.max(w/dw,h/dh),cw2=dw*s2,ch2=dh*s2,f=fx==null?.5:fx;drawRot(x,fr,m.rot,Math.min(X,Math.max(X+w-cw2,X+w/2-f*cw2)),Y+(h-ch2)/2,cw2,ch2)}
   x.restore();
 }
@@ -418,7 +419,7 @@ function drawSub(x,c,ta,Wd,cy,still,k){
   x.font=sty==='serif'?'700 70px "'+SERIF+'"':'900 76px "'+FW+'"';
   var L=lines2(x,s.t,Wd*.84/(k||1),2),lh=sty==='serif'?90:94,y0=-(L.length-1)*lh/2+lh*.32;
   if(sty==='box'){L.forEach(function(l,i){var lw=x.measureText(l).width;x.fillStyle='rgba(12,11,18,.8)';W.rr(x,-lw/2-26,y0+i*lh-lh*.74,lw+52,lh,16);x.fill()});L.forEach(function(l,i){richLine(x,l,0,y0+i*lh,s.k,'#fff','#FFE135',0)})}
-  else if(sty==='serif'){x.shadowColor='rgba(0,0,0,.7)';x.shadowBlur=18;L.forEach(function(l,i){richLine(x,l,0,y0+i*lh,s.k,'#fff','#F3DCA3',0)})}
+  else if(sty==='serif'){x.shadowColor='rgba(0,0,0,.85)';x.shadowBlur=24;x.textAlign='left';L.forEach(function(l,i){x.lineWidth=6;x.strokeStyle='rgba(0,0,0,.35)';x.lineJoin='round';x.strokeText(l,-x.measureText(l).width/2,y0+i*lh)});L.forEach(function(l,i){richLine(x,l,0,y0+i*lh,s.k,'#fff','#F3DCA3',0)})}
   else L.forEach(function(l,i){richLine(x,l,0,y0+i*lh,s.k,'#fff','#FFE135',16)});
   x.restore();
 }
