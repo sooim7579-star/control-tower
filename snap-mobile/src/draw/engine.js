@@ -2,7 +2,7 @@
 import { Skia, ImageFormat } from '@shopify/react-native-skia';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import { File, Directory, Paths } from 'expo-file-system';
-import { encode as encodeVideo } from 'expo-image-sequence-encoder';
+import { encodeVideo } from './videoEncoder';
 import { CanvasEl, ImageEl, fakeDocument } from './canvas2d';
 import { makeDraw } from '../gen/webdraw';
 import { loadBundledFonts } from './fonts';
