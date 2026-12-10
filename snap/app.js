@@ -323,6 +323,7 @@ function renderThumb(y){
   var gb=x.createLinearGradient(0,H*.55,0,H);gb.addColorStop(0,'rgba(0,0,0,0)');gb.addColorStop(1,'rgba(0,0,0,.55)');x.fillStyle=gb;x.fillRect(0,0,W,H);
   var size=132;x.font=FDW+size+'px "'+FD+'"';var ls=wrap(x,y.thumb,W*0.62).slice(0,3);
   while(size>84&&ls.some(function(l){return x.measureText(l).width>W*0.62})){size-=8;x.font=FDW+size+'px "'+FD+'"';ls=wrap(x,y.thumb,W*0.62).slice(0,3)}
+  if(ls.length>1){var bw=x.measureText(y.thumb).width/ls.length*1.12,l2=wrap(x,y.thumb,bw);if(l2.length===ls.length)ls=l2}
   var lh=size*1.12,top=H/2-(ls.length*lh)/2+size*0.8-(y.sub?36:0);
   x.lineJoin='round';
   ls.forEach(function(l,i){var yy=top+i*lh;x.lineWidth=size*0.16;x.strokeStyle='#000';x.strokeText(l,64,yy);x.fillStyle=i===ls.length-1?'#ffd23f':'#fff';x.fillText(l,64,yy)});
