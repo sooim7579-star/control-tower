@@ -21,7 +21,7 @@ function api(fn,args){
   return fetch(CFG.API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({app:'snap',fn:fn,uid:uid(),tok:(typeof TOK!=='undefined'&&TOK)||'',args:args||{}})})
     .then(function(r){return r.json()}).then(function(j){if(j&&j.relogin&&typeof setLogin==='function'){setLogin(null)}if(j&&j.error)throw new Error(j.error);return j});
 }
-function setCredit(n){$('#credit').innerHTML=T('credit')+' <b>'+(n==null?'-':n)+'</b>'}
+function setCredit(n){$('#credit').innerHTML='<span class="lbl">'+T('credit')+'</span> <b>'+(n==null?'-':n)+'</b>'}
 function seg(id,key){$$(id+' button').forEach(function(b){b.onclick=function(){$$(id+' button').forEach(function(x){x.classList.remove('on')});b.classList.add('on');opts[key]=b.dataset.v;saveDraft()}})}
 function saveDraft(){try{localStorage.setItem('ws_draft',JSON.stringify({place:($('#place')||{}).value||'',memo:($('#memo')||{}).value||'',opts:opts}))}catch(e){}}
 function copyText(t){
@@ -810,18 +810,34 @@ function openShop(){
   $('#plans').innerHTML=ps.length?ps.map(function(p,i){return '<div class="plan'+(p.best?' best':'')+'"><div>'+(p.best?'<span class="bestTag">'+T('planBest')+'</span>':'')+'<b>'+esc(p.name)+'</b><small>'+esc(p.desc)+'</small></div><button class="btn" style="width:auto;padding:11px 16px;font-size:15px" data-k="'+i+'">'+esc(p.price)+'</button></div>'}).join(''):'<p class="hint">'+T(NATIVE?'shopApp':'shopSoon')+'</p>';
   $$('#plans [data-k]').forEach(function(b){b.onclick=function(){var p=ps[+b.dataset.k];if(!p)return;if(p.amount)return payPlan(p);if(p.rc)return payIntl(p);if(p.url)location.href=p.url.replace('{uid}',encodeURIComponent(ownerId()))}});
 }
-$('#credit').onclick=function(){if(TOK&&!DEMO)openMy();else openShop()};
+$('#credit').onclick=openShop;$('#myBtn').onclick=openMy;
 
 /* ---------- 내 정보(마이페이지): 남은 횟수·구독·결제 내역·개인정보 ---------- */
 function fmtD(t,hm){if(!t)return '';var d=new Date(t),p=function(x){return ('0'+x).slice(-2)};return d.getFullYear()+'.'+(d.getMonth()+1)+'.'+d.getDate()+(hm?' '+p(d.getHours())+':'+p(d.getMinutes()):'')}
 function planLabel(id){var p=(CFG.PLANS||[]).filter(function(x){return x.id===id})[0];if(LANG==='ko'&&p)return p.name;var q=(CFG.PLANS_INTL||[]).filter(function(x){return x.id===id})[0];return q?T(q.sub?'planSubName':'planName',{n:q.n}):id}
 function nextPay(day){var d=new Date(),y=d.getFullYear(),m=d.getMonth(),last=function(y,m){return new Date(y,m+1,0).getDate()},dd=function(y,m){return Math.min(day>28?31:day,last(y,m))};if(d.getDate()>=dd(y,m)){m++;if(m>11){m=0;y++}}return new Date(y,m,dd(y,m)).getTime()}
 function money(v){v=String(v||'');return /^\d+$/.test(v)?Number(v).toLocaleString('ko-KR')+(LANG==='ko'?'원':' KRW'):v}
-function openMy(){$('#mp').classList.remove('hide');document.body.style.overflow='hidden';$('#mpBody').innerHTML='<p class="hint" style="text-align:center;padding:30px 0">'+T('ibxLoading')+'</p>';
+function openMy(){$('#mp').classList.remove('hide');document.body.style.overflow='hidden';if(!TOK||DEMO)return drawGuest();$('#mpBody').innerHTML='<p class="hint" style="text-align:center;padding:30px 0">'+T('ibxLoading')+'</p>';
   api('myInfo',{}).then(drawMy).catch(function(e){$('#mpBody').innerHTML='<p class="hint">'+esc(e.message||T('fail'))+'</p>'})}
 function closeMy(){$('#mp').classList.add('hide');document.body.style.overflow=''}
 $('#mpClose').onclick=closeMy;
 function myOut(msg){localStorage.removeItem('ws_cur');localStorage.removeItem('ws_tab');setLogin(null);closeMy();api('credits',{}).then(function(j){setCredit(j.credits)}).catch(function(){});refreshCount();toast(T(msg))}
+function helpBox(){return '<div class="box"><h4>'+T('mpHelp')+'</h4><ul class="lk">'+
+  '<li data-act="ibx">'+T('mpGoWorks')+'<span>›</span></li>'+
+  '<li data-go="/terms.html#refund">'+T('mpRefundPol')+'<span>›</span></li>'+
+  '<li data-go="/terms.html">'+T('mpTerms')+'<span>›</span></li>'+
+  '<li data-go="/privacy.html">'+T('mpPolicy')+'<span>›</span></li>'+
+  '<li data-act="mail">'+T('mpAsk')+'<span>support@sumandshim.com ›</span></li></ul></div>'}
+function bindHelp(){
+  $$('#mpBody [data-go]').forEach(function(x){x.onclick=function(){window.open(x.dataset.go,'_blank')}});
+  $$('#mpBody [data-act]').forEach(function(x){x.onclick=function(){var a=x.dataset.act;if(a==='ibx'){closeMy();openIbx()}else if(a==='mail'){location.href='mailto:support@sumandshim.com?subject='+encodeURIComponent(T('mpAskSubj'))}else if(a==='login'){closeMy();openIbx()}else if(a==='shop'){closeMy();openShop()}}});
+}
+function drawGuest(){
+  var h='<div class="acc"><p class="k">'+T('mpGuestK')+'</p><p class="n" style="font-size:24px;margin:6px 0 8px">'+T('mpGuestT')+'</p><p class="br">'+T('mpGuestS')+'</p><button data-act="login">'+T('mpLogin')+'</button></div>';
+  if(!NATIVE)h+='<div class="box"><ul class="lk"><li data-act="shop">'+T('mpBuy')+'<span>›</span></li></ul></div>';
+  h+=helpBox();
+  $('#mpBody').innerHTML=h;bindHelp();
+}
 function drawMy(j){
   setCredit(j.left);
   var h='<div class="acc"><p class="em"><span>'+esc(j.email)+'</span></p><p class="k">'+T('mpLeft')+'</p><p class="n">'+j.left+'<small>'+T('mpTimes')+'</small></p><p class="br">'+T('mpSplit',{f:j.free,p:j.paid})+'</p>'+(NATIVE?'':'<button id="mpBuy">✦ '+T('mpBuy')+'</button>')+'</div>';
@@ -840,13 +856,12 @@ function drawMy(j){
   h+='</div><div class="box"><h4>'+T('mpPriv')+'</h4><ul class="hist">';
   h+='<li><div><b>'+T('mpEmail')+'</b><small>'+esc(j.email)+(j.joined?' · '+T('mpJoined',{d:fmtD(j.joined)}):'')+'</small></div></li>';
   h+='<li><div><b>'+T('mpWorks')+'</b><small>'+T('mpWorksInfo',{n:j.works})+'</small></div></li>';
-  h+='<li class="lnk" data-go="/privacy.html"><div><b>'+T('mpPolicy')+'</b><small>'+T('mpPolicyS')+'</small></div><div class="r"><span style="color:var(--sub)">›</span></div></li>';
-  h+='<li class="lnk" data-go="/terms.html"><div><b>'+T('mpTerms')+'</b><small>'+T('mpTermsS')+'</small></div><div class="r"><span style="color:var(--sub)">›</span></div></li>';
   h+='</ul><div class="row2" style="margin-top:12px"><button id="mpOut">'+T('logout')+'</button><button id="mpDel" class="danger">'+T('mpDel')+'</button></div></div>';
+  h=h.replace('<div class="box"><h4>'+T('mpPriv')+'</h4>',helpBox()+'<div class="box"><h4>'+T('mpPriv')+'</h4>');
   h+='<p class="foot">'+T('mpFoot')+'</p>';
   $('#mpBody').innerHTML=h;
   if($('#mpBuy'))$('#mpBuy').onclick=function(){closeMy();openShop()};
-  $$('#mpBody [data-go]').forEach(function(x){x.onclick=function(){window.open(x.dataset.go,'_blank')}});
+  bindHelp();
   $$('#mpBody [data-cancel]').forEach(function(x){x.onclick=function(){if(!confirm(T('mpCancelQ')))return;x.disabled=true;api('subCancel',{no:x.dataset.cancel}).then(function(r){toast(T(r.state==='해지'?'mpCancelDone':'mpCancelWait'));openMy()}).catch(function(e){x.disabled=false;toast(e.message||T('fail'))})}});
   $('#mpOut').onclick=function(){api('logout',{}).catch(function(){}).then(function(){myOut('mpOutDone')})};
   $('#mpDel').onclick=function(){if(!confirm(T('mpDelQ')))return;if(!confirm(T('mpDelQ2')))return;api('acctDelete',{}).then(function(){myOut('mpDelDone')}).catch(function(e){toast(e.message||T('fail'))})};
