@@ -928,8 +928,20 @@ setLogin(TOK,ACCT);
 
 /* 페이앱 결제: 로그인한 계정에 이용권이 들어가도록 계정 번호를 함께 보냄 */
 function loadJs(src){return new Promise(function(res,rej){if(document.querySelector('script[src="'+src+'"]'))return res();var s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
+/* 결제 방법 고르기: 네이버페이·애플페이는 카드번호 없이 바로, 정기 구독은 카드 전용이라 바로 카드 */
 function payPlan(p){
   if(!TOK){toast(T('payNeedLogin'));openIbx();return}
+  if(p.sub)return payGo(p,'');
+  var ap=!!window.ApplePaySession||/iPhone|iPad|iPod/.test(navigator.userAgent);
+  var g=document.createElement('div');g.className='gsh pm';
+  g.innerHTML='<div class="in"><h3>'+T('pmH')+'</h3><p class="sub">'+esc(p.name)+' · <b>'+esc(p.price)+'</b></p><div class="pms">'+
+    '<button class="pmb nv" data-t="naverpay"><i>N</i><span>'+T('pmNaver')+'</span></button>'+
+    (ap?'<button class="pmb ap" data-t="applepay"><i><svg viewBox="0 0 24 24" width="17" height="17" fill="#fff"><path d="M16.4 12.6c0-2.4 2-3.5 2-3.6-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9s-1.8-.9-3-.8c-1.6 0-3 .9-3.8 2.3-1.6 2.8-.4 6.9 1.2 9.1.8 1.1 1.7 2.3 2.9 2.3 1.1 0 1.6-.7 3-.7s1.8.7 3 .7 2-1.1 2.8-2.2c.9-1.3 1.2-2.5 1.3-2.6-.1 0-2.5-.9-2.5-3.6zM14.1 5.5c.6-.8 1.1-1.8 1-2.9-.9 0-2.1.6-2.7 1.4-.6.7-1.1 1.8-1 2.8 1 .1 2.1-.5 2.7-1.3z"/></svg></i><span>'+T('pmApple')+'</span></button>':'')+
+    '<button class="pmb cd" data-t=""><i>₩</i><span>'+T('pmCard')+'</span></button></div><p class="pmn">'+T('pmNote')+'</p></div>';
+  g.onclick=function(e){if(e.target===g)g.remove();var b=e.target.closest&&e.target.closest('.pmb');if(b){g.remove();payGo(p,b.dataset.t)}};
+  document.body.appendChild(g);
+}
+function payGo(p,ptype){
   var phone='';
   if(p.sub){ /* 정기결제는 페이앱이 휴대폰 번호를 꼭 받아야 해서 먼저 물어봄 */
     phone=(prompt(T('subPhone'),localStorage.getItem('ws_phone')||'')||'').replace(/\D/g,'');
@@ -939,6 +951,7 @@ function payPlan(p){
   loadJs('https://lite.payapp.kr/public/api/v2/payapp-lite.js').then(function(){
     PayApp.setDefault('userid',CFG.PAYAPP_USER);PayApp.setDefault('shopname','WannaStar 워나스타');
     var base={goodname:'WannaStar '+p.name,var1:ownerId()+'-'+Date.now().toString(36),var2:'ws|'+p.id+'|'+ownerId(),feedbackurl:CFG.PAY_FEEDBACK,smsuse:'n',skip_cstpage:'y'};
+    if(ptype)base.openpaytype=ptype;
     if(p.sub){
       /* 월 정기결제: 오늘 날짜에 매달 결제(29~31일은 말일), 2년 뒤 만료 */
       var d=new Date(),day=d.getDate(),ex=new Date(d.getFullYear()+2,d.getMonth(),d.getDate());
