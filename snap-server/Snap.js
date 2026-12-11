@@ -20,6 +20,10 @@ function snapHandle_(b) {
     else if (b.fn === 'generate') out = snapGenerate_(owner, a);
     else if (b.fn === 'shorts') out = snapShorts_(owner, a);
     else if (b.fn === 'shortsLog') out = snapShortsLog_(owner, a);
+    else if (b.fn === 'week') out = snapWeek_(owner, a);
+    else if (b.fn === 'weekDay') out = snapWeekDay_(owner, a);
+    else if (b.fn === 'shopGet') out = snapShopGet_(owner);
+    else if (b.fn === 'shopSave') out = snapShopSave_(owner, a);
     else if (b.fn === 'loginStart') out = snapLoginStart_(a);
     else if (b.fn === 'loginVerify') out = snapLoginVerify_(uid, a);
     else if (b.fn === 'loginGoogle') out = snapLoginGoogle_(uid, a);
@@ -152,6 +156,7 @@ function snapPrompt_(a, imgs) {
   var AD = {
     sponsored: '협찬·체험단 글이다. 블로그 글 맨 앞 문단과 인스타 캡션 맨 앞에 "업체로부터 제품(서비스)을 제공받아 작성한 후기"임을 분명히 밝혀라(공정위 추천·보증 심사지침). 캡션 첫 줄은 "[협찬]"으로 시작.',
     own: '직접 돈 내고 이용한 글이다. 제목이나 첫 문단에 "내돈내산"을 넣어라. 협찬·광고·제공받았다는 표현은 절대 쓰지 마라.',
+    shop: '가게 주인이 직접 올리는 자기 홍보 글이라 따로 광고 표기는 필요 없다.',
     none: '광고 관련 문구는 넣지 마라.'
   };
   var n = imgs.length;
@@ -199,7 +204,8 @@ function snapPrompt_(a, imgs) {
     sys += '\n\n[LANGUAGE OVERRIDE — highest priority] The user\'s language is ' + LN[a.lang] + '. Write EVERY output field (title, blog, tags, cards, reel, ig_caption, hashtags, threads) natively in ' + LN[a.lang] + ', as a local creator would. Ignore the Korean/Naver specifics above: optimise the blog for Google search instead of Naver; 내돈내산 means "paid for it myself" (say it naturally in that language); for sponsored posts use the local disclosure convention ' + (ADX[a.lang] || '#ad') + ' at the very start of the blog and caption. Character limits above are for Korean: for alphabetic languages allow about 1.8x the characters (card cover title ≤ 36 chars, other card titles ≤ 26, reel lines ≤ 30). Hashtags in that language. Same JSON format.';
   }
   if (a.style) sys += '\n\n[사용자 말투 예시 — 문체·어미·이모지 습관을 따라 하되 내용은 베끼지 마라]\n' + String(a.style).slice(0, 3000);
-  var info = '장소·상품 이름: ' + String(a.place || '').slice(0, 80) + '\n메모: ' + (String(a.memo || '').slice(0, 500) || '없음') +
+  var shopInfo = (typeof snapShopInfo_ === 'function') ? snapShopInfo_(a.shop) : '';
+  var info = '장소·상품 이름: ' + String(a.place || '').slice(0, 80) + '\n메모: ' + (String(a.memo || '').slice(0, 500) || '없음') + (shopInfo ? '\n\n' + shopInfo : '') +
     '\n사진 종류: ' + (a.kinds || []).slice(0, n).map(function (k, i) { return '사진' + (i + 1) + '=' + (k === 'video' ? '영상의 한 장면' : '사진'); }).join(', ');
   var content = [{ type: 'text', text: info }];
   imgs.forEach(function (d, i) { content.push({ type: 'text', text: '사진 ' + (i + 1) }); content.push({ type: 'image_url', image_url: { url: d } }); });
@@ -322,6 +328,7 @@ function snapLoginDone_(uid, email) {
   if (f) { row = f.getRow(); acc.getRange(row, 4).setValue(now_()); }
   else { acc.appendRow([aid, email, now_(), now_(), '']); row = acc.getLastRow(); }
   var merged = snapMerge_(uid, aid, acc, row);
+  if (typeof snapShopMerge_ === 'function' && uid !== aid) snapShopMerge_(uid, aid);
   var tok = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '').slice(0, 16);
   snapSheet_('세션', ['토큰', '계정ID', '만든시각']).appendRow([tok, aid, now_()]);
   return { tok: tok, acct: { id: aid, email: snapMask_(email) }, credits: snapUser_(aid).left, merged: merged };
