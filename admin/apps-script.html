@@ -1,0 +1,140 @@
+<script>
+/* ---------------- 앱 관리실 ---------------- */
+(function(){
+var q=function(s){return document.querySelector(s)};
+var call=function(fn){var a=[].slice.call(arguments,1);return new Promise(function(res,rej){var r=google.script.run.withSuccessHandler(res).withFailureHandler(rej);r[fn].apply(r,a)})};
+var E=function(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
+var msg=function(e){return (e&&e.message)||String(e)};
+var won=function(n){return n==null?'–':'₩'+Math.round(n).toLocaleString('ko-KR')};
+var num=function(n){return n==null?'–':Number(n).toLocaleString('ko-KR')};
+var D=null,mode='v',busy=false;
+var PLAN={s10:'이용권 10회',s30:'이용권 30회',s100:'이용권 100회',m30:'월 구독 30회'};
+var planName=function(p){return PLAN[p]||p};
+function ico(a,size){var i=E('div','aico',a.icon?'':a.ch);i.style.background=a.icon?'url('+a.icon+') center/cover':'linear-gradient(140deg,'+a.color+','+a.color+'99)';if(size){i.style.width=i.style.height=size+'px'}return i}
+function delta(a,b,unit){if(a==null||b==null)return '';var d=a-b;if(!d)return '어제와 같아요';return (d>0?'▲ ':'▼ ')+Math.abs(d).toLocaleString('ko-KR')+(unit||'')+' 어제보다'}
+function status(a){
+  var m=a.memo||'';
+  if(/오류|막힘|반려/.test(m))return ['b',m];
+  if(/심사|대기|출시/.test(m))return ['w',m];
+  if(m)return ['i',m];
+  if(a.ver)return ['',a.ver+' 출시 중'];
+  return ['m','연결 전'];
+}
+function kpis(){
+  var k=D.kpi,b=q('#aaKpi');b.innerHTML='';
+  var add=function(h,v,s,cls,sc){var d=E('div','ak ac'+(cls?' '+cls:''));d.append(E('h4',null,h),E('b',null,v));var sm=E('small',sc||null,s);d.append(sm);b.append(d)};
+  add('오늘 방문',num(k.visit),delta(k.visit,k.visitY,'명'),'',k.visit>=k.visitY?'up':'dn');
+  add('새 가입',num(k.sign)+'명',delta(k.sign,k.signY,'명'),'',k.sign>=k.signY?'up':'dn');
+  add('오늘 매출',won(k.paid),'결제 '+k.payCnt+'건');
+  add('오늘 사용',num(k.use)+'회','만들기 성공','wide');
+  add('대표님이 처리할 일',k.todo+'건',k.todo?'환불 '+k.refundOpen+'건 포함':'지금은 없어요','hot wide');
+}
+function inbox(){
+  var b=q('#aaInbox');b.innerHTML='';q('#aaInboxT').textContent='처리할 일 '+D.inbox.length;
+  var n=q('#nApps');if(n){n.hidden=!D.inbox.length;n.textContent=D.inbox.length}
+  if(!D.inbox.length){b.append(E('div','aempty','처리할 일이 없어요. 새 환불 요청·해지 요청이 오면 여기에 떠요.'));return}
+  D.inbox.forEach(function(it){
+    var li=E('div','ali'),t=E('div','t');li.style.alignItems='flex-start';li.append(ico(it,34),t);
+    if(it.kind==='refund'){
+      var k=E('div','k','환불 요청 · '+it.app);k.style.color='#d2477a';
+      t.append(k,E('b',null,planName(it.plan)+' · '+won(Number(it.amt)||null)));
+      t.append(E('p',null,'사유: '+it.why+(it.detail?' ('+it.detail+')':'')+' · 남은 횟수 '+it.left+' · '+it.at));
+      t.append(E('p',null,'계정 '+it.who+' · 결제번호 '+it.id));
+      var ac=E('div','aacts'),ok=E('button','ab d','환불 승인'),no=E('button','ab r','거절'),st=E('p');
+      var go=function(act){if(!confirm(it.app+' '+planName(it.plan)+' 환불을 '+act+'할까요?'+(act==='승인'?'\n(페이앱 연동키 연결 전에는 결정만 기록되고, 실제 돈 돌려주기는 연결 후 자동으로 돼요)':'')))return;ok.disabled=no.disabled=true;st.textContent='처리 중…';
+        call('decideRefund',it.app,it.row,it.id,act,'').then(function(){st.textContent=act+'으로 기록했어요. 고객 마이페이지에도 '+act+'으로 보여요.';li.style.opacity=.55}).catch(function(e){st.textContent=msg(e);ok.disabled=no.disabled=false})};
+      ok.onclick=function(){go('승인')};no.onclick=function(){go('거절')};
+      ac.append(ok,no);t.append(ac,st);
+    }else if(it.kind==='sub'){
+      var k2=E('div','k','구독 해지 요청 · 페이앱');k2.style.color='#a86d06';
+      t.append(k2,E('b',null,it.app+' '+planName(it.plan)),E('p',null,'정기결제번호 '+it.no+' · 페이앱 연동키가 연결되면 자동으로 해지돼요'));
+      var ac2=E('div','aacts'),b2=E('button','ab g','해지 완료로 표시'),s2=E('p');
+      b2.onclick=function(){b2.disabled=true;call('markSubCancelled',it.app,it.row,it.no).then(function(){s2.textContent='해지로 표시했어요.';li.style.opacity=.55}).catch(function(e){s2.textContent=msg(e);b2.disabled=false})};
+      ac2.append(b2);t.append(ac2,s2);
+    }else{
+      var k3=E('div','k','확인 필요 · '+it.app);k3.style.color='#c43838';t.append(k3,E('b',null,it.text));
+    }
+    b.append(li);
+  });
+}
+function apps(){
+  var tb=q('#aaTbl'),ls=q('#aaList');tb.innerHTML='';ls.innerHTML='';q('#aaCnt').textContent='앱 '+D.apps.length+'개';
+  D.apps.forEach(function(a){
+    var s=status(a);
+    var tr=E('tr'),c0=E('td'),an=E('div','an'),nm=E('div');nm.append(E('b',null,a.name),E('small',null,a.plat||''));an.append(ico(a,32),nm);c0.append(an);
+    var c1=E('td','st');c1.append(E('span','apill '+s[0],s[1]));
+    tr.append(c0,c1,E('td',null,num(a.visit)),E('td',null,num(a.sign)),E('td',null,num(a.use)),E('td',null,a.paid==null?'–':won(a.paid)),E('td',null,a.rcnt?a.rating.toFixed(1)+' ('+a.rcnt+')':'–'));
+    tr.onclick=function(){detail(a)};tb.append(tr);
+    var li=E('div','ali arow'),t=E('div','t');li.append(ico(a,36),t);
+    t.append(E('b',null,a.name));
+    var bits=[];if(a.visit!=null)bits.push('방문 '+num(a.visit));if(a.sign!=null)bits.push('가입 '+num(a.sign));if(a.paid)bits.push('매출 '+won(a.paid));if(!bits.length)bits.push(a.plat||'숫자 연결 전');
+    t.append(E('p',null,bits.join(' · ')));li.append(E('span','apill '+s[0],s[1]));li.onclick=function(){detail(a)};ls.append(li);
+  });
+  var nw=q('#aaNew');nw.innerHTML='';
+  if(D.newApple&&D.newApple.length){
+    var h=E('p',null,'앱스토어에 있는데 목록에 없는 앱 '+D.newApple.length+'개');h.style.cssText='font-size:12.5px;font-weight:700;color:#5d716b;margin:14px 0 4px';nw.append(h);
+    D.newApple.forEach(function(p){var li=E('div','ali'),t=E('div','t');li.append(ico({icon:p.icon,ch:p.name.charAt(0),color:'#8b9c97'},30),t);t.append(E('b',null,p.name));
+      var b=E('button','ab g','목록에 추가');b.onclick=function(){b.disabled=true;call('addApp',{name:p.name,apple:p.id}).then(function(){load(true)}).catch(function(e){b.textContent=msg(e)})};li.append(b);nw.append(li)});
+  }
+  q('#aaErr').textContent=(D.errs||[]).join(' / ');
+}
+function chart(){
+  var b=q('#aaChart'),lg=q('#aaLeg');b.innerHTML='';lg.innerHTML='';
+  var key=mode==='v'?'vdays':'pdays';
+  var ser=D.apps.filter(function(a){return a[key]&&a[key].some(function(v){return v})}).map(function(a){return {name:a.name,color:a.color,v:a[key]}});
+  ser.sort(function(x,y){return y.v.reduce(function(s,v){return s+v},0)-x.v.reduce(function(s,v){return s+v},0)});
+  if(ser.length>4){var rest={name:'그 외',color:'#c9d6d1',v:D.days.map(function(_,i){return ser.slice(3).reduce(function(s,x){return s+(x.v[i]||0)},0)})};ser=ser.slice(0,3).concat([rest])}
+  var tot=D.days.map(function(_,i){return ser.reduce(function(s,x){return s+Math.max(0,x.v[i]||0)},0)}),mx=Math.max.apply(null,tot.concat([1]));
+  if(!ser.length){b.append(E('div','aempty',mode==='v'?'방문 숫자가 아직 없어요.':'최근 7일 결제가 없어요.'));b.firstChild.style.width='100%';return}
+  D.days.forEach(function(d,i){
+    var c=E('div','c'),bars=E('div','bars');
+    ser.forEach(function(x){var v=Math.max(0,x.v[i]||0);if(!v)return;var p=E('div');p.style.height=(v/mx*92)+'px';p.style.background=x.color;bars.append(p)});
+    c.append(E('span','v',mode==='v'?num(tot[i]):(tot[i]?Math.round(tot[i]/1000)+'천':'')),bars,E('small',null,i===D.days.length-1?'오늘':d));b.append(c);
+  });
+  ser.forEach(function(x){var s=E('span',null,x.name);s.style.setProperty('--c',x.color);lg.append(s)});
+}
+function draw(){kpis();inbox();apps();chart();q('#aaAt').textContent=D.at+' 기준 · 앱 '+D.apps.length+'개 · 10분마다 새로 모아요'}
+function load(force){
+  if(busy)return;busy=true;q('#aaAt').textContent='불러오는 중…';
+  call('getAppAdmin',!!force).then(function(d){D=d;draw()}).catch(function(e){q('#aaAt').textContent='불러오기 실패: '+msg(e)}).then(function(){busy=false});
+}
+document.querySelectorAll('#t-apps .achips button').forEach(function(b){b.onclick=function(){mode=b.dataset.m;document.querySelectorAll('#t-apps .achips button').forEach(function(x){x.classList.toggle('on',x===b)});if(D)chart()}});
+
+function sheet(){var o=E('div','aa-sheet'),c=E('div');o.append(c);o.onclick=function(e){if(e.target===o)o.remove()};var x=E('button','x','✕');x.onclick=function(){o.remove()};c.append(E('div','grab'),x);document.body.append(o);return c}
+function detail(a){
+  var c=sheet(),hd=E('div');hd.style.cssText='display:flex;gap:10px;align-items:center';var nm=E('div');nm.append(E('h2',null,a.name),E('p','sp',(a.plat||'')+(a.ver?' · 앱스토어 '+a.ver:'')));hd.append(ico(a,44),nm);c.append(hd);
+  var links=E('div','aacts');
+  if(a.storeUrl){var l1=E('a','ab g','앱스토어 열기');l1.href=a.storeUrl;l1.target='_blank';links.append(l1)}
+  if(a.play){var l2=E('a','ab g','구글 플레이 열기');l2.href='https://play.google.com/store/apps/details?id='+a.play;l2.target='_blank';links.append(l2)}
+  if(a.web){var l3=E('a','ab g','웹 열기');l3.href='https://'+a.web;l3.target='_blank';links.append(l3)}
+  c.append(links);
+  var box=E('div');c.append(box);
+  if(!a.hasData){box.append(E('p','sp','이 앱은 가입·결제 시트가 아직 연결 안 됐어요. 연결되면 가입자·결제·환불이 여기에 보여요.'));return}
+  box.append(E('p','sp','불러오는 중…'));
+  call('getAppDetail',a.name).then(function(d){
+    box.innerHTML='';
+    var tabs=E('div','tabs'),body=E('div'),T={'가입자':function(){body.append(E('div','lock','대표님 계정으로만 열리는 화면이에요 · 이메일은 가려서 보여 드려요'),E('p','sp','전체 '+d.signTotal+'명 · 최근 7일 '+d.signWeek+'명'));
+        d.users.forEach(function(u){var r=E('div','row'),t=E('div','t');t.append(E('b',null,u.email),E('p',null,u.at+' 가입'));r.append(t);body.append(r)})},
+      '결제':function(){if(!d.pays.length)body.append(E('p','sp','결제가 아직 없어요.'));d.pays.forEach(function(p){var r=E('div','row'),t=E('div','t');t.append(E('b',null,planName(p.plan)+' · '+p.via),E('p',null,p.at+' · '+p.state));r.append(t,E('b',null,/^[\d,]+$/.test(p.amt)?won(Number(p.amt.replace(/,/g,''))):p.amt));body.append(r)})},
+      '환불':function(){if(!d.refunds.length)body.append(E('p','sp','환불 요청이 없어요.'));d.refunds.forEach(function(f){var r=E('div','row'),t=E('div','t');t.append(E('b',null,planName(f.plan)+' · '+f.who),E('p',null,f.at+' · '+f.why+(f.done?' · '+f.done:'')));r.append(t,E('span','apill '+(f.state==='접수'?'w':f.state==='승인'?'':'b'),f.state));body.append(r)})},
+      '구독':function(){if(!d.subs.length)body.append(E('p','sp','구독이 없어요.'));d.subs.forEach(function(s){var r=E('div','row'),t=E('div','t');t.append(E('b',null,planName(s.plan)+' · '+s.via),E('p',null,s.no));r.append(t,E('span','apill '+(s.state==='이용 중'?'':s.state==='해지'?'m':'w'),s.state));body.append(r)})}};
+    Object.keys(T).forEach(function(k,i){var b=E('button',i?'':'on',k);b.onclick=function(){tabs.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b)});body.innerHTML='';T[k]()};tabs.append(b)});
+    box.append(tabs,body);T['가입자']();
+  }).catch(function(e){box.innerHTML='';box.append(E('p','sp',msg(e)))});
+}
+q('#aaAdd').onclick=function(){
+  var c=sheet();c.append(E('h2',null,'새 앱 추가'),E('p','sp','주소만 넣으면 나머지는 알아서 찾아 연결해요'));
+  var f=function(lb,ph){var l=E('label',null,lb),i=E('input');i.placeholder=ph;c.append(l,i);return i};
+  var n=f('앱 이름','예: 새 게임'),ap=f('앱스토어 주소 또는 ID (선택)','apps.apple.com/kr/app/…/id123456789'),pl=f('구글 플레이 주소 또는 패키지 (선택)','com.aprilsoom.newgame'),w=f('웹사이트 주소 (선택)','예: wannastar.app');
+  var h=E('p',null,'자동으로 연결되는 것');h.style.cssText='font-size:13px;font-weight:800;margin:14px 0 4px';c.append(h);
+  [['아이콘·이름·버전·평점','앱스토어'],['방문자','웹 주소의 구글 애널리틱스'],['가입·결제·환불','앱 데이터 시트를 연결하면']].forEach(function(x){var d=E('div','chk');d.append(E('i',null,'✓'),document.createTextNode(x[0]),E('small',null,x[1]));c.append(d)});
+  var go=E('button','go','추가하기'),st=E('p','sp');c.append(go,st);
+  go.onclick=function(){go.disabled=true;st.textContent='추가하는 중…';call('addApp',{name:n.value,apple:ap.value,play:pl.value,web:w.value}).then(function(){c.parentNode.remove();load(true)}).catch(function(e){st.textContent=msg(e);go.disabled=false})};
+};
+var tabBtn=document.querySelector('nav button[data-tab="apps"]');
+if(tabBtn)tabBtn.addEventListener('click',function(){if(!D)load(false)});
+var rf=q('#refresh');if(rf)rf.addEventListener('click',function(){if(!q('#t-apps').hidden)load(true)});
+if(!q('#t-apps').hidden)load(false);
+setTimeout(function(){if(!D)load(false)},4000);
+})();
+</script>

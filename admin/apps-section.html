@@ -1,0 +1,104 @@
+<!-- 앱 관리실 -->
+<style>
+@font-face{font-family:AAP;font-weight:400;src:url(https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/woff2/Pretendard-Regular.woff2) format('woff2')}
+@font-face{font-family:AAP;font-weight:600;src:url(https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/woff2/Pretendard-SemiBold.woff2) format('woff2')}
+@font-face{font-family:AAP;font-weight:700;src:url(https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/woff2/Pretendard-Bold.woff2) format('woff2')}
+@font-face{font-family:AAP;font-weight:800;src:url(https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/woff2/Pretendard-ExtraBold.woff2) format('woff2')}
+#t-apps,.aa-sheet{--aink:#17302a;--asub:#5d716b;--amute:#8b9c97;--adeep:#0f4d3c;--aline:rgba(15,77,60,.09);font-family:AAP,"Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif;color:var(--aink);letter-spacing:-.01em}
+#t-apps .ac{background:rgba(255,255,255,.8);backdrop-filter:blur(22px) saturate(1.3);-webkit-backdrop-filter:blur(22px) saturate(1.3);border:1px solid rgba(255,255,255,.85);border-radius:22px;box-shadow:0 10px 30px -12px rgba(17,60,50,.25)}
+#t-apps .ahd{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin:2px 2px 12px;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.3)}
+#t-apps .ahd h2{margin:0;font-size:22px;font-weight:800;letter-spacing:-.03em}
+#t-apps .ahd p{margin:2px 0 0;font-size:12.5px;opacity:.95}
+#t-apps .aadd{border:0;border-radius:999px;background:var(--adeep);color:#fff;font:700 14px AAP,inherit;padding:9px 16px;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.2);white-space:nowrap;text-shadow:none}
+#t-apps .akpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+#t-apps .ak{padding:12px 13px}
+#t-apps .ak h4{margin:0;font-size:12px;color:var(--asub);font-weight:600}
+#t-apps .ak b{display:block;font-size:21px;font-weight:800;margin:3px 0 1px;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+#t-apps .ak small{font-size:11.5px;color:var(--asub);font-weight:600}
+#t-apps .ak.hot{background:linear-gradient(150deg,#0f4d3c,#1d6b55);color:#fff;border-color:transparent}
+#t-apps .ak.hot h4,#t-apps .ak.hot small{color:rgba(255,255,255,.85)}
+#t-apps .ak.wide{display:none}
+#t-apps .up{color:#17805c;font-weight:700}#t-apps .dn{color:#c43838;font-weight:700}
+#t-apps .agrid{display:flex;flex-direction:column;gap:10px}
+#t-apps .ap{padding:15px 16px;position:relative}
+#t-apps .aph{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+#t-apps .aph h3{margin:0;font-size:16px;font-weight:800}
+#t-apps .aph small{font-size:12px;color:var(--asub);font-weight:600}
+.aico{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:14px;flex:none;background-size:cover;background-position:center;box-shadow:0 4px 10px -4px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.3)}
+#t-apps .ali{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--aline)}
+#t-apps .ali:last-child{border:0}
+#t-apps .ali .t{flex:1;min-width:0}
+#t-apps .ali .t b{display:block;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#t-apps .ali .t p{margin:2px 0 0;font-size:12px;color:var(--asub);line-height:1.45}
+#t-apps .ali .k{font-size:11.5px;font-weight:700;margin-bottom:2px}
+.aacts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.ab{display:inline-flex;align-items:center;text-decoration:none;font:700 13px AAP,"Pretendard",sans-serif;border:0;border-radius:10px;padding:8px 13px;cursor:pointer;min-height:36px}
+.ab.d{background:var(--adeep);color:#fff}.ab.g{background:#fff;color:var(--aink);border:1px solid rgba(15,77,60,.15)}.ab.r{background:#fff;color:#c43838;border:1px solid rgba(209,67,67,.3)}
+.ab[disabled]{opacity:.5}
+.apill{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;padding:4px 9px;border-radius:99px;white-space:nowrap;color:#17805c;background:#e2f4ec}
+.apill:before{content:"";width:6px;height:6px;border-radius:9px;background:currentColor}
+.apill.w{color:#a86d06;background:#fdf1d8}.apill.b{color:#c43838;background:#fde6e6}.apill.i{color:#2f63c4;background:#e5eefc}.apill.v{color:#6a45c9;background:#efe9fd}.apill.m{color:#6b7a76;background:#eef2f0}
+#t-apps .arow{cursor:pointer}
+#t-apps .anum{text-align:right;font-size:12px;color:var(--asub);font-weight:600;white-space:nowrap}
+#t-apps .anum b{display:block;font-size:14px;color:var(--aink);font-variant-numeric:tabular-nums}
+#t-apps table{display:none;width:100%;border-collapse:collapse;font-size:13.5px}
+#t-apps th{font-size:12px;color:var(--amute);font-weight:600;text-align:right;padding:0 8px 9px;border-bottom:1px solid var(--aline)}
+#t-apps td{padding:9px 8px;border-bottom:1px solid var(--aline);text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+#t-apps th:first-child,#t-apps td:first-child{text-align:left}#t-apps td.st{text-align:center}
+#t-apps tr:last-child td{border:0}
+#t-apps tbody tr{cursor:pointer}#t-apps tbody tr:hover td{background:rgba(15,77,60,.035)}
+#t-apps .an{display:flex;align-items:center;gap:10px}#t-apps .an b{display:block;font-size:14px}#t-apps .an small{font-size:11.5px;color:var(--amute);font-weight:500}
+#t-apps .achips{display:flex;gap:6px}
+#t-apps .achips button{border:0;font:700 12px AAP,inherit;padding:6px 11px;border-radius:99px;background:rgba(15,77,60,.07);color:var(--asub);cursor:pointer}
+#t-apps .achips button.on{background:var(--adeep);color:#fff}
+#t-apps .achart{display:flex;align-items:flex-end;gap:10px;height:130px;padding:8px 2px 0}
+#t-apps .achart .c{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+#t-apps .achart .bars{width:100%;max-width:64px;display:flex;flex-direction:column-reverse;border-radius:7px;overflow:hidden;min-height:2px;background:rgba(15,77,60,.06)}
+#t-apps .achart small{font-size:11px;color:var(--amute);font-weight:600}
+#t-apps .achart .v{font-size:11px;color:var(--asub);font-weight:700}
+#t-apps .aleg{display:flex;gap:10px;flex-wrap:wrap;font-size:11.5px;color:var(--asub);font-weight:600;margin-top:8px}
+#t-apps .aleg span:before{content:"";display:inline-block;width:8px;height:8px;border-radius:3px;margin-right:5px;background:var(--c)}
+#t-apps .aempty{color:var(--asub);font-size:13px;padding:14px 0;text-align:center}
+#t-apps .aerr{font-size:12px;color:#c43838;margin-top:6px}
+.aa-sheet{position:fixed;inset:0;z-index:20;background:rgba(8,30,26,.35);display:flex;align-items:flex-end;justify-content:center}
+.aa-sheet>div{width:100%;max-width:560px;max-height:88vh;overflow:auto;background:rgba(252,253,252,.98);border-radius:26px 26px 0 0;padding:12px 18px calc(18px + env(safe-area-inset-bottom));font-family:AAP,"Pretendard","Malgun Gothic",sans-serif;color:#17302a;box-shadow:0 -10px 30px rgba(0,0,0,.2)}
+@media(min-width:760px){.aa-sheet{align-items:center}.aa-sheet>div{border-radius:24px;max-height:84vh}}
+.aa-sheet .grab{width:40px;height:5px;border-radius:9px;background:#d5dcd9;margin:0 auto 12px}
+.aa-sheet h2{color:#17302a;text-shadow:none;margin:0 0 4px;font-size:20px;font-weight:800;letter-spacing:-.03em}
+.aa-sheet .sp{font-size:12.5px;color:#5d716b;margin:0 0 12px}
+.aa-sheet label{font-size:12px;font-weight:700;color:#5d716b;margin:10px 0 5px}
+.aa-sheet input,.aa-sheet textarea{border-radius:12px;font-family:inherit}
+.aa-sheet .tabs{display:flex;gap:6px;margin:8px 0 10px;overflow:auto}
+.aa-sheet .tabs button{flex:none;border:0;font:700 12.5px AAP,inherit;padding:7px 12px;border-radius:99px;background:#eef2f0;color:#5d716b;cursor:pointer}
+.aa-sheet .tabs button.on{background:#0f4d3c;color:#fff}
+.aa-sheet .row{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid rgba(15,77,60,.09);font-size:13.5px}
+.aa-sheet .row .t{flex:1;min-width:0}.aa-sheet .row b{font-weight:700}.aa-sheet .row p{margin:2px 0 0;font-size:12px;color:#5d716b}
+.aa-sheet .lock{font-size:11.5px;color:#6a45c9;font-weight:700;background:#efe9fd;border-radius:10px;padding:6px 10px;margin-bottom:4px}
+.aa-sheet .chk{display:flex;gap:9px;align-items:center;font-size:13px;font-weight:600;padding:5px 0}
+.aa-sheet .chk i{width:20px;height:20px;border-radius:99px;display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:800;color:#fff;background:#2fae7d;flex:none}
+.aa-sheet .chk small{margin-left:auto;font-size:11.5px;color:#5d716b;font-weight:500}
+.aa-sheet .go{width:100%;border:0;border-radius:15px;background:#0f4d3c;color:#fff;font:800 15px AAP,inherit;padding:14px;margin-top:12px;cursor:pointer}
+.aa-sheet .x{float:right;border:0;background:#eef2f0;border-radius:99px;width:32px;height:32px;font-size:16px;cursor:pointer;color:#5d716b}
+@media(min-width:1000px){
+ #t-apps .akpis{grid-template-columns:repeat(5,1fr);gap:12px}
+ #t-apps .ak{padding:16px 18px}#t-apps .ak b{font-size:26px}#t-apps .ak h4{font-size:13px}
+ #t-apps .ak.wide{display:block}
+ #t-apps .agrid{display:grid;grid-template-columns:1fr 390px;gap:14px;align-items:start}
+ #t-apps .ap{padding:18px 20px}
+ #t-apps table{display:table}#t-apps .amobile{display:none}
+ #t-apps .ainbox{grid-column:2;grid-row:1 / span 2}
+}
+</style>
+<section id="t-apps" hidden>
+  <div class="ahd"><div><h2>앱 관리실</h2><p id="aaAt">불러오는 중…</p></div><button class="aadd" id="aaAdd">+ 앱 추가</button></div>
+  <div class="akpis" id="aaKpi"></div>
+  <div class="agrid">
+    <div class="ap ac ainbox"><div class="aph"><h3 id="aaInboxT">처리할 일</h3><small>여기서 바로 눌러 끝내요</small></div><div id="aaInbox"><div class="aempty">불러오는 중…</div></div></div>
+    <div class="ap ac"><div class="aph"><h3>모든 앱</h3><small id="aaCnt"></small></div>
+      <table><thead><tr><th>앱</th><th style="text-align:center">상태</th><th>오늘 방문</th><th>가입</th><th>사용</th><th>매출</th><th>평점</th></tr></thead><tbody id="aaTbl"></tbody></table>
+      <div class="amobile" id="aaList"></div>
+      <div id="aaNew"></div><div class="aerr" id="aaErr"></div>
+    </div>
+    <div class="ap ac"><div class="aph"><h3>7일 흐름</h3><div class="achips"><button data-m="v" class="on">방문</button><button data-m="p">매출</button></div></div><div class="achart" id="aaChart"></div><div class="aleg" id="aaLeg"></div></div>
+  </div>
+</section>
