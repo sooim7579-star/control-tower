@@ -118,7 +118,7 @@ function OutIcon({ d, k }) {
   return <Icon><Rect x="3" y="5.5" width="18" height="13" rx="3" /><Path d="M10.5 9.5v5l4-2.5z" /></Icon>;
 }
 
-export default function Make({ mode, setMode, shortsMake, media, onPick, onRemove, opts, setOpt, place, setPlace, memo, setMemo, styleOn, setStyleOn, styleTxt, setStyleTxt, loggedIn, onNudge }) {
+export default function Make({ mode, setMode, shortsMake, media, onPick, onRemove, opts, setOpt, place, setPlace, memo, setMemo, styleOn, setStyleOn, styleTxt, setStyleTxt, loggedIn, onNudge, wk }) {
   return (
     <View>
       <Hero shorts={mode === 'shorts'} />
@@ -134,9 +134,10 @@ export default function Make({ mode, setMode, shortsMake, media, onPick, onRemov
         </Pressable>
       ) : null}
       <How />
+      {wk ? wk.modes : null}
       <Sec>
         <SecH no="01" title={T('s1')} />
-        <Hint>{T('s1hint')}</Hint>
+        <Hint>{(wk && wk.hint) || T('s1hint')}</Hint>
         <Pressable onPress={onPick} style={({ pressed }) => [st.drop, pressed && { transform: [{ scale: 0.985 }], backgroundColor: '#efebe3' }]}>
           <View style={st.dropIc}><Icon d={ICON.plus} color="#fff" size={22} width={2} /></View>
           <View><Txt style={{ fontFamily: F.b, fontSize: 16, marginBottom: 3 }}>{T('dropT')}</Txt><Txt style={{ color: C.sub, fontSize: 13 }}>{T('dropS')}</Txt></View>
@@ -154,11 +155,13 @@ export default function Make({ mode, setMode, shortsMake, media, onPick, onRemov
             ))}
           </View>
         ) : null}
+        {wk ? wk.start : null}
       </Sec>
       <Sec>
         <SecH no="02" title={T('s2')} />
         <View style={{ height: 16 }} />
         <Seg value={opts.use} onChange={(v) => setOpt('use', v)} items={['review', 'shop', 'travel', 'daily'].map((v) => ({ v, t: T('use_' + v) }))} />
+        {wk ? wk.shopBox : null}
         <Label>{T('place')}</Label>
         <Input value={place} onChangeText={setPlace} placeholder={T('placePh')} returnKeyType="done" />
         <Label small={T('opt')}>{T('memo')}</Label>
@@ -176,7 +179,7 @@ export default function Make({ mode, setMode, shortsMake, media, onPick, onRemov
         </View>
         {styleOn ? <Input style={{ marginTop: 8 }} value={styleTxt} onChangeText={setStyleTxt} placeholder={T('stylePh')} multiline maxLength={3000} /> : null}
       </Sec>
-      <View style={st.outs}>
+      {wk && wk.outs ? wk.outs : <View style={st.outs}>
         <Txt style={{ fontSize: 12, letterSpacing: 1.6, color: C.mute, fontFamily: F.b, marginTop: 16, marginBottom: 6 }}>{T('outsH').toUpperCase()}</Txt>
         {OUTS.map(([t, s2, d, k], i) => (
           <View key={t} style={[st.out, i > 0 && { borderTopWidth: 1, borderColor: C.line }]}>
@@ -184,7 +187,7 @@ export default function Make({ mode, setMode, shortsMake, media, onPick, onRemov
             <View style={{ flex: 1 }}><Txt style={{ fontFamily: F.b, fontSize: 15 }}>{T(t)}</Txt><Txt style={{ color: C.sub, fontSize: 13 }}>{T(s2)}</Txt></View>
           </View>
         ))}
-      </View>
+      </View>}
       <Txt style={st.foot}>{T('foot')}</Txt>
       </>}
     </View>

@@ -8,10 +8,10 @@ import { T } from '../i18n';
 export const TABS = ['blog', 'cards', 'reel', 'yt', 'caption'];
 const TAB_K = { blog: 'tBlog', cards: 'tCards', reel: 'tReel', yt: 'tYt', caption: 'tCap' };
 
-export function Tabs({ tab, setTab }) {
+export function Tabs({ tab, setTab, hide }) {
   return (
     <View style={st.tabs}>
-      {TABS.map((t) => {
+      {TABS.filter((t) => !hide || hide.indexOf(t) < 0).map((t) => {
         const on = t === tab;
         return (
           <Pressable key={t} onPress={() => setTab(t)} style={[st.tabB, on && st.tabOn]}>

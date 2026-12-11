@@ -32,12 +32,16 @@ const D = {
   ld1: { ko: '영상 소리를 듣는 중…', en: 'Listening to the audio…' }, ld1s: { ko: '영상 길이에 따라 10초~1분 걸려요', en: '10 seconds to a minute, depending on length' },
   ld2: { ko: 'AI가 하이라이트를 고르는 중…', en: 'AI is picking highlights…' }, ld2s: { ko: '보통 30초~1분 걸려요', en: 'Usually 30–60 seconds' },
   resH: { ko: '쇼츠 {n}개를 골랐어요', en: '{n} Shorts picked' },
-  resS: { ko: '반응이 좋을 순서예요. 화면을 켜 두면 차례로 완성돼요.', en: 'Ranked by expected reach. Keep this screen on while they render.' },
+  resS: { ko: '반응이 좋을 순서예요. ▶로 장면을 먼저 보고, 마음에 드는 것만 골라 만드세요.', en: 'Ranked by expected reach. Preview with ▶, then pick the ones to make.' },
+  resSD: { ko: '화면을 켜 두면 완성돼요.', en: 'Keep this screen on while it renders.' },
+  peek: { ko: '▶ 장면 보기', en: '▶ Preview' }, peekStop: { ko: '■ 멈추기', en: '■ Stop' }, pick: { ko: '고르기', en: 'Pick' }, picked: { ko: '✓ 골랐어요', en: '✓ Picked' },
+  mkSel: { ko: '고른 쇼츠 {n}개 만들기', en: 'Make {n} picked' }, mkNone: { ko: '쇼츠를 골라 주세요', en: 'Pick shorts to make' }, mkAll: { ko: '모두 만들기', en: 'Make all' },
+  subsL: { ko: '자막 (고친 뒤 아래 다시 만들기)', en: 'Subtitles (re-render after editing)' },
   summary: { ko: 'AI가 들은 이야기', en: 'What AI heard' },
   making: { ko: '만드는 중 {p}%', en: 'Rendering {p}%' }, queue: { ko: '차례를 기다리는 중', en: 'Waiting…' }, ready: { ko: '완성 · {s}초', en: 'Ready · {s}s' },
   save: { ko: '저장', en: 'Save' },
   titleL: { ko: '제목', en: 'Title' }, descL: { ko: '설명', en: 'Description' }, tagsL: { ko: '해시태그', en: 'Hashtags' }, edit: { ko: '제목·설명 고치기', en: 'Edit title & description' },
-  remake: { ko: '고친 제목으로 다시 만들기', en: 'Re-render with new title' },
+  remake: { ko: '고친 내용으로 다시 만들기', en: 'Re-render with edits' },
   errLong: { ko: '30분 이하 영상만 가능해요.', en: 'Videos up to 30 minutes only.' },
   errShort: { ko: '15초보다 긴 영상을 넣어 주세요.', en: 'Please use a video longer than 15 seconds.' },
   errOpen: { ko: '이 영상은 열 수 없어요. 다른 영상으로 해 주세요.', en: 'This video can’t be opened. Please try another.' },
@@ -127,6 +131,20 @@ function Video({ uri, width }) {
   return <VideoView player={player} style={{ width, aspectRatio: 9 / 16, borderRadius: 12, backgroundColor: '#000' }} nativeControls contentFit="cover" />;
 }
 
+/* 원본 영상의 그 구간(s~e)만 재생해 미리 보기 — 하나씩만 */
+function Peek({ uri, s, e, onEnd }) {
+  const player = useVideoPlayer(uri, (p) => { p.loop = false; });
+  useEffect(() => {
+    let started = false;
+    const go = () => { if (started) return; started = true; try { player.currentTime = s; player.play(); } catch (x) {} };
+    const sub = player.addListener('statusChange', (ev) => { if (ev && ev.status === 'readyToPlay') go(); });
+    try { if (player.status === 'readyToPlay') go(); } catch (x) {}
+    const iv = setInterval(() => { try { if (started && player.currentTime >= e - 0.05) { player.pause(); onEnd(); } } catch (x) {} }, 200);
+    return () => { try { sub.remove(); } catch (x) {} clearInterval(iv); try { player.pause(); } catch (x) {} };
+  }, []);
+  return <VideoView player={player} style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: '100%' }} contentFit="cover" nativeControls={false} />;
+}
+
 /* ---------- 쇼츠 전체 흐름 ---------- */
 export function useShorts({ toast, setLd, setCredit, openShop, saveFiles, shareOne, scrollTop }) {
   const [kind, setKindS] = useState('hl');
@@ -136,6 +154,7 @@ export function useShorts({ toast, setLd, setCredit, openShop, saveFiles, shareO
   const [memo, setMemo] = useState('');
   const [cur, setCur] = useState(null); // { r, noAudio, duo, side, snd, V }
   const [jobs, setJobs] = useState([]);
+  const [peekI, setPeekI] = useState(-1);
   const run = useRef(null), stopRef = useRef(0), jobsRef = useRef([]), oRef = useRef(o);
   jobsRef.current = jobs; oRef.current = o;
 
@@ -192,7 +211,8 @@ export function useShorts({ toast, setLd, setCredit, openShop, saveFiles, shareO
       if (duo) { clips[0].s = 0; clips[0].e = L; }
       const c = { r: j.result, noAudio: !A, duo, snd, side: duo && sideOf(V.a, V.b), V: { ...V }, lay: duo ? 'duo' : (o.lay === 'auto' ? (MP.dh > MP.dw * 1.1 ? 'full' : 'title') : o.lay), sub: o.sub };
       setCur(c);
-      setJobs(clips.map((cl, i) => ({ i, c: { ...cl }, st: 'queue', p: 0, uri: '', poster: '', open: false, ed: { title: cl.title || '', desc: cl.desc || '', cap: cl.cap || cl.desc || '', tags: (cl.hashtags || []).map((x) => '#' + x).join(' '), la: (cl.labels || [])[0] || '', lb: (cl.labels || [])[1] || '' } })));
+      setPeekI(-1);
+      setJobs(clips.map((cl, i) => ({ i, c: { ...cl, subs: (cl.subs || []).map((q) => ({ ...q })) }, st: duo ? 'queue' : 'idle', sel: duo, p: 0, uri: '', poster: '', open: false, ed: { title: cl.title || '', desc: cl.desc || '', cap: cl.cap || cl.desc || '', tags: (cl.hashtags || []).map((x) => '#' + x).join(' '), la: (cl.labels || [])[0] || '', lb: (cl.labels || [])[1] || '', subs: (cl.subs || []).map((q) => q.t || '') } })));
       scrollTop && scrollTop();
     } catch (e) {
       setLd(null);
@@ -222,6 +242,7 @@ export function useShorts({ toast, setLd, setCredit, openShop, saveFiles, shareO
     if (!N) return;
     const my = stopRef.current, ctl = { stop: false };
     run.current = { i: N.i, ctl };
+    setPeekI((x) => (x === N.i ? -1 : x));
     upd(N.i, { st: 'making', p: 0 });
     render(jobOf(N, cur), (p) => { if (my === stopRef.current) upd(N.i, { p }); }, ctl)
       .then((u) => { if (my === stopRef.current) upd(N.i, { st: 'ready', uri: u, p: 1 }); })
@@ -229,13 +250,23 @@ export function useShorts({ toast, setLd, setCredit, openShop, saveFiles, shareO
       .finally(() => { if (my === stopRef.current) run.current = null; });
   }, [cur, jobs]);
 
-  function stopAll() { stopRef.current++; if (run.current && run.current.ctl) run.current.ctl.stop = true; run.current = null; setJobs([]); }
+  function stopAll() { stopRef.current++; if (run.current && run.current.ctl) run.current.ctl.stop = true; run.current = null; setJobs([]); setPeekI(-1); }
+  /* 고른 것만(또는 모두) 만들기 */
+  function makeSel(all) { setJobs((js) => js.map((J) => ((all || J.sel) && J.st === 'idle' ? { ...J, sel: true, st: 'queue', p: 0 } : J))); }
+  /* 자막 글 고치기: 빈칸·<> 는 무시, 강조 단어가 빠지면 강조도 지움 */
+  function edSub(J, k, v) {
+    const subs = (J.ed.subs || []).slice(); subs[k] = v;
+    const clean = String(v || '').replace(/[<>]/g, '').trim();
+    const c = { ...J.c, subs: (J.c.subs || []).map((q, i) => (i === k && clean ? { ...q, t: clean, k: q.k && clean.indexOf(q.k) < 0 ? '' : q.k } : q)) };
+    upd(J.i, { c, ed: { ...J.ed, subs } });
+  }
   function newOne() { stopAll(); setCur(null); setV({ a: null, b: null }); scrollTop && scrollTop(); }
   function remake(J) {
     const e = J.ed, c = { ...J.c };
     const v = e.title.trim(); if (v) { c.title = v; c.hook = v.replace(/#\S+/g, '').trim().slice(0, 40); c.hl = ''; }
     if (cur && cur.duo) { const na = [e.la.trim(), e.lb.trim()]; if (na.join('|') !== (c.labels || []).join('|')) { c.labels = na; c.marks = null; } }
-    upd(J.i, { c, st: 'queue', p: 0, uri: '', poster: '', posterTried: false });
+    if (peekI === J.i) setPeekI(-1);
+    upd(J.i, { c, st: 'queue', sel: true, p: 0, uri: '', poster: '', posterTried: false });
   }
   const tagsOf = (J) => (J.ed.tags.match(/#?[^\s#]+/g) || []).map((x) => x.replace(/^#/, '')).filter(Boolean);
   const igCap = (J) => { const tg = tagsOf(J); return (J.ed.cap || '') + (tg.length ? '\n\n' + tg.map((x) => '#' + x).join(' ') : ''); };
@@ -291,57 +322,95 @@ export function useShorts({ toast, setLd, setCredit, openShop, saveFiles, shareO
   const res = cur ? (
     <View>
       <Txt style={{ fontSize: 22, fontFamily: F.xb, marginTop: 6, marginBottom: 4, letterSpacing: -0.6 }}>{cur.duo ? t('resDuo') : t('resH', { n: jobs.length })}</Txt>
-      <Hint style={{ marginBottom: 6 }}>{t('resS')}</Hint>
+      <Hint style={{ marginBottom: 6 }}>{t(cur.duo ? 'resSD' : 'resS')}</Hint>
       {cur.r.summary ? <View style={st.shsum}><Txt style={{ fontSize: 12, fontFamily: F.b, color: '#c8a35a', letterSpacing: 0.4, marginBottom: 4 }}>{t('summary')}</Txt><Txt style={{ fontSize: 14, lineHeight: 22 }}>{cur.r.summary}</Txt></View> : null}
       {cur.noAudio ? <Txt style={st.note}>{t('noAudio')}</Txt> : null}
-      {jobs.map((J) => <ClipCard key={J.i} J={J} duo={cur.duo} side={cur.side} upd={upd} onRemake={() => remake(J)}
+      {jobs.map((J) => <ClipCard key={J.i} J={J} duo={cur.duo} side={cur.side} upd={upd} onRemake={() => remake(J)} src={cur.V.a && cur.V.a.uri}
+        peeking={peekI === J.i} onPeek={() => setPeekI((x) => (x === J.i ? -1 : J.i))} onPeekEnd={() => setPeekI((x) => (x === J.i ? -1 : x))}
+        onPick={() => upd(J.i, { sel: !J.sel })} onSub={(k, v) => edSub(J, k, v)}
         onSave={() => J.uri && saveFiles([J.uri])} onReels={() => J.uri && shareOne(J.uri, igCap(J), 'video/mp4')} onShorts={() => J.uri && shareOne(J.uri, ytText(J), 'video/mp4')} />)}
-      <Txt style={st.note}>{t('keep')}</Txt>
+      <Txt style={[st.note, { marginBottom: cur.duo ? 10 : 90 }]}>{t('keep')}</Txt>
     </View>
   ) : null;
+  const nSel = jobs.filter((J) => J.sel && J.st === 'idle').length, anyIdle = jobs.some((J) => J.st === 'idle');
+  const bottom = !cur ? null : cur.duo ? <Btn kind="ghost" title={t('newOne')} onPress={newOne} /> : (
+    <View style={{ gap: 8 }}>
+      <Btn title={nSel ? t('mkSel', { n: nSel }) : t('mkNone')} disabled={!nSel} onPress={() => makeSel(false)} />
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <Btn kind="ghost" style={{ flex: 1 }} title={t('newOne')} onPress={newOne} />
+        <Btn kind="ghost" style={{ flex: 1 }} title={t('mkAll')} disabled={!anyIdle} onPress={() => makeSel(true)} />
+      </View>
+    </View>
+  );
 
   const goTitle = !ready ? t(duo ? 'goEmptyDuo' : 'goEmpty') : duo ? t('goDuo') : t('go', { n: costOf(V.a.dur) });
-  return { make, res, hasRes: !!cur, goTitle, go: analyze, newOne, newTitle: t('newOne'), stopAll };
+  return { make, res, bottom, hasRes: !!cur, goTitle, go: analyze, newOne, newTitle: t('newOne'), stopAll };
 }
 
-function ClipCard({ J, duo, side, upd, onRemake, onSave, onReels, onShorts }) {
+function ClipCard({ J, duo, side, upd, onRemake, onSave, onReels, onShorts, src, peeking, onPeek, onPeekEnd, onPick, onSub }) {
   const { width } = useWindowDimensions();
   const pw = Math.min(180, (Math.min(560, width) - 40 - 24 - 2) * 0.38);
-  const c = J.c, ok = J.st === 'ready';
+  const c = J.c, ok = J.st === 'ready', idle = J.st === 'idle';
   const ed = (k, v) => upd(J.i, { ed: { ...J.ed, [k]: v } });
   const stTxt = J.st === 'ready' ? t('ready', { s: Math.round(c.e - c.s) }) : J.st === 'making' ? t('making', { p: Math.round((J.p || 0) * 100) }) : J.st === 'fail' ? t('errRender') : t('queue');
+  const subs = c.subs || [];
   return (
-    <View style={st.shc}>
-      <View style={{ width: pw, aspectRatio: 9 / 16, borderRadius: 12, overflow: 'hidden', backgroundColor: '#0d0c12' }}>
-        {ok && J.uri ? <Video key={J.uri} uri={J.uri} width={pw} /> : J.poster ? <Image source={{ uri: J.poster }} style={{ width: '100%', height: '100%' }} /> : null}
-      </View>
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Txt style={{ fontSize: 12, color: C.sub, fontFamily: F.sb }}>
-          {duo ? null : <Txt style={{ color: '#c8a35a', fontFamily: F.xb }}>{'#' + (J.i + 1) + ' '}</Txt>}
-          {(duo ? '' : fmtT(c.s) + '–' + fmtT(c.e) + ' · ') + Math.round(c.e - c.s) + (LANG === 'ko' ? '초' : 's')}
-        </Txt>
-        <Txt style={{ fontSize: 16, fontFamily: F.xb, lineHeight: 22, marginTop: 4, marginBottom: 6 }}>{J.ed.title || c.title}</Txt>
-        {c.why ? <Txt style={{ fontSize: 13, color: C.sub, lineHeight: 19, marginBottom: 8 }}>{c.why}</Txt> : null}
-        <View style={{ marginTop: 'auto' }}><Bar p={J.p} /></View>
-        <Txt style={{ fontSize: 12, color: C.sub, marginTop: 5, marginBottom: 8 }}>{stTxt}</Txt>
-        <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
-          {[['save', onSave], ['toReels', onReels], ['toShorts', onShorts]].map(([k, fn]) => (
-            <Pressable key={k} disabled={!ok} onPress={fn} style={[st.bt, !ok && { opacity: 0.4 }]}><Txt numberOfLines={1} style={{ fontSize: 13, fontFamily: F.b }}>{t(k)}</Txt></Pressable>
-          ))}
+    <View style={[st.shc, idle && J.sel && { borderColor: '#c8a35a', borderWidth: 2, padding: 11 }]}>
+      <View style={{ flexDirection: 'row', gap: 14, alignItems: 'flex-start' }}>
+        <View style={{ width: pw, aspectRatio: 9 / 16, borderRadius: 12, overflow: 'hidden', backgroundColor: '#0d0c12' }}>
+          {ok && J.uri ? <Video key={J.uri} uri={J.uri} width={pw} /> : J.poster ? <Image source={{ uri: J.poster }} style={{ width: '100%', height: '100%' }} /> : null}
+          {peeking && src && !ok ? <Peek uri={src} s={c.s} e={c.e} onEnd={onPeekEnd} /> : null}
         </View>
-        <Pressable onPress={() => upd(J.i, { open: !J.open })} style={{ marginTop: 10 }}><Txt style={{ fontSize: 13, color: C.sub, fontFamily: F.sb }}>{(J.open ? '▾ ' : '▸ ') + t('edit')}</Txt></Pressable>
-        {J.open ? (
-          <View>
-            <Txt style={st.el}>{t('titleL')}</Txt><Input style={st.ei} value={J.ed.title} onChangeText={(v) => ed('title', v)} maxLength={100} />
-            {duo ? (<><Txt style={st.el}>{side ? t('leftL') + ' · ' + t('rightL') : t('topL') + ' · ' + t('botL')}</Txt>
-              <View style={{ flexDirection: 'row', gap: 6 }}><Input style={[st.ei, { flex: 1 }]} value={J.ed.la} onChangeText={(v) => ed('la', v)} maxLength={24} /><Input style={[st.ei, { flex: 1 }]} value={J.ed.lb} onChangeText={(v) => ed('lb', v)} maxLength={24} /></View></>) : null}
-            <Txt style={st.el}>{t('descL')}</Txt><Input style={st.ei} multiline value={J.ed.desc} onChangeText={(v) => ed('desc', v)} />
-            <Txt style={st.el}>{t('capL')}</Txt><Input style={st.ei} multiline value={J.ed.cap} onChangeText={(v) => ed('cap', v)} />
-            <Txt style={st.el}>{t('tagsL')}</Txt><Input style={st.ei} value={J.ed.tags} onChangeText={(v) => ed('tags', v)} />
-            <Btn kind="ghost" small style={{ marginTop: 8 }} title={t('remake')} onPress={onRemake} disabled={J.st === 'making' || J.st === 'queue'} />
-          </View>
-        ) : null}
+        <View style={{ flex: 1, minWidth: 0, alignSelf: 'stretch' }}>
+          <Txt style={{ fontSize: 12, color: C.sub, fontFamily: F.sb }}>
+            {duo ? null : <Txt style={{ color: '#c8a35a', fontFamily: F.xb }}>{'#' + (J.i + 1) + ' '}</Txt>}
+            {(duo ? '' : fmtT(c.s) + '–' + fmtT(c.e) + ' · ') + Math.round(c.e - c.s) + (LANG === 'ko' ? '초' : 's')}
+          </Txt>
+          <Txt style={{ fontSize: 16, fontFamily: F.xb, lineHeight: 22, marginTop: 4, marginBottom: 6 }}>{J.ed.title || c.title}</Txt>
+          {c.why ? <Txt style={{ fontSize: 13, color: C.sub, lineHeight: 19, marginBottom: 8 }}>{c.why}</Txt> : null}
+          {idle ? (
+            <View style={{ flexDirection: 'row', gap: 6, marginTop: 'auto' }}>
+              <Pressable onPress={onPeek} style={[st.bt, { flex: 1 }]}><Txt numberOfLines={1} style={{ fontSize: 13, fontFamily: F.b }}>{t(peeking ? 'peekStop' : 'peek')}</Txt></Pressable>
+              <Pressable onPress={onPick} style={[st.bt, { flex: 1 }, J.sel && { backgroundColor: C.ink, borderColor: C.ink }]}><Txt numberOfLines={1} style={{ fontSize: 13, fontFamily: F.b, color: J.sel ? '#fff' : C.ink }}>{t(J.sel ? 'picked' : 'pick')}</Txt></Pressable>
+            </View>
+          ) : (
+            <>
+              <View style={{ marginTop: 'auto' }}><Bar p={J.p} /></View>
+              <Txt style={{ fontSize: 12, color: C.sub, marginTop: 5, marginBottom: 8 }}>{stTxt}</Txt>
+              <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
+                {[['save', onSave], ['toReels', onReels], ['toShorts', onShorts]].map(([k, fn]) => (
+                  <Pressable key={k} disabled={!ok} onPress={fn} style={[st.bt, !ok && { opacity: 0.4 }]}><Txt numberOfLines={1} style={{ fontSize: 13, fontFamily: F.b }}>{t(k)}</Txt></Pressable>
+                ))}
+              </View>
+            </>
+          )}
+        </View>
       </View>
+      <Pressable onPress={() => upd(J.i, { open: !J.open })} style={{ marginTop: 10 }}><Txt style={{ fontSize: 13, color: C.sub, fontFamily: F.sb }}>{(J.open ? '▾ ' : '▸ ') + t('edit')}</Txt></Pressable>
+      {J.open ? (
+        <View>
+          <Txt style={st.el}>{t('titleL')}</Txt><Input style={st.ei} value={J.ed.title} onChangeText={(v) => ed('title', v)} maxLength={100} />
+          {duo ? (<><Txt style={st.el}>{side ? t('leftL') + ' · ' + t('rightL') : t('topL') + ' · ' + t('botL')}</Txt>
+            <View style={{ flexDirection: 'row', gap: 6 }}><Input style={[st.ei, { flex: 1 }]} value={J.ed.la} onChangeText={(v) => ed('la', v)} maxLength={24} /><Input style={[st.ei, { flex: 1 }]} value={J.ed.lb} onChangeText={(v) => ed('lb', v)} maxLength={24} /></View></>) : null}
+          {subs.length ? (
+            <>
+              <Txt style={st.el}>{t('subsL')}</Txt>
+              <View style={{ gap: 4 }}>
+                {subs.map((q, k) => (
+                  <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <Txt style={{ width: 36, color: C.mute, fontSize: 11 }}>{fmtT(q.s)}</Txt>
+                    <Input style={[st.ei, { flex: 1, paddingVertical: 6 }]} value={(J.ed.subs || [])[k] != null ? J.ed.subs[k] : q.t} onChangeText={(v) => onSub(k, v)} maxLength={60} />
+                  </View>
+                ))}
+              </View>
+            </>
+          ) : null}
+          <Txt style={st.el}>{t('descL')}</Txt><Input style={st.ei} multiline value={J.ed.desc} onChangeText={(v) => ed('desc', v)} />
+          <Txt style={st.el}>{t('capL')}</Txt><Input style={st.ei} multiline value={J.ed.cap} onChangeText={(v) => ed('cap', v)} />
+          <Txt style={st.el}>{t('tagsL')}</Txt><Input style={st.ei} value={J.ed.tags} onChangeText={(v) => ed('tags', v)} />
+          <Btn kind="ghost" small style={{ marginTop: 8 }} title={t('remake')} onPress={onRemake} disabled={J.st === 'making' || J.st === 'queue'} />
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -362,7 +431,7 @@ const st = StyleSheet.create({
   foot: { textAlign: 'center', color: C.mute, fontSize: 12, marginTop: 22, lineHeight: 19 },
   shsum: { backgroundColor: C.card, borderWidth: 1, borderColor: C.line, borderRadius: 14, paddingVertical: 12, paddingHorizontal: 14, marginVertical: 12 },
   note: { color: C.sub, fontSize: 13, lineHeight: 20, marginVertical: 8 },
-  shc: { flexDirection: 'row', gap: 14, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, borderRadius: 18, padding: 12, marginVertical: 6 },
+  shc: { backgroundColor: C.card, borderWidth: 1, borderColor: C.line, borderRadius: 18, padding: 12, marginVertical: 6 },
   bt: { flexGrow: 1, minWidth: 64, paddingVertical: 10, paddingHorizontal: 6, borderRadius: 11, borderWidth: 1, borderColor: C.line2, backgroundColor: '#fff', alignItems: 'center' },
   el: { fontSize: 12, color: C.sub, marginTop: 8, marginBottom: 3 },
   ei: { paddingVertical: 8, paddingHorizontal: 10, fontSize: 13, borderRadius: 10 },

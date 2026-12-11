@@ -22,6 +22,7 @@ import { api, initSession, setLogin, session, store, NetError } from './src/api'
 import { iapInit, iapUser } from './src/purchases';
 import Make from './src/screens/Make';
 import { useShorts } from './src/screens/Shorts';
+import { useWeek } from './src/screens/Week';
 import { Tabs, TABS, ArtNote, Looks, Blog, Cards, Reel, Yt, Captions } from './src/screens/Result';
 import { Shop, Inbox, MyPage, Loading, Offline } from './src/screens/Panels';
 import { loadPhoto, loadVideo, jpegB64, applyLook, looksList, renderCards, renderThumb, renderVideo, drawer, writeBytes, fontsReady } from './src/draw/engine';
@@ -122,10 +123,13 @@ function Main() {
   const [thumbUri, setThumbUri] = useState('');
   const [ytv, setYtv] = useState({});
   const reelJob = useRef(null), ytJob = useRef(null), hqWait = useRef(false), mediaRef = useRef([]), cardsRef = useRef(null), lookRef = useRef('butter'), placeRef = useRef('');
-  mediaRef.current = media; cardsRef.current = cards; lookRef.current = look; placeRef.current = place;
+  const formRef = useRef({}), workRef = useRef('');
+  mediaRef.current = media; cardsRef.current = cards; lookRef.current = look; placeRef.current = place; workRef.current = curWork;
+  formRef.current = { place: place.trim(), memo: memo.trim().slice(0, 500), style: styleOn ? styleTxt.trim().slice(0, 3000) : '', opts };
 
   /* 창 바꾸기: 열린 창을 닫은 뒤 다음 창(아이폰은 겹쳐 열면 안 열림) */
   const ovRef = useRef(''); ovRef.current = ov;
+  const wkRef = useRef(null);
   const openOv = useCallback((x) => { if (ovRef.current && x && ovRef.current !== x) { setOv(''); setTimeout(() => setOv(x), 500); } else setOv(x); }, []);
   const toast = useCallback((text) => { const m = { text, id: Date.now() }; setToastMsg(m); setTimeout(() => setToastMsg((c) => (c && c.id === m.id ? null : c)), text && text.length > 40 ? 6000 : 2400); }, []);
   const copy = useCallback(async (t) => { try { await Clipboard.setStringAsync(String(t || '')); toast(T('copied')); } catch (e) { toast(T('copyFail')); } }, [toast]);
@@ -168,7 +172,8 @@ function Main() {
   useEffect(() => {
     const h = BackHandler.addEventListener('hardwareBackPress', () => {
       if (ov) { setOv(''); return true; }
-      if (view === 'result') { setView('make'); return true; }
+      if (view === 'result' && wkRef.current && wkRef.current.inDay) { wkRef.current.backToWeek(); return true; }
+      if (view === 'result' || view === 'week') { setView('make'); return true; }
       return false;
     });
     return () => h.remove();
@@ -203,6 +208,7 @@ function Main() {
 
   /* ---------- 만들기 ---------- */
   async function go() {
+    if (wkRef.current && wkRef.current.on) { wkRef.current.go(); return; }
     if (!media.length) { pick(); return; }
     const pl = place.trim();
     if (!pl) { toast(T('needPlace')); return; }
@@ -212,7 +218,7 @@ function Main() {
     const lt = setTimeout(() => setLd((c) => (c ? { t: T('ld2T'), s: T('ld2S') } : c)), 6000);
     try {
       const imgs = media.map((m) => 'data:image/jpeg;base64,' + jpegB64(m.raw, 768, 0.72));
-      const j = await api('generate', { images: imgs, kinds: media.map((m) => m.kind), use: opts.use, tone: opts.tone, ad: opts.ad, place: pl, lang: LANG, memo: memo.trim().slice(0, 500), style, v: 2 }, 180000);
+      const j = await api('generate', { images: imgs, kinds: media.map((m) => m.kind), use: opts.use, tone: opts.tone, ad: opts.ad, place: pl, lang: LANG, memo: memo.trim().slice(0, 500), style, v: 2, shop: wkRef.current ? wkRef.current.shopForApi() : null }, 180000);
       clearTimeout(lt); setLd(null);
       if (j.credits != null) setCredit(j.credits);
       if (j.need_pay) { openOv('shop'); toast(T('noFree')); return; }
@@ -378,7 +384,9 @@ function Main() {
       hqWait.current = hq.length > 0;
       const tb = await store.get('ws_tab');
       setLd(null);
-      showResult(meta.result, low, tb);
+      const isWeek = !!(meta.result && meta.result.week && wkRef.current);
+      if (isWeek) { stopJobs(); setResult(null); wkRef.current.openFromWork(meta, low); setView('week'); scrollTop(); }
+      else showResult(meta.result, low, tb);
       if (!hq.length) return;
       const full = low.slice();
       for (let g = 0; g < n; g++) {
@@ -394,6 +402,7 @@ function Main() {
         } catch (e) {}
       }
       hqWait.current = false;
+      if (isWeek) { wkRef.current.setAll(full); return; }
       setMedia(full); mediaRef.current = full;
       setCards(null); setReel({});
       applyLookAll(lookRef.current, full);
@@ -404,8 +413,13 @@ function Main() {
     }
   }
 
+  function stopJobs() {
+    if (reelJob.current) reelJob.current.stop = true;
+    if (ytJob.current) ytJob.current.stop = true;
+  }
   function newOne() {
     store.del('ws_cur'); store.del('ws_tab'); store.del('ws_draft');
+    if (wkRef.current) wkRef.current.reset();
     if (reelJob.current) reelJob.current.stop = true;
     if (ytJob.current) ytJob.current.stop = true;
     hqWait.current = false;
@@ -438,23 +452,40 @@ function Main() {
 
   const scrollTop = () => setTimeout(() => scroll.current && scroll.current.scrollTo({ y: 0, animated: false }), 0);
   const sh = useShorts({ toast, setLd, setCredit, openShop: () => { openOv('shop'); toast(T('noFree')); }, saveFiles, shareOne, scrollTop });
+  const wk = useWeek({
+    logged, toast, setLd, setCredit, openShop: () => openOv('shop'), pick, mediaRef, setMedia, setPlace, setOpts,
+    copyRaw: (t) => { Clipboard.setStringAsync(String(t || '')).catch(() => {}); },
+    form: () => formRef.current, work: () => workRef.current,
+    onMade: (w, list) => {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      setCurWork(w); workRef.current = w; if (w) store.set('ws_cur', w);
+      store.del('ws_draft');
+      stopJobs(); setResult(null); setView('week'); scrollTop();
+      if (w) uploadHQ(w, list);
+    },
+    showDay: (r, sub) => { setMedia(sub); mediaRef.current = sub; showResult(r, sub, 'cards'); },
+    showWeek: (all) => { stopJobs(); setMedia(all); mediaRef.current = all; setResult(null); setView('week'); scrollTop(); },
+  });
+  wkRef.current = wk;
   function setMode(m) { if (view !== 'make') return; setModeS(m); store.set('ws_mode', m); }
   const shortsOn = mode === 'shorts' && view === 'make';
 
   if (!boot) return <View style={{ flex: 1, backgroundColor: C.paper }} />;
   const r = result || {};
-  const yt = result ? drawer(mediaRef.current, result, '', cardStyle).ytData() : null;
+  const inDay = !!(result && result._day != null);
+  let yt = null;
+  if (result && !inDay) { try { yt = drawer(mediaRef.current, result, '', cardStyle).ytData(); } catch (e) { yt = null; } }
   return (
     <View style={{ flex: 1, backgroundColor: C.paper }}>
       <SafeAreaView edges={['top']} style={{ flex: 1 }}>
         <ScrollView ref={scroll} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 140, maxWidth: 560, width: '100%', alignSelf: 'center' }} keyboardShouldPersistTaps="handled" stickyHeaderIndices={view === 'result' ? [1] : []}>
           <Header credit={credit} onCredit={() => openOv('shop')} onInbox={() => openOv('ibx')} inboxN={inboxN} onMy={() => openOv('my')} />
-          {view === 'result' ? <View style={{ backgroundColor: C.paper, paddingTop: 8, paddingBottom: 10 }}><Tabs tab={tab} setTab={setTab} /></View> : null}
+          {view === 'result' ? <View style={{ backgroundColor: C.paper, paddingTop: 8, paddingBottom: 10 }}>{inDay ? wk.dayNav : null}<Tabs tab={tab} setTab={setTab} hide={inDay ? ['blog', 'yt'] : null} /></View> : null}
           {offline ? <Offline onRetry={retryNet} /> : null}
-          {shortsOn && sh.hasRes ? sh.res : view === 'make' ? (
+          {shortsOn && sh.hasRes ? sh.res : view === 'week' ? wk.view : view === 'make' ? (
             <Make mode={mode} setMode={setMode} shortsMake={sh.make} media={media} onPick={pick} onRemove={(i) => setMedia((m) => m.filter((_, k) => k !== i))} opts={opts} setOpt={(k, v) => setOpts((o) => ({ ...o, [k]: v }))}
               place={place} setPlace={setPlace} memo={memo} setMemo={setMemo} styleOn={styleOn} setStyleOn={setStyleOn} styleTxt={styleTxt} setStyleTxt={setStyleTxt}
-              loggedIn={logged} onNudge={() => openOv('ibx')} />
+              loggedIn={logged} onNudge={() => openOv('ibx')} wk={wk} />
           ) : (
             <View>
               {curWork ? (
@@ -464,7 +495,7 @@ function Main() {
                   <Txt style={{ fontFamily: F.b, fontSize: 13 }}>{T('savedGo')}</Txt>
                 </Pressable>
               ) : null}
-              <ArtNote result={result} lookName={T(lookOf(look).k)} />
+              {inDay ? null : <ArtNote result={result} lookName={T(lookOf(look).k)} />}
               <Looks looks={LOOKS} value={look} onChange={chooseLook} previews={previews} />
               {tab === 'blog' ? <Blog result={r} media={media} onCopy={() => copy(blogText())} onSavePhotos={() => saveFiles(media.map((m) => m.sourceUri || m.uri))}
                 showNaver={LANG === 'ko'} onNaver={async () => { await copy(blogText()); setTimeout(() => Linking.openURL('https://m.blog.naver.com/PostWriteForm.naver').catch(() => {}), 400); }} /> : null}
@@ -480,14 +511,15 @@ function Main() {
       <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
         <LinearGradient pointerEvents="none" colors={['rgba(245,242,236,0)', C.paper]} locations={[0, 0.38]} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
         <View style={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 16 + insets.bottom, maxWidth: 540, width: '100%', alignSelf: 'center' }}>
-          {shortsOn ? (sh.hasRes ? <Btn kind="ghost" title={sh.newTitle} onPress={sh.newOne} /> : <Btn title={sh.goTitle} onPress={sh.go} />)
-            : view === 'make' ? <Btn title={media.length ? T('goReady') : T('goEmpty')} onPress={go} /> : <Btn kind="ghost" title={T('newOne')} onPress={newOne} />}
+          {shortsOn ? (sh.hasRes ? sh.bottom : <Btn title={sh.goTitle} onPress={sh.go} />)
+            : view === 'make' ? <Btn title={(mode === 'photo' && wk.goTitle(media.length)) || (media.length ? T('goReady') : T('goEmpty'))} onPress={go} /> : <Btn kind="ghost" title={T('newOne')} onPress={newOne} />}
         </View>
       </View>
       <Toast msg={toastMsg} bottom={100 + insets.bottom} />
       <Loading visible={!!ld} title={ld && ld.t} sub={ld && ld.s} />
       <Shop visible={ov === 'shop'} onClose={() => setOv('')} onNeedLogin={() => openOv('ibx')} toast={toast} onCredits={setCredit} />
       <Inbox visible={ov === 'ibx'} onClose={() => setOv('')} loggedIn={logged} acct={acct} onLogin={onLogin} onLogout={logoutFromInbox} onOpenWork={(id) => openWork(id)} onMy={() => openOv('my')} toast={toast} />
+      {wk.sheets}
       <MyPage visible={ov === 'my'} onClose={() => setOv('')} loggedIn={logged} onLogin={() => openOv('ibx')} onShop={() => openOv('shop')} onInbox={() => openOv('ibx')} onLoggedOut={onLoggedOut} toast={toast} onCredits={setCredit} />
     </View>
   );
