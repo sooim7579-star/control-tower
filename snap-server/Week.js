@@ -182,20 +182,22 @@ function snapDayClean_(d, n) {
 }
 function snapWeekClean_(r, n) {
   if (!r || !r.days || r.days.length < 7) throw new Error('7일치가 다 오지 않았어요');
-  var base = snapClean_({ title: r.title, art: r.art, focus: r.focus }, n);
+  var base = snapClean_({ title: r.title || '일주일 포스팅', blog: [], cards: [], art: r.art, focus: r.focus }, n);
   return { week: 1, title: base.title, art: base.art, focus: base.focus, days: r.days.slice(0, 7).map(function (d) { return snapDayClean_(d, n); }), redo: 0 };
 }
 function snapLlmBig_(model, messages) {
   var r = UrlFetchApp.fetch(API_BASE + '/chat/completions', {
     method: 'post', contentType: 'application/json', muteHttpExceptions: true,
     headers: { Authorization: 'Bearer ' + key_() },
-    payload: JSON.stringify({ model: model, messages: messages, max_tokens: 20000, temperature: 0.85, response_format: { type: 'json_object' }, usage: { include: true } })
+    payload: JSON.stringify({ model: model, messages: messages, max_tokens: 20000, temperature: 0.85, usage: { include: true } })
   });
-  var code = r.getResponseCode(), j;
-  try { j = JSON.parse(r.getContentText()); } catch (e) { throw new Error('HTTP ' + code); }
+  var code = r.getResponseCode(), txt = r.getContentText(), j;
+  try { j = JSON.parse(txt); } catch (e) { throw new Error('HTTP ' + code + ' ' + txt.slice(0, 80)); }
   if (code !== 200 || j.error) throw new Error((j.error && j.error.message) || ('HTTP ' + code));
   if (j.usage && j.usage.cost) SNAP_COST += Number(j.usage.cost) || 0;
-  return ((j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '').trim();
+  var ch = (j.choices && j.choices[0]) || {}, out = ((ch.message && ch.message.content) || '').trim();
+  if (!out) throw new Error('빈 결과 finish=' + (ch.finish_reason || ch.native_finish_reason || '?') + ' tok=' + (j.usage ? j.usage.completion_tokens : '?'));
+  return out;
 }
 function snapImgs_(a) { return (a.images || []).filter(function (s) { return /^data:image\/(jpeg|png|webp);base64,/.test(s) && s.length < 600000; }).slice(0, 10); }
 
