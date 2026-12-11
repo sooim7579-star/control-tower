@@ -15,6 +15,7 @@ mOne:['한 세트','One set','1セット','一套','一套','Un set','Um kit','U
 mOneS:['블로그·카드·릴스·유튜브를 한 번에','Blog, cards, Reel & YouTube at once','ブログ・カード・リール・YouTubeを一度に','博客·卡片·短视频·YouTube 一次完成','部落格·卡片·短影音·YouTube 一次完成','Blog, carrusel, Reel y YouTube','Blog, carrossel, Reel e YouTube','Blog, carrousel, Reel et YouTube','Blog, Karussell, Reel & YouTube','Blog, kartu, Reels & YouTube','Blog, thẻ, Reels & YouTube','บล็อก การ์ด รีลส์ และ YouTube'],
 mWeek:['일주일치','One week','1週間分','一周份','一週份','Una semana','Uma semana','Une semaine','Eine Woche','Satu minggu','Một tuần','1 สัปดาห์'],
 mWeekS:['월~일 7개 포스팅을 한 번에','7 posts, Mon to Sun, in one go','月〜日の7投稿をまとめて','周一到周日 7 篇一次完成','週一到週日 7 篇一次完成','7 posts de lunes a domingo','7 posts de segunda a domingo','7 posts du lundi au dimanche','7 Posts von Mo bis So','7 posting Senin–Minggu','7 bài từ T2 đến CN','7 โพสต์ จันทร์–อาทิตย์'],
+cost1:['1회','1 credit','1回','1 次','1 次','1 crédito','1 crédito','1 crédit','1 Credit','1 kredit','1 lượt','1 เครดิต'],
 cost:['{n}회','{n} credits','{n}回','{n} 次','{n} 次','{n} créditos','{n} créditos','{n} crédits','{n} Credits','{n} kredit','{n} lượt','{n} เครดิต'],
 isNew:['NEW','NEW','NEW','NEW','NEW','NEW','NEW','NEW','NEW','NEW','NEW','NEW'],
 wHint:['최대 10장. AI가 사진을 날짜별로 나눠 월요일부터 일요일까지 하루 1개씩 배정해요.','Up to 10. AI splits them across the week, one post a day from Monday to Sunday.','最大10枚。AIが写真を日ごとに分け、月曜から日曜まで1日1投稿に割り振ります。','最多 10 张。AI 会按日期分配照片，周一到周日每天一篇。','最多 10 張。AI 會依日期分配照片，週一到週日每天一篇。','Hasta 10. La IA las reparte en la semana, un post al día de lunes a domingo.','Até 10. A IA distribui na semana, um post por dia de segunda a domingo.','Jusqu’à 10. L’IA les répartit sur la semaine, un post par jour du lundi au dimanche.','Bis zu 10. Die KI verteilt sie auf die Woche, ein Post pro Tag von Mo bis So.','Maks. 10. AI membaginya ke 7 hari, satu posting per hari Senin–Minggu.','Tối đa 10. AI chia ảnh theo ngày, mỗi ngày một bài từ T2 đến CN.','สูงสุด 10 รูป AI แบ่งเป็นวันละ 1 โพสต์ ตั้งแต่จันทร์ถึงอาทิตย์'],
@@ -223,7 +224,7 @@ function dayLabel(i){var d=dayDate(i);return dowName(d)+' '+mdName(d)}
 /* ---------- 만들기 화면: 한 세트 / 일주일치 ---------- */
 var sec1=$$('.sec')[0];
 var modes=document.createElement('div');modes.className='modes';modes.id='modes';
-modes.innerHTML='<button class="mode" data-m="one"><b>'+wt('mOne')+'</b><small>'+wt('mOneS')+'</small><span class="c">'+wt('cost',{n:1})+'</span></button>'+
+modes.innerHTML='<button class="mode" data-m="one"><b>'+wt('mOne')+'</b><small>'+wt('mOneS')+'</small><span class="c">'+wt('cost1')+'</span></button>'+
   '<button class="mode" data-m="week"><span class="nw">'+wt('isNew')+'</span><b>'+wt('mWeek')+'</b><span class="wkdots"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><small>'+wt('mWeekS')+'</small><span class="c">'+wt('cost',{n:WEEK_COST})+'</span></button>';
 sec1.parentNode.insertBefore(modes,sec1);
 var stw=document.createElement('div');stw.className='stw hide';stw.id='stw';
@@ -499,4 +500,4 @@ function demoWeek(a){
 }
 function demoDay(i){return new Promise(function(res){setTimeout(function(){var d=JSON.parse(JSON.stringify(week.days[i]));d.theme=d.theme+' (새 버전)';d.cards[0].title='다시 보니 더 좋은 '+d.theme.split(' ')[0];res({day:d,redo:(week.redo||0)+1,credits:9})},900)})}
 })();
-/* build 2026-12-11w */
+/* build 2026-12-11x */
