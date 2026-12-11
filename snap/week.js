@@ -152,7 +152,7 @@ var css=`
 .mrow{display:grid;grid-template-columns:56px 1fr;gap:10px;align-items:start;background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px;margin-bottom:8px;position:relative}
 .mrow .ph{width:56px;height:56px;border-radius:12px;background:var(--paper);border:1px dashed var(--line2);display:grid;place-items:center;color:var(--mute);font-size:11px;overflow:hidden;padding:0}
 .mrow .ph img{width:100%;height:100%;object-fit:cover}
-.mrow .fl{display:grid;grid-template-columns:1fr 96px;gap:6px}
+.mrow .fl{display:grid;grid-template-columns:1fr 86px;gap:6px}
 .mrow input{border:1px solid var(--line2);border-radius:10px;padding:9px 10px;font:inherit;font-size:14px;width:100%;min-width:0;background:#fff;color:var(--ink)}
 .mrow input:focus{outline:0;border-color:var(--ink)}
 .mrow .ds{grid-column:1/3}
@@ -436,7 +436,7 @@ function openDay(i){
 /* 하루만 다시 만들기 */
 function redoAsk(i){
   var left=Math.max(0,REDO_FREE-(week.redo||0)),g=document.createElement('div');g.className='gsh';
-  g.innerHTML='<div class="in"><h3>'+wt('redoH',{d:esc(dayLabel(i))})+'</h3><p class="sub">'+(left>0&&B.work()?wt('redoFree',{n:left}):wt('redoPaid'))+'</p><input class="rdin" id="rdHint" placeholder="'+wt('redoPh')+'"><div class="row2"><button class="no">'+wt('cancel')+'</button><button class="pri">'+wt('redoGo')+'</button></div></div>';
+  g.innerHTML='<div class="in"><h3>'+wt('redoH',{d:esc(dayLabel(i))})+'</h3><p class="sub">'+(left>0&&(B.work()||B.DEMO)?wt('redoFree',{n:left}):wt('redoPaid'))+'</p><input class="rdin" id="rdHint" placeholder="'+wt('redoPh')+'"><div class="row2"><button class="no">'+wt('cancel')+'</button><button class="pri">'+wt('redoGo')+'</button></div></div>';
   g.onclick=function(e){if(e.target===g||e.target.classList.contains('no'))g.remove()};
   g.querySelector('.pri').onclick=function(){var h=$('#rdHint').value.trim();g.remove();redo(i,h)};
   document.body.appendChild(g);
