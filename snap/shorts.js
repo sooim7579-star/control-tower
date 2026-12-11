@@ -35,12 +35,12 @@ ld0:{ko:'영상을 여는 중…',en:'Opening video…'},
 ld1:{ko:'영상 소리를 듣는 중…',en:'Listening to the audio…'},ld1s:{ko:'영상 길이에 따라 10초~1분 걸려요',en:'10 seconds to a minute, depending on length'},
 ld2:{ko:'AI가 하이라이트를 고르는 중…',en:'AI is picking highlights…'},ld2s:{ko:'보통 30초~1분 걸려요',en:'Usually 30–60 seconds'},
 resH:{ko:'쇼츠 {n}개를 골랐어요',en:'{n} Shorts picked'},
-resS:{ko:'반응이 좋을 순서예요. 화면을 켜 두면 차례로 완성돼요.',en:'Ranked by expected reach. Keep this screen on while they render.'},
+resS:{ko:'반응이 좋을 순서예요. ▶로 장면을 먼저 보고, 마음에 드는 것만 골라 만드세요.',en:'Ranked by expected reach. Preview with ▶, then pick the ones to make.'},resSD:{ko:'화면을 켜 두면 완성돼요.',en:'Keep this screen on while it renders.'},peek:{ko:'▶ 장면 보기',en:'▶ Preview'},peekStop:{ko:'■ 멈추기',en:'■ Stop'},pick:{ko:'고르기',en:'Pick'},picked:{ko:'✓ 골랐어요',en:'✓ Picked'},mkSel:{ko:'고른 쇼츠 {n}개 만들기',en:'Make {n} picked'},mkNone:{ko:'쇼츠를 골라 주세요',en:'Pick shorts to make'},mkAll:{ko:'모두 만들기',en:'Make all'},subsL:{ko:'자막 (고친 뒤 아래 다시 만들기)',en:'Subtitles (re-render after editing)'},
 summary:{ko:'AI가 들은 이야기',en:'What AI heard'},
 making:{ko:'만드는 중 {p}%',en:'Rendering {p}%'},queue:{ko:'차례를 기다리는 중',en:'Waiting…'},ready:{ko:'완성 · {s}초',en:'Ready · {s}s'},
 save:{ko:'저장',en:'Save'},send:{ko:'보내기',en:'Share'},ytUp:{ko:'유튜브에 올리기',en:'Post to YouTube'},
 titleL:{ko:'제목',en:'Title'},descL:{ko:'설명',en:'Description'},tagsL:{ko:'해시태그',en:'Hashtags'},edit:{ko:'제목·설명 고치기',en:'Edit title & description'},
-remake:{ko:'고친 제목으로 다시 만들기',en:'Re-render with new title'},
+remake:{ko:'고친 내용으로 다시 만들기',en:'Re-render with edits'},
 ytH:{ko:'유튜브에 올리기',en:'Post to YouTube'},ytPriv:{ko:'공개 범위',en:'Visibility'},pub:{ko:'공개',en:'Public'},unl:{ko:'일부 공개',en:'Unlisted'},prv:{ko:'비공개',en:'Private'},
 ytWhen:{ko:'올릴 때',en:'When'},now:{ko:'지금',en:'Now'},later:{ko:'예약',en:'Schedule'},
 ytGo:{ko:'올리기',en:'Post'},cancel:{ko:'취소',en:'Cancel'},
@@ -94,13 +94,15 @@ var CSS='.modes{display:flex;gap:6px;background:var(--card,#fff);border:1px soli
 '.shhow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0 6px}.shhow div{background:var(--card,#fff);border:1px solid var(--line,#eee);border-radius:14px;padding:12px 10px}.shhow em{font-style:normal;font-weight:800;font-size:12px;color:#c8a35a}.shhow b{display:block;font-size:14px;margin:3px 0 2px}.shhow small{font-size:12px;color:var(--sub,#777);line-height:1.45;display:block}'+
 '.shvid{display:flex;gap:12px;align-items:center;margin-top:12px;background:var(--card,#fff);border:1px solid var(--line,#eee);border-radius:14px;padding:10px}.shvid video{width:96px;height:96px;object-fit:cover;border-radius:10px;background:#000}.shvid b{display:block;font-size:14px;word-break:break-all}.shvid small{color:var(--sub,#777);font-size:12px}.shvid button{margin-left:auto;border:0;background:none;font-size:22px;color:var(--sub,#999);cursor:pointer}'+
 '.shres h2{font-size:22px;margin:6px 0 4px}.shsum{background:var(--card,#fff);border:1px solid var(--line,#eee);border-radius:14px;padding:12px 14px;margin:12px 0;font-size:14px;line-height:1.55}.shsum b{display:block;font-size:12px;color:#c8a35a;letter-spacing:.04em;margin-bottom:4px}'+
-'.shc{display:flex;gap:14px;background:var(--card,#fff);border:1px solid var(--line,#eee);border-radius:18px;padding:12px;margin:12px 0}'+
+'.shc{display:flex;flex-wrap:wrap;align-items:flex-start;gap:14px;background:var(--card,#fff);border:1px solid var(--line,#eee);border-radius:18px;padding:12px;margin:12px 0}'+
 '.shc .pv{flex:0 0 38%;max-width:180px;aspect-ratio:9/16;border-radius:12px;overflow:hidden;background:#0d0c12;position:relative}.shc .pv canvas,.shc .pv video{width:100%;height:100%;display:block;object-fit:cover}'+
 '.shc .in{flex:1;min-width:0;display:flex;flex-direction:column}.shc .rk{font-size:12px;color:var(--sub,#777);font-weight:600}.shc .rk em{font-style:normal;color:#c8a35a;font-weight:800;margin-right:4px}'+
 '.shc .tt{font-size:16px;font-weight:800;line-height:1.35;margin:4px 0 6px;word-break:keep-all}.shc .why{font-size:13px;color:var(--sub,#666);line-height:1.5;margin:0 0 8px}'+
 '.shc .bar{height:4px;border-radius:4px;background:var(--line,#eee);overflow:hidden;margin-top:auto}.shc .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#c8a35a,#f3dca3);transition:width .3s}.shc .st{font-size:12px;color:var(--sub,#777);margin:5px 0 8px}'+
 '.shc .bt{display:flex;gap:6px;flex-wrap:wrap}.shc .bt button{flex:1;min-width:72px;padding:10px 6px;border-radius:11px;border:1px solid var(--line,#ddd);background:#fff;font:inherit;font-size:13px;font-weight:700;cursor:pointer;color:var(--ink,#15122b)}.shc .bt button.yt{background:#15122b;color:#fff;border-color:#15122b}.shc .bt button:disabled{opacity:.4}'+
-'.shc details{margin-top:8px;font-size:13px}.shc summary{cursor:pointer;color:var(--sub,#777);font-weight:600}.shc label{display:block;font-size:12px;color:var(--sub,#777);margin:8px 0 3px}.shc input,.shc textarea{width:100%;box-sizing:border-box;border:1px solid var(--line,#ddd);border-radius:10px;padding:8px 10px;font:inherit;font-size:13px}.shc textarea{min-height:84px}'+
+'.shc .pk{display:flex;gap:6px;margin-top:auto}.shc .pk button{flex:1;padding:10px 6px;border-radius:11px;border:1px solid var(--line,#ddd);background:#fff;font:inherit;font-size:13px;font-weight:700;cursor:pointer;color:var(--ink,#15122b)}.shc .pk button.on{background:#15122b;color:#fff;border-color:#15122b}.shc.sel{border-color:#c8a35a;box-shadow:0 0 0 2px rgba(200,163,90,.35)}.shc .pv video.pkv{position:absolute;inset:0}.shc .sbs{display:flex;flex-direction:column;gap:4px;max-height:260px;overflow:auto}.shc .sbs div{display:flex;gap:6px;align-items:center}.shc .sbs small{flex:0 0 34px;color:var(--sub,#888);font-size:11px}'+
+'#stickyShRes .row .btn{padding:13px;font-size:15px}#shMk:disabled{opacity:1;background:#cfcabf;color:#fff;box-shadow:none}'+
+'.shc details{flex:0 0 100%;margin-top:-4px;font-size:13px}.shc summary{cursor:pointer;color:var(--sub,#777);font-weight:600}.shc label{display:block;font-size:12px;color:var(--sub,#777);margin:8px 0 3px}.shc input,.shc textarea{width:100%;box-sizing:border-box;border:1px solid var(--line,#ddd);border-radius:10px;padding:8px 10px;font:inherit;font-size:13px}.shc textarea{min-height:84px}'+
 '.seg.kind{margin:14px 0 2px}.drop.sm{padding:14px}.duoSlot{display:flex;gap:10px;align-items:center;margin-top:10px}.duoSlot .dl{flex:0 0 38px;font-weight:800;font-size:13px;color:#c8a35a}.duoSlot>*:last-child{flex:1;margin-top:0}.lab2{display:flex;gap:6px}'+
 '.ytsh{position:fixed;inset:0;background:rgba(10,9,16,.55);z-index:80;display:flex;align-items:flex-end;justify-content:center}.ytsh .in{background:#fff;width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:22px 20px 26px;box-sizing:border-box}'+
 '.ytsh h3{margin:0 0 4px;font-size:19px}.ytsh p{margin:0 0 12px;color:#777;font-size:13px;line-height:1.5}.ytsh .seg{margin:6px 0 12px}.ytsh input[type=datetime-local]{width:100%;box-sizing:border-box;border:1px solid #ddd;border-radius:10px;padding:10px;font:inherit;margin-bottom:12px}.ytsh .row{display:flex;gap:8px}.ytsh .row button{flex:1}'+
@@ -131,7 +133,7 @@ var res=document.createElement('section');res.id='vShorts';res.className='hide s
 vMake.parentNode.insertBefore(res,vMake.nextSibling);
 var stk=document.createElement('div');stk.className='sticky hide';stk.id='stickyShorts';stk.innerHTML='<div class="in"><button class="btn pick" id="shGo">'+t('goEmpty')+'</button></div>';
 document.body.insertBefore(stk,$('#stickyRes')?$('#stickyRes').nextSibling:null);
-var stk2=document.createElement('div');stk2.className='sticky hide';stk2.id='stickyShRes';stk2.innerHTML='<div class="in row"><button class="btn ghost" id="shNew">'+t('newOne')+'</button></div>';
+var stk2=document.createElement('div');stk2.className='sticky hide';stk2.id='stickyShRes';stk2.innerHTML='<div class="in"><button class="btn hide" id="shMk" disabled>'+t('mkNone')+'</button><div class="row"><button class="btn ghost" id="shNew">'+t('newOne')+'</button><button class="btn ghost hide" id="shAll">'+t('mkAll')+'</button></div></div>';
 document.body.insertBefore(stk2,stk.nextSibling);
 
 var PHOTO_EL=['#how','.show','.chips','#loginNudge'],mode='photo';
@@ -188,6 +190,7 @@ function sideOf(a,b){var r=function(q){return q?q.dw/q.dh:16/9};return (r(a)+r(b
 function duoLen(){return Math.min(DUO_MAX,V.a?V.a.mp.dur:DUO_MAX,V.b?V.b.mp.dur:DUO_MAX)}
 function goBtn(){var g=$('#shGo');if(!ready()){g.textContent=t(KIND==='duo'?'goEmptyDuo':'goEmpty');g.classList.add('pick')}else{g.textContent=KIND==='duo'?t('goDuo'):t('go',{n:costOf(MP.dur)});g.classList.remove('pick')}}
 $('#shGo').onclick=function(){if(!ready()){SLOT=!V.a?'a':'b';$('#shFile').click();return}analyze()};
+$('#shMk').onclick=function(){makeSel(false)};$('#shAll').onclick=function(){makeSel(true)};
 $('#shNew').onclick=function(){CUR=null;['a','b'].forEach(function(s){if(V[s])URL.revokeObjectURL(V[s].url);V[s]=null});MP=null;stopAll();res.classList.add('hide');stk2.classList.add('hide');vMake.classList.remove('hide');stk.classList.remove('hide');drawPicked();window.scrollTo(0,0)};
 $$('#shKind button').forEach(function(bt){bt.onclick=function(){$$('#shKind button').forEach(function(x){x.classList.toggle('on',x===bt)});KIND=bt.dataset.v;try{localStorage.setItem('ws_sh_kind',KIND)}catch(e){}drawPicked()}});
 $$('#shSnd button').forEach(function(bt){bt.onclick=function(){$$('#shSnd button').forEach(function(x){x.classList.toggle('on',x===bt)});SND=bt.dataset.v}});
@@ -306,23 +309,25 @@ function srcsOf(c){return CUR.duo?[{m:V.a.mp,s:0},{m:V.b.mp,s:0}]:[{m:MP,s:c.s}]
 function audOf(c){return CUR.duo?{m:V[CUR.snd].mp,s:0}:{m:MP,s:c.s}}
 function showRes(){
   var r=CUR.r;vMake.classList.add('hide');stk.classList.add('hide');res.classList.remove('hide');stk2.classList.remove('hide');window.scrollTo(0,0);
-  var h='<h2>'+(CUR.duo?t('resDuo'):t('resH',{n:r.clips.length}))+'</h2><p class="hint">'+t('resS')+'</p>';
+  var h='<h2>'+(CUR.duo?t('resDuo'):t('resH',{n:r.clips.length}))+'</h2><p class="hint">'+t(CUR.duo?'resSD':'resS')+'</p>';
   if(r.summary)h+='<div class="shsum"><b>'+t('summary')+'</b>'+esc(r.summary)+'</div>';
   if(CUR.noAudio)h+='<p class="note">'+t('noAudio')+'</p>';
   r.clips.forEach(function(c,i){
     h+='<div class="shc" data-i="'+i+'"><div class="pv"><canvas width="270" height="480"></canvas></div><div class="in">'+
     '<span class="rk">'+(CUR.duo?'':'<em>#'+(i+1)+'</em>'+fmtT(c.s)+'–'+fmtT(c.e)+' · ')+Math.round(c.e-c.s)+(LANG==='ko'?'초':'s')+'</span>'+
     '<b class="tt">'+esc(c.title)+'</b>'+(c.why?'<p class="why">'+esc(c.why)+'</p>':'')+
-    '<div class="bar"><i></i></div><small class="st">'+t('queue')+'</small>'+
-    '<div class="bt"><button class="sv" disabled>'+t('save')+'</button><button class="ig" disabled>'+t('toReels')+'</button>'+(YT_ON?'<button class="yt" disabled>'+t('ytUp')+'</button>':'<button class="sh" disabled>'+t('toShorts')+'</button>')+'</div>'+
-    '<details><summary>'+t('edit')+'</summary><label>'+t('titleL')+'</label><input class="eT" maxlength="100" value="'+esc(c.title)+'">'+
+    (CUR.duo?'':'<div class="pk"><button class="pe">'+t('peek')+'</button><button class="pi">'+t('pick')+'</button></div>')+
+    '<div class="bar'+(CUR.duo?'':' hide')+'"><i></i></div><small class="st'+(CUR.duo?'':' hide')+'">'+t('queue')+'</small>'+
+    '<div class="bt'+(CUR.duo?'':' hide')+'"><button class="sv" disabled>'+t('save')+'</button><button class="ig" disabled>'+t('toReels')+'</button>'+(YT_ON?'<button class="yt" disabled>'+t('ytUp')+'</button>':'<button class="sh" disabled>'+t('toShorts')+'</button>')+'</div>'+
+    '</div><details><summary>'+t('edit')+'</summary><label>'+t('titleL')+'</label><input class="eT" maxlength="100" value="'+esc(c.title)+'">'+
     (CUR.duo?'<label>'+(CUR.side?t('leftL')+' · '+t('rightL'):t('topL')+' · '+t('botL'))+'</label><div class="lab2"><input class="eLa" maxlength="24" value="'+esc((c.labels||[])[0]||'')+'"><input class="eLb" maxlength="24" value="'+esc((c.labels||[])[1]||'')+'"></div>':'')+
+    ((c.subs||[]).length?'<label>'+t('subsL')+'</label><div class="sbs">'+c.subs.map(function(q,k){return '<div><small>'+fmtT(q.s)+'</small><input class="eS" data-k="'+k+'" maxlength="60" value="'+esc(q.t)+'"></div>'}).join('')+'</div>':'')+
     '<label>'+t('descL')+'</label><textarea class="eD">'+esc(c.desc)+'</textarea><label>'+t('capL')+'</label><textarea class="eC">'+esc(c.cap||c.desc)+'</textarea><label>'+t('tagsL')+'</label><input class="eH" value="'+esc((c.hashtags||[]).map(function(x){return '#'+x}).join(' '))+'"><button class="btn ghost eR" style="margin-top:8px">'+t('remake')+'</button></details>'+
-    '</div></div>';
+    '</div>';
   });
-  h+='<p class="note">'+t('keep')+'</p>';
+  h+='<p class="note" style="margin-bottom:'+(CUR.duo?60:150)+'px">'+t('keep')+'</p>';
   res.innerHTML=h;
-  JOBS=r.clips.map(function(c,i){return {c:c,i:i,blob:null,el:$('.shc[data-i="'+i+'"]',res)}});
+  JOBS=r.clips.map(function(c,i){return {c:c,i:i,blob:null,sel:!!CUR.duo,go:CUR.duo?1:0,el:$('.shc[data-i="'+i+'"]',res)}});mkBar();
   W.ensureFontsFor(r.clips.map(function(c){return c.title+c.hook+(c.labels||[]).join('')+(c.subs||[]).map(function(s){return s.t}).join('')}).join('')).then(function(){JOBS.forEach(function(J){bindCard(J);poster(J)});next()});
 }
 function tagsOf(J){return ($('.eH',J.el).value.match(/#?[^\s#]+/g)||[]).map(function(x){return x.replace(/^#/,'')}).filter(Boolean)}
@@ -337,11 +342,23 @@ function bindCard(J){
   var sh=$('.sh',el);if(sh)sh.onclick=function(){if(J.blob){var M=meta(J);W.shareFiles([fileOf(J)],M.title+'\n\n'+M.desc,'yt')}};
   var yt=$('.yt',el);if(yt)yt.onclick=function(){if(J.blob)ytSheet(J)};
   $('.eT',el).oninput=function(){$('.tt',el).textContent=this.value};
+  $$('.eS',el).forEach(function(inp){inp.oninput=function(){var q=J.c.subs[+inp.dataset.k],v=inp.value.replace(/[<>]/g,'').trim();if(!q||!v)return;q.t=v;if(q.k&&q.t.indexOf(q.k)<0)q.k=''}});
+  var pe=$('.pe',el),pi=$('.pi',el);if(pe)pe.onclick=function(){peek(J)};if(pi)pi.onclick=function(){J.sel=!J.sel;pi.classList.toggle('on',J.sel);pi.textContent=t(J.sel?'picked':'pick');el.classList.toggle('sel',J.sel);mkBar()};
   $('.eR',el).onclick=function(){var v=$('.eT',el).value.trim();if(v){J.c.title=v;J.c.hook=v.replace(/#\S+/g,'').trim().slice(0,40);J.c.hl=''}
     if(CUR.duo){var na=[$('.eLa',el).value.trim(),$('.eLb',el).value.trim()];if(na.join('|')!==(J.c.labels||[]).join('|')){J.c.labels=na;J.c.marks=null}}
-    J.blob=null;J.fail=false;setSt(J,t('queue'),0);$$('.bt button',el).forEach(function(b){b.disabled=true});var v2=$('.pv video',el);if(v2){v2.remove();$('.pv canvas',el).classList.remove('hide')}
-    W.ensureFontsFor(J.c.title+(J.c.labels||[]).join('')).then(function(){poster(J);if(!RUN)next()})};
+    J.blob=null;J.fail=false;J.sel=true;showMk(J);mkBar();setSt(J,t('queue'),0);$$('.bt button',el).forEach(function(b){b.disabled=true});var v2=$('.pv video',el);if(v2){v2.remove();$('.pv canvas',el).classList.remove('hide')}
+    W.ensureFontsFor(J.c.title+(J.c.labels||[]).join('')+(J.c.subs||[]).map(function(q){return q.t}).join('')).then(function(){poster(J);if(!RUN)next()})};
 }
+function mkBar(){var mk=$('#shMk'),al=$('#shAll');if(!mk)return;var duo=CUR&&CUR.duo;mk.classList.toggle('hide',!!duo);al.classList.toggle('hide',!!duo);if(duo)return;
+  var n=JOBS.filter(function(j){return j.sel&&!j.go}).length;mk.disabled=!n;mk.textContent=n?t('mkSel',{n:n}):t('mkNone');al.disabled=!JOBS.some(function(j){return !j.go})}
+function showMk(J){J.go=1;['.bar','.st','.bt'].forEach(function(k){$(k,J.el).classList.remove('hide')});var pk=$('.pk',J.el);if(pk)pk.classList.add('hide');J.el.classList.remove('sel')}
+function makeSel(all){JOBS.forEach(function(j){if(all)j.sel=true;if(j.sel&&!j.go){showMk(j);setSt(j,t('queue'),0)}});mkBar();next()}
+function stopPeek(J){var v=$('video.pkv',J.el);if(v){v.pause();v.parentNode.removeChild(v)}var cv=$('.pv canvas',J.el);if(cv&&!$('.pv video',J.el))cv.classList.remove('hide');var pe=$('.pe',J.el);if(pe)pe.textContent=t('peek')}
+function peek(J){var el=J.el,pv=$('.pv',el),v=$('video.pkv',pv),pe=$('.pe',el);
+  if(v&&!v.paused){stopPeek(J);return}
+  JOBS.forEach(function(j){if(j!==J)stopPeek(j)});
+  if(!v){v=document.createElement('video');v.className='pkv';v.src=V.a.url;v.playsInline=true;v.preload='auto';pv.appendChild(v);v.ontimeupdate=function(){if(v.currentTime>=J.c.e-.05)stopPeek(J)}}
+  $('.pv canvas',el).classList.add('hide');v.currentTime=J.c.s;var pp=v.play();if(pp&&pp.catch)pp.catch(function(){v.muted=true;v.play()});pe.textContent=t('peekStop')}
 function setSt(J,txt,p){$('.st',J.el).textContent=txt;if(p!=null)$('.bar i',J.el).style.width=Math.round(p*100)+'%'}
 function poster(J){ // 첫 장면 미리보기 (키프레임만)
   var cv=$('.pv canvas',J.el),x=cv.getContext('2d'),S=srcsOf(J.c);
@@ -352,8 +369,8 @@ function poster(J){ // 첫 장면 미리보기 (키프레임만)
   }).catch(function(){});
 }
 function next(){
-  if(RUN)return;var J=JOBS.filter(function(j){return !j.blob&&!j.fail})[0];if(!J)return;
-  RUN=J;setSt(J,t('making',{p:0}),0);
+  if(RUN)return;var J=JOBS.filter(function(j){return j.sel&&j.go&&!j.blob&&!j.fail})[0];if(!J)return;
+  RUN=J;stopPeek(J);setSt(J,t('making',{p:0}),0);
   render({srcs:srcsOf(J.c),aud:audOf(J.c),L:J.c.e-J.c.s,c:J.c,lay:layOf()},function(p){setSt(J,t('making',{p:Math.round(p*100)}),p)},$('.pv canvas',J.el)).then(function(b){
     J.blob=b;RUN=null;setSt(J,t('ready',{s:Math.round(J.c.e-J.c.s)}),1);
     $$('.bt button',J.el).forEach(function(x){x.disabled=false});
@@ -550,7 +567,7 @@ function demo(a){
     return new Promise(function(r){setTimeout(function(){r({credits:2,result:{summary:'부부가 같은 시간에 보내는 하루를 위아래로 나란히 보여 주는 영상이에요.',clips:[{s:0,e:L,kicker:'Same day · Two lives',title:'같은 하루, 다른 시간표 #shorts',hook:'같은 하루, 다른 시간표',hl:'다른 시간표',labels:['나 · 07:00','남편 · 07:00'],marks:[{s:0,a:'나 · 07:00',b:'남편 · 07:00'},{s:L*.4,a:'나 · 12:30',b:'남편 · 12:30'},{s:L*.8,a:'나 · 19:00',b:'남편 · 19:00'}],why:'두 사람의 같은 시간을 나란히 보여 줘 끝까지 보게 만들어요',desc:'우리 부부의 같은 하루, 다른 시간표.',cap:'같은 하루, 다른 시간표 ☀️\n여러분 집은 어때요?',hashtags:['부부일상','하루일과','브이로그'],subs:subs}]}})},900)});}
   var d=a.dur,n=a.count==='auto'?Math.min(5,Math.max(1,Math.floor(d/60))):+a.count,clips=[];
   var T=[['3초 만에 끝나는 아침 루틴','아침 루틴','이거 하나 바꾸고 아침이 달라졌어요'],['모르면 손해 보는 꿀팁','꿀팁','다들 이거 모르고 지나쳐요'],['진짜 솔직하게 말해 볼게요','솔직하게','광고 아니고 제 돈 주고 샀어요'],['여기서 다들 놀라요','놀라요','이 장면 보고 다들 다시 돌려 봐요'],['마지막이 제일 중요해요','제일 중요','끝까지 보면 이유를 알아요']];
-  for(var i=0;i<n;i++){var s=Math.max(0,d*(i+.3)/(n+.3)),L=Math.min(d-s-.5,32),e=s+L,subs=[],q=T[i%T.length],SL=[q[2],'처음엔 저도 반신반의했는데요','해 보니까 확실히 다르더라고요','특히 이 부분이 핵심이에요','저장해 두고 꼭 해 보세요'];
+  for(var i=0;i<n;i++){var s=Math.max(0,d*(i+.3)/(n+.3)),L=Math.min(d-s-.5,24),e=s+L,subs=[],q=T[i%T.length],SL=[q[2],'처음엔 저도 반신반의했는데요','해 보니까 확실히 다르더라고요','특히 이 부분이 핵심이에요','저장해 두고 꼭 해 보세요'];
     for(var k=0,tt=s;tt<e-.5;k++){var dd=Math.min(2.6,e-tt);subs.push({s:+tt.toFixed(2),e:+(tt+dd).toFixed(2),t:SL[k%SL.length],k:k===0?q[1]:(k===3?'핵심':'')});tt+=dd}
     clips.push({s:+s.toFixed(2),e:+e.toFixed(2),title:q[0]+' #shorts',hook:q[0],hl:q[1],why:'첫 3초에 결론을 먼저 말해 끝까지 보게 만드는 구간이에요',desc:q[2]+'\n\n영상 전체는 채널에서 볼 수 있어요.',hashtags:['쇼츠','꿀팁','일상'],fx:.5,subs:subs,score:90-i*7})}
   return new Promise(function(r){setTimeout(function(){r({credits:2,result:{summary:'아침 루틴과 생활 꿀팁을 이야기하는 영상이에요.',clips:clips}})},900)});
