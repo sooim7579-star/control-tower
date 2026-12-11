@@ -499,3 +499,4 @@ function demoWeek(a){
 }
 function demoDay(i){return new Promise(function(res){setTimeout(function(){var d=JSON.parse(JSON.stringify(week.days[i]));d.theme=d.theme+' (새 버전)';d.cards[0].title='다시 보니 더 좋은 '+d.theme.split(' ')[0];res({day:d,redo:(week.redo||0)+1,credits:9})},900)})}
 })();
+/* build 2026-12-11w */
