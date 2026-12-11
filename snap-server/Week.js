@@ -53,7 +53,7 @@ function snapShopGet_(owner) {
 }
 function snapShopClean_(s) {
   var t = function (x, m) { return String(x == null ? '' : x).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').slice(0, m); };
-  var img = function (u) { return typeof u === 'string' && /^data:image\/jpeg;base64,/.test(u) && u.length < 60000 ? u : ''; };
+  var img = function (u) { return typeof u === 'string' && /^data:image\/jpeg;base64,/.test(u) && u.length < 160000 ? u : ''; };
   var AD = ['sponsored', 'own', 'none', 'shop'], TN = ['friendly', 'calm', 'pro', 'cute'];
   return {
     id: t(s.id, 20).replace(/[^a-z0-9]/gi, '') || ('s' + Date.now().toString(36)),
