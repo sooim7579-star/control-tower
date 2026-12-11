@@ -121,7 +121,7 @@ $('#go').onclick=function(){
     if(!media.length)throw new Error('no media');
     var imgs=media.map(function(m){return m.up});
     var lt=setTimeout(function(){if(!$('#loading').classList.contains('hide'))loading(true,T('ld2T'),T('ld2S'))},6000);
-    return api('generate',{images:imgs,kinds:media.map(function(m){return m.kind}),use:opts.use,tone:opts.tone,ad:opts.ad,place:place,lang:LANG,memo:$('#memo').value.trim().slice(0,500),style:style,v:2});
+    return api('generate',{images:imgs,kinds:media.map(function(m){return m.kind}),use:opts.use,tone:opts.tone,ad:opts.ad,place:place,lang:LANG,memo:$('#memo').value.trim().slice(0,500),style:style,v:2,shop:(window.WSWEEK&&WSWEEK.shop)?WSWEEK.shop():null});
   }).then(function(j){
     loading(false);
     if(j.credits!=null)setCredit(j.credits);
@@ -957,7 +957,8 @@ function showWork(id,meta,list){
   var o=meta.opts||{};var SG={use:'#segUse',tone:'#segTone',ad:'#segAd'};['use','tone','ad'].forEach(function(key){if(o[key]){opts[key]=o[key];$$(SG[key]+' button').forEach(function(b){b.classList.toggle('on',b.dataset.v===o[key])})}});
   $('#place').value=o.place||'';$('#memo').value=o.memo||'';
   return Promise.all(media.map(function(m){return m.ready})).then(function(){
-    loading(false);result=meta.result;curWork=id;localStorage.setItem('ws_cur',id);cardBlobs=[];reelBlob=null;showResult();showSaved(true);if(st&&TABS.indexOf(st)>=0)tab(st)});
+    loading(false);curWork=id;localStorage.setItem('ws_cur',id);if(meta.result&&meta.result.week&&window.WSWEEK){result=null;WSWEEK.open(id,meta,media);showSaved(true);return}
+    result=meta.result;cardBlobs=[];reelBlob=null;showResult();showSaved(true);if(st&&TABS.indexOf(st)>=0)tab(st)});
 }
 function openWork(id){
   closeIbx();if(typeof reelJob!=='undefined'&&reelJob)reelJob.stop=true;if(typeof ytJob!=='undefined'&&ytJob)ytJob.stop=true;hqWait=false;loading(true,T('wkOpenT'),T('wkOpenS'));
@@ -973,8 +974,8 @@ function openWork(id){
         Promise.all(got).then(function(bs){
           var full=bs.map(function(b,k){return b?mkMedia(b,kindOf(kinds,k,b),k):low[k]});
           wcSaveWork(id,keep,full);
-          if(curWork!==id){hqWait=false;return}if(!bs.some(Boolean)){hqWait=false;renderReel();return}
-          Promise.all(full.map(function(m){return m.ready})).then(function(){hqWait=false;if(curWork!==id)return;media=full;drawThumbs();cardBlobs=[];reelBlob=null;ensureFonts().then(function(){renderCards();renderReel();renderYt()})});
+          if(curWork!==id){hqWait=false;return}if(window.WSWEEK&&WSWEEK.active()){Promise.all(full.map(function(m){return m.ready})).then(function(){hqWait=false;if(curWork===id)WSWEEK.setAll(full)});return}if(!bs.some(Boolean)){hqWait=false;renderReel();return}
+          Promise.all(full.map(function(m){return m.ready})).then(function(){hqWait=false;if(curWork!==id)return;if(window.WSWEEK&&WSWEEK.active()){WSWEEK.setAll(full);return}media=full;drawThumbs();cardBlobs=[];reelBlob=null;ensureFonts().then(function(){renderCards();renderReel();renderYt()})});
         });
       });
     });
@@ -1057,6 +1058,12 @@ window.addEventListener('focus',function(){if(!$('#vShop').classList.contains('h
 /* ---------- 시작 ---------- */
 if(LANG!=='ko'){var nv=document.getElementById('openNaver');if(nv)nv.classList.add('hide')}
 api('credits',{}).then(function(j){setCredit(j.credits)}).catch(function(){setCredit(null)});refreshCount();
+/* 일주일치·내 가게(week.js)에서 쓰는 다리 */
+window.WSW={api:function(fn,a){return api(fn,a)},T:T,LANG:LANG,DEMO:DEMO,NATIVE:NATIVE,toast:toast,loading:loading,setCredit:setCredit,openShop:function(){openShop()},esc:esc,copyText:copyText,dl:dl,shareFiles:shareFiles,snap:snap,opts:opts,saveDraft:saveDraft,refreshCount:refreshCount,
+  media:function(v){if(v){media=v;drawThumbs()}return media},result:function(){return result},work:function(){return curWork},showSaved:showSaved,uploadHQ:uploadHQ,wcSaveWork:wcSaveWork,tab:tab,
+  setWork:function(id){curWork=id||'';if(curWork)localStorage.setItem('ws_cur',curWork);else localStorage.removeItem('ws_cur')},
+  stopJobs:function(){if(reelJob)reelJob.stop=true;if(ytJob)ytJob.stop=true;hqWait=false},
+  openDay:function(r,sub){if(reelJob)reelJob.stop=true;if(ytJob)ytJob.stop=true;result=r;media=sub;cardBlobs=[];reelBlob=null;showResult();tab('cards')}};
 /* 새로고침해도 그대로: 보던 결과는 작업함에서 다시 열고, 만들기 전 입력은 기기에 보관 */
 (function(){
   ['#place','#memo'].forEach(function(s){var e=$(s);if(e)e.addEventListener('input',saveDraft)});
