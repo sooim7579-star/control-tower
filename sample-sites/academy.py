@@ -1,7 +1,7 @@
 from common import *
 I='spa'
 css=hide(I,'#ffffff')+ribbon_css(I)+r"""
-#spa{--nv:#14213d;--ink:#18223a;--sub:#5d6782;--sky:#eef3ff;--y:#ffc845;--bl:#2f5bea;--line:#dfe5f2;background:#fff;color:var(--ink);font-family:'Noto Sans KR',sans-serif;word-break:keep-all;-webkit-font-smoothing:antialiased;line-height:1.6;text-align:left}
+#spa{--nv:#14213d;--ink:#18223a;--sub:#5d6782;--sky:#eef3ff;--y:#ffc845;--bl:#2f5bea;--line:#e9e6d8;--butter:brightness(1.07) contrast(.93) saturate(1.08) sepia(.16);background:#fff;color:var(--ink);font-family:'Noto Sans KR',sans-serif;word-break:keep-all;-webkit-font-smoothing:antialiased;line-height:1.6;text-align:left}
 #spa *{box-sizing:border-box;margin:0;padding:0}#spa a{color:inherit;text-decoration:none}#spa img{display:block;max-width:100%}
 #spa .w{max-width:1180px;margin:0 auto;padding:0 28px}
 #spa .hd{position:sticky;top:0;z-index:50;background:#fffffff0;backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
@@ -10,22 +10,22 @@ css=hide(I,'#ffffff')+ribbon_css(I)+r"""
 #spa .mn{display:flex;gap:30px;font-size:15px;color:var(--sub);font-weight:500}
 #spa .bt{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:14px;padding:15px 24px;font-weight:700;font-size:15px;white-space:nowrap}
 #spa .bt.y{background:var(--y);color:var(--nv)}#spa .bt.n{background:var(--nv);color:#fff}#spa .bt.o{border:1.5px solid var(--line);background:#fff}
-#spa .hero{background:var(--nv);color:#fff;overflow:hidden}
+#spa .hero{background:linear-gradient(160deg,#fff6d6 0%,#fffbef 55%,#eef4ff 100%);color:var(--ink);overflow:hidden}
 #spa .hero .w{display:grid;grid-template-columns:1.1fr .9fr;gap:50px;align-items:center;padding-top:80px;padding-bottom:80px}
-#spa .pill{display:inline-block;background:#ffffff1a;border:1px solid #ffffff33;border-radius:999px;padding:7px 14px;font-size:13px;font-weight:700;color:var(--y)}
-#spa h1{font-size:54px;line-height:1.28;font-weight:900;margin:22px 0 20px;letter-spacing:-.02em;color:#fff}#spa h1 em{font-style:normal;color:var(--y)}
-#spa .hero p{font-size:17px;color:#c5cde3;max-width:500px}
+#spa .pill{display:inline-block;background:#fff;border:1px solid #f3dc9a;border-radius:999px;padding:7px 14px;font-size:13px;font-weight:700;color:#8a6200}
+#spa h1{font-size:54px;line-height:1.28;font-weight:900;margin:22px 0 20px;letter-spacing:-.02em;color:var(--nv)}#spa h1 em{font-style:normal;color:var(--nv);background:linear-gradient(transparent 58%,#ffd666 58%)}
+#spa .hero p{font-size:17px;color:var(--sub);max-width:500px}
 #spa .hero .bts{display:flex;gap:10px;margin-top:32px;flex-wrap:wrap}
-#spa .hero .bt.o{background:transparent;color:#fff;border-color:#ffffff55}
+#spa .hero .bt.o{background:#fff;color:var(--nv);border-color:#e3dcc4}#spa .hero .bt.y{box-shadow:0 14px 30px -14px #e0a80088}
 #spa .hi{position:relative}#spa .hi img{border-radius:28px;width:100%;aspect-ratio:4/5;object-fit:cover}
-#spa .badge{position:absolute;left:-28px;bottom:40px;background:#fff;color:var(--nv);border-radius:20px;padding:18px 22px;box-shadow:0 20px 40px -20px #000a}
+#spa .badge{position:absolute;left:-28px;bottom:40px;background:#fff;color:var(--nv);border-radius:20px;padding:18px 22px;box-shadow:0 24px 44px -22px #14213d55}
 #spa .badge b{display:block;font-size:22px;font-weight:900}#spa .badge span{font-size:13px;color:var(--sub)}
 #spa section{padding:100px 0}
 #spa .ey{font-size:13px;font-weight:800;color:var(--bl);letter-spacing:.06em}
 #spa h2{font-size:38px;line-height:1.35;font-weight:900;margin-top:10px;letter-spacing:-.02em;color:var(--ink)}
 #spa .sh{display:flex;justify-content:space-between;align-items:flex-end;gap:30px;margin-bottom:42px}#spa .sh p{color:var(--sub);max-width:400px}
 #spa .how{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
-#spa .hw{background:var(--sky);border-radius:24px;padding:32px 28px}
+#spa .hw{background:#fff8e3;border-radius:24px;padding:32px 28px}
 #spa .hw .no{width:48px;height:48px;border-radius:14px;background:var(--nv);color:var(--y);display:grid;place-items:center;font-weight:900;font-size:20px;margin-bottom:20px}
 #spa .hw b{font-size:20px}#spa .hw p{color:var(--sub);font-size:15px;margin-top:8px}
 #spa .cls{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
@@ -34,7 +34,7 @@ css=hide(I,'#ffffff')+ribbon_css(I)+r"""
 #spa .cl b{font-size:22px;margin:14px 0 6px}#spa .cl p{color:var(--sub);font-size:14px;flex:1}
 #spa .cl ul{list-style:none;margin:18px 0;font-size:14px;line-height:2}#spa .cl li:before{content:'✓ ';color:var(--bl);font-weight:900}
 #spa .cl .fee{border-top:1px dashed var(--line);padding-top:14px;font-size:14px;color:var(--sub)}#spa .cl .fee strong{color:var(--ink);font-size:18px}
-#spa .tt{background:var(--sky)}
+#spa .tt{background:#fffaeb}
 #spa table{width:100%;border-collapse:separate;border-spacing:0;background:#fff;border-radius:20px;overflow:hidden;font-size:15px;border:1px solid var(--line)}
 #spa th,#spa td{padding:16px 14px;text-align:center;border-bottom:1px solid var(--line)}#spa th{background:var(--nv);color:#fff;font-weight:700}
 #spa td:first-child{font-weight:800;text-align:left;padding-left:22px}#spa tr:last-child td{border-bottom:0}
@@ -56,6 +56,7 @@ css=hide(I,'#ffffff')+ribbon_css(I)+r"""
  #spa .cta{display:block;padding:34px 26px}#spa .cta .bt{margin-top:20px;width:100%}#spa .hd .bt{padding:11px 14px;font-size:13px}
  #spa .mbar{display:grid;grid-template-columns:1fr 1.4fr;position:fixed;left:0;right:0;bottom:0;z-index:80;font-weight:800;text-align:center}
  #spa .mbar a{padding:17px 0}#spa .mbar a:first-child{background:var(--nv);color:#fff}#spa .mbar a:last-child{background:var(--y);color:var(--nv)}#spa .ft{padding-bottom:90px}}
+#spa img{filter:var(--butter)}
 """
 html=f'''<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800;900&amp;display=swap" rel="stylesheet"><style>{css}</style>
 <div id="spa">{ribbon(I)}
@@ -81,7 +82,7 @@ html=f'''<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@
 <section><div class="w"><div class="sh"><div><div class="ey">TEACHERS</div><h2>선생님 소개</h2></div></div>
 <div class="tc"><div class="t"><div class="av">김</div><div><b>김온새 원장</b><span>중·고등 수학</span><p>수학교육 전공. 개념을 말로 설명하게 하는 수업을 10년째 하고 있어요.</p></div></div>
 <div class="t"><div class="av">이</div><div><b>이하늘 선생님</b><span>초등 · 중등 기초</span><p>연산 습관과 문장제 풀이를 차근차근, 아이 속도에 맞춰 가요.</p></div></div></div>
-<div class="ph2"><img src="{img('1598981457915-aea220950616')}" alt="" loading="lazy"><img src="{img('1756032433560-56547efed550')}" alt="" loading="lazy"></div></div></section>
+<div class="ph2"><img src="{img('1761208662734-fb46f1398551')}" alt="" loading="lazy"><img src="{img('1751987884820-2d604c6300b4')}" alt="" loading="lazy"></div></div></section>
 <section id="spa-faq" style="padding-top:0"><div class="w"><div class="sh"><div><div class="ey">FAQ</div><h2>자주 묻는 질문</h2></div></div>
 <div class="faq"><details open><summary>레벨테스트는 어떻게 보나요?</summary><p>학원에서 40분 동안 보고, 결과는 다음 날 상담 때 같이 봐요. 비용은 없어요.</p></details>
 <details><summary>중간에 들어가도 따라갈 수 있나요?</summary><p>처음 2주는 보충 시간을 따로 잡아 빈 부분을 채워 드려요.</p></details>
