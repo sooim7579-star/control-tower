@@ -75,7 +75,16 @@ body:has(#aps) .site.grid-container{max-width:none!important}
 #aps .final .btn.p{background:#f4efe4;color:var(--ink);white-space:nowrap}
 #aps .foot{padding:48px 0 60px;font-size:13px;color:var(--sub);line-height:1.9}
 #aps .foot .w{display:flex;justify-content:space-between;gap:40px}#aps .foot b{color:var(--ink)}
-#aps .links{display:flex;gap:18px;font-weight:700;color:var(--ink)}
+#aps .links{display:flex;flex-wrap:wrap;gap:6px 18px;font-weight:700;color:var(--ink)}#aps .links a{white-space:nowrap}
+@media(max-width:980px) and (min-width:601px){
+ #aps .menu{gap:18px;font-size:13px}
+ #aps .hero{padding:60px 0 56px}#aps .hero .w{grid-template-columns:1fr;gap:40px}#aps h1{font-size:46px}
+ #aps .stack{max-width:560px;width:100%;margin:0 auto}
+ #aps .sh{display:block}#aps .sh p{margin-top:12px;max-width:none}
+ #aps .pf{grid-template-columns:1fr}#aps .s4,#aps .s8{grid-column:auto}
+ #aps .pr{grid-template-columns:1fr;max-width:560px}#aps .mini{grid-template-columns:1fr 1fr}
+ #aps .final{display:block;padding:48px}#aps .final .btn{margin-top:24px}
+}
 @media(max-width:600px){
  #aps .w{padding:0 20px}#aps .menu{display:none}#aps .nav .w{height:60px}
  #aps .hero{padding:44px 0 40px}#aps .hero .w{grid-template-columns:1fr;gap:36px}
