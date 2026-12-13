@@ -53,13 +53,14 @@ css=hide(I,'#f6efe4')+ribbon_css(I)+r"""
 #spc .mbar{display:none}
 @media(max-width:900px){#spc .hero{grid-template-columns:1fr}#spc .hero .ph{min-height:340px;order:-1}#spc .hero .tx{padding:44px 24px}
  #spc .mn{display:none}#spc h1{font-size:40px}#spc .w{padding:0 22px}#spc section{padding:64px 0}#spc h2{font-size:30px}#spc .sh{display:block}#spc .sh p{margin-top:10px}
- #spc .sig,#spc .mg,#spc .loc{grid-template-columns:1fr}#spc .sig{gap:18px}
+ #spc .sig,#spc .mg,#spc .loc{grid-template-columns:1fr}#spc .sig{gap:18px}#spc .sg .im{aspect-ratio:4/3}
  #spc .sp{grid-template-columns:1fr 1fr;grid-template-rows:200px 200px 160px}#spc .sp .a{grid-row:auto;grid-column:span 2}#spc .sp .q{grid-column:span 2}
  #spc .hd .bt{display:none}
  #spc .mbar{display:grid;grid-template-columns:1fr 1fr 1fr;position:fixed;left:0;right:0;bottom:0;z-index:80;background:#3a2a20;color:#fff;font-size:14px;font-weight:700;text-align:center}
  #spc .mbar a{padding:16px 0}#spc .mbar a+a{border-left:1px solid #5a4636}#spc .mbar a:last-child{background:var(--acc)}#spc .ft{padding-bottom:90px}}
+@media(min-width:601px) and (max-width:900px){#spc .sig{grid-template-columns:repeat(3,1fr);gap:14px}#spc .sg .im{aspect-ratio:1/1}}
 """
-css=css.replace('IMG_HERO',img('1685280778004-f9fcf807e30f')).replace('IMG_MAP',img('1511081692775-05d0f180a065'))
+css=css.replace('IMG_HERO',img('1685280778004-f9fcf807e30f')).replace('IMG_MAP',img('1544031064-9de80864ade5'))
 def mi(n,p,d=''): return f'<div class="mi"><span>{n}{f"<small>{d}</small>" if d else ""}</span><i></i><b>{p}</b></div>'
 html=f'''<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&amp;family=Noto+Sans+KR:wght@400;500;700&amp;display=swap" rel="stylesheet"><style>{css}</style>
 <div id="spc">{ribbon(I)}

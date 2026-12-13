@@ -10,7 +10,7 @@ css=hide(I,'#0f0f0f')+ribbon_css(I)+r"""
 #sps .lg{font-family:'Playfair Display',serif;font-size:26px;letter-spacing:.18em;font-weight:700}
 #sps .mn{display:flex;gap:34px;font-size:13px;letter-spacing:.14em}
 #sps .bt{display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:16px 30px;font-weight:700;font-size:14px;letter-spacing:.08em;white-space:nowrap}
-#sps .bt.g{background:var(--gold);color:#111}#sps .bt.w{border:1px solid #fff;color:#fff}#sps .bt.k{background:#111;color:#fff}
+#sps .bt.g{background:var(--gold);color:#111}#sps .bt.ol{border:1px solid #fff;color:#fff}#sps .bt.k{background:#111;color:#fff}
 #sps .hero{position:relative;height:min(92vh,820px);min-height:600px;background:#111 url(IMG_HERO) center/cover;color:#fff;display:flex;align-items:flex-end}
 #sps .hero:before{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#0008,#0002 40%,#000c)}
 #sps .hero .w{position:relative;width:100%;padding-bottom:70px}
@@ -59,9 +59,9 @@ def sv(n,i,t,d,dur,p): return f'<div class="sv"><div class="im"><img src="{img(i
 def pi(n,p,d=''): return f'<div class="pi"><span>{n}{f"<small>{d}</small>" if d else ""}</span><b>{p}</b></div>'
 html=f'''<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&amp;family=Noto+Serif+KR:wght@700;900&amp;family=Noto+Sans+KR:wght@400;500;700&amp;display=swap" rel="stylesheet"><style>{css}</style>
 <div id="sps">{ribbon(I)}
-<div style="position:relative"><div class="hd"><div class="w"><a class="lg" href="#sps">MONO</a><div class="mn"><a href="#sps-svc">SERVICE</a><a href="#sps-price">PRICE</a><a href="#sps-team">DESIGNER</a><a href="#sps-book">BOOKING</a></div><a class="bt w" href="#sps-book">예약하기</a></div></div>
+<div style="position:relative"><div class="hd"><div class="w"><a class="lg" href="#sps">MONO</a><div class="mn"><a href="#sps-svc">SERVICE</a><a href="#sps-price">PRICE</a><a href="#sps-team">DESIGNER</a><a href="#sps-book">BOOKING</a></div><a class="bt ol" href="#sps-book">예약하기</a></div></div>
 <div class="hero"><div class="w"><div class="ey">HAIR STUDIO · 1:1 PRIVATE</div><h1>MONO<br><em>hair</em></h1>
-<div class="row"><p>한 번에 한 손님만. 상담부터 마무리까지 같은 디자이너가 처음부터 끝까지 맡아요.</p><div class="bts"><a class="bt g" href="#sps-book">예약하기</a><a class="bt w" href="#sps-price">가격 보기</a></div></div></div></div></div>
+<div class="row"><p>한 번에 한 손님만. 상담부터 마무리까지 같은 디자이너가 처음부터 끝까지 맡아요.</p><div class="bts"><a class="bt g" href="#sps-book">예약하기</a><a class="bt ol" href="#sps-price">가격 보기</a></div></div></div></div></div>
 <section id="sps-svc"><div class="w"><div class="sh"><div><div class="ey">SIGNATURE</div><h2>모노가 잘하는 <em>세 가지</em></h2></div><p>얼굴형과 머릿결을 먼저 보고, 집에서도 손질하기 쉬운 스타일을 제안해요.</p></div>
 <div class="svc">{sv('01','1700760934268-8aa0ef52ce0a','디자인 컷','두상과 가르마를 살리는 맞춤 커트, 손질법까지 알려 드려요','60분','35,000~')}{sv('02','1629397685944-7073f5589754','볼륨 매직 · 펌','뿌리 볼륨은 살리고 끝은 자연스럽게, 손상은 줄이는 펌','150분','120,000~')}{sv('03','1734111719430-fe4a3973f8af','톤 다운 컬러','피부 톤에 맞춘 차분한 컬러, 6주 뒤 리터치 안내','120분','95,000~')}</div></div></section>
 <section id="sps-price" class="dark"><div class="w"><div class="sh"><div><div class="ey">PRICE LIST</div><h2>가격표</h2></div><p>기장과 숱에 따라 달라질 수 있어요. 시술 전에 최종 가격을 꼭 먼저 말씀드려요.</p></div>
