@@ -133,6 +133,7 @@
 @keyframes pegrow2{to{clip-path:circle(75% at 50% 50%)}}
 @keyframes pezoom{to{transform:scale(1)}}
 @keyframes pezoomh{from{transform:scale(.5)}to{transform:scale(1)}}
+@keyframes pezoomm{from{transform:scale(.9)}to{transform:scale(1)}}
 @keyframes pezoom2{from{transform:scale(1.18)}to{transform:scale(1)}}
 @keyframes peout{to{opacity:0;transform:translateY(20px)}}
 @keyframes pein{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:none}}
@@ -145,7 +146,8 @@
 @media(max-width:820px){
  #pe .hd nav a:not(.bk){display:none}
  #pe .word{font-size:30vw;align-items:flex-start;padding-top:14vh}
- #pe .ph{clip-path:circle(28% at 50% 60%)}
+ #pe .ph{clip-path:circle(30% at 50% 58%)}
+ #pe .ph img{animation-name:pezoomm;object-position:50% 22%}
  #pe .cap span:last-child{display:none}
  #pe .oc{grid-template-columns:1fr;padding-top:10vh}
  #pe .oc .l{position:static;height:auto}#pe .oc li{opacity:1}
