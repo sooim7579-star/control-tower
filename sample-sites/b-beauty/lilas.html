@@ -1,0 +1,253 @@
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;1,6..96,400;1,6..96,500&family=Noto+Serif+KR:wght@200;300;500&display=swap">
+<style>
+#li{--ink:#2a2340;--soft:#6b6480;--lil:#f3effc;--lil2:#e2d8f7;--lil3:#c9b6f0;--vio:#7d5fd0;--line:rgba(42,35,64,.12);
+ font-family:Pretendard,system-ui,sans-serif;color:var(--ink);background:#fff;-webkit-font-smoothing:antialiased;word-break:keep-all;overflow-x:clip;line-height:1.7}
+#li *{box-sizing:border-box;margin:0;padding:0}
+#li a{color:inherit;text-decoration:none}
+#li img{display:block;width:100%;height:100%;object-fit:cover}
+#li h1,#li h2,#li h3{font-weight:300;font-synthesis:none}
+#li .bd{font-family:'Bodoni Moda',serif;font-style:italic;font-weight:400}
+#li .ks{font-family:'Noto Serif KR',serif;font-weight:200;letter-spacing:-.035em}
+#li .eyb{font-size:11px;letter-spacing:.38em;text-transform:uppercase;color:var(--vio);font-weight:500}
+#li .smp{background:var(--ink);color:#fff;font-size:12px;letter-spacing:.04em;text-align:center;padding:8px 12px}
+#li .smp b{border:1px solid #fff6;border-radius:99px;padding:1px 8px;margin-right:8px;font-weight:500;letter-spacing:.14em;font-size:10px}
+#li .hd{position:sticky;top:0;z-index:40;display:flex;justify-content:space-between;align-items:center;padding:16px 4vw;background:rgba(255,255,255,.8);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+#li .hd .lg{font-family:'Bodoni Moda',serif;font-style:italic;font-size:28px;letter-spacing:.02em}
+#li .hd .lg span{color:var(--vio)}
+#li .hd nav{display:flex;gap:30px;font-size:12px;letter-spacing:.18em;text-transform:uppercase;align-items:center}
+#li .hd .bk{background:var(--ink);color:#fff;border-radius:99px;padding:9px 20px;letter-spacing:.08em}
+
+/* hero: compact mirror opens */
+#li .hero{height:300vh;view-timeline-name:--hero;background:var(--lil)}
+#li .stage{position:sticky;top:0;height:100vh;overflow:hidden}
+#li .orb{position:absolute;border-radius:50%;filter:blur(60px);opacity:.75}
+#li .orb.a{width:46vw;height:46vw;left:-10vw;top:-12vw;background:#d9c8ff;animation:liorb 14s ease-in-out infinite alternate}
+#li .orb.b{width:38vw;height:38vw;right:-8vw;bottom:-14vw;background:#ffd6ec;animation:liorb 17s ease-in-out infinite alternate-reverse}
+@keyframes liorb{to{transform:translate(8vw,6vw) scale(1.15)}}
+#li .nm{position:absolute;inset:0;display:flex;justify-content:center;align-items:center;gap:23vw;font-family:'Bodoni Moda',serif;font-style:italic;font-size:17vw;line-height:1;color:var(--ink);letter-spacing:-.02em;z-index:2;pointer-events:none}
+#li .nm span{display:block}
+#li .mr{position:absolute;inset:0;clip-path:ellipse(11vw 30vh at 50% 52%);z-index:3}
+#li .mr img{transform:scale(1.25);object-position:62% 30%}
+#li .mr::after{content:"";position:absolute;inset:-20%;background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.55) 48%,transparent 56%);animation:lishine 4.5s ease-in-out infinite}
+@keyframes lishine{0%,30%{transform:translateX(-60%)}70%,100%{transform:translateX(60%)}}
+#li .ring{position:absolute;left:50%;top:52%;width:23vw;height:62vh;transform:translate(-50%,-50%);border:1px solid rgba(42,35,64,.35);border-radius:50%;z-index:4;pointer-events:none}
+#li .cap{position:absolute;left:0;right:0;bottom:5vh;display:flex;justify-content:space-between;padding:0 4vw;font-size:13px;letter-spacing:.06em;z-index:5;color:var(--soft)}
+#li .tag{position:absolute;left:6vw;top:50%;transform:translateY(-50%);z-index:5;opacity:0;max-width:34vw}
+#li .tag h1{font-family:'Noto Serif KR',serif;font-weight:200;font-size:clamp(32px,3.8vw,62px);line-height:1.3;letter-spacing:-.04em}
+#li .tag h1 i{font-family:'Bodoni Moda',serif;color:var(--vio)}
+#li .tag p{margin-top:2.4vh;color:var(--soft);font-size:15px}
+#li .tag .btn{margin-top:4vh}
+#li .btn{display:inline-block;border-radius:99px;padding:14px 30px;font-size:14px;letter-spacing:.06em;border:1px solid var(--ink)}
+#li .btn.f{background:var(--ink);color:#fff}
+
+/* glow */
+#li .gw{height:260vh;view-timeline-name:--gw;background:#fff}
+#li .gw .st{position:sticky;top:0;height:100vh;display:grid;grid-template-columns:1fr 1.25fr;align-items:center;gap:4vw;padding:0 5vw}
+#li .gw .tx h2{font-size:clamp(34px,3.8vw,62px);line-height:1.3;margin-top:2vh}
+#li .gw .tx h2 i{font-family:'Bodoni Moda',serif;color:var(--vio)}
+#li .gw .tx p{margin-top:3vh;color:var(--soft);max-width:30em}
+#li .gw .pic{position:relative;height:76vh;border-radius:200px 200px 24px 24px;overflow:hidden}
+#li .gw .pic img{position:absolute;inset:0}
+#li .gw .pic .g0{filter:grayscale(1) brightness(1.05) contrast(.9)}
+#li .gw .pic .g0w{position:absolute;inset:0;background:var(--lil3);mix-blend-mode:multiply;opacity:.55}
+#li .gw .pic .g1{clip-path:inset(0 100% 0 0)}
+#li .gw .pic .bar{position:absolute;top:0;bottom:0;left:0;width:2px;background:#fff;box-shadow:0 0 30px 8px rgba(255,255,255,.9)}
+#li .gw .pic .lb{position:absolute;bottom:22px;left:22px;background:rgba(255,255,255,.85);border-radius:99px;padding:6px 16px;font-size:12px;letter-spacing:.14em}
+
+/* text fill */
+#li .tf{padding:22vh 7vw;background:var(--lil)}
+#li .tf p{font-family:'Noto Serif KR',serif;font-weight:200;font-size:clamp(30px,4vw,66px);line-height:1.45;letter-spacing:-.04em;max-width:18em}
+#li .tf p span{background:linear-gradient(90deg,var(--ink) 50%,var(--lil3) 50%);background-size:200% 100%;background-position:100% 0;-webkit-background-clip:text;background-clip:text;color:transparent}
+#li .tf p i{font-family:'Bodoni Moda',serif}
+
+/* stacked service cards */
+#li .sv{padding:16vh 5vw 10vh;background:#fff}
+#li .sv .h{display:flex;justify-content:space-between;align-items:end;margin-bottom:8vh}
+#li .sv .h h2{font-family:'Bodoni Moda',serif;font-style:italic;font-size:clamp(56px,8vw,140px);line-height:.95;letter-spacing:-.02em}
+#li .sv .h p{color:var(--soft);font-size:14px}
+#li .cd{position:sticky;height:76vh;border-radius:34px;overflow:hidden;display:grid;grid-template-columns:1fr 1.1fr;margin-bottom:8vh;box-shadow:0 -20px 60px rgba(42,35,64,.08)}
+#li .cd:nth-of-type(1){top:13vh;background:var(--lil)}
+#li .cd:nth-of-type(2){top:16vh;background:#fbeef5}
+#li .cd:nth-of-type(3){top:19vh;background:#eef0fb}
+#li .cd .t{padding:6vh 4vw;display:flex;flex-direction:column}
+#li .cd .n{font-family:'Bodoni Moda',serif;font-style:italic;font-size:clamp(60px,7vw,120px);line-height:1;color:var(--vio)}
+#li .cd h3{font-size:clamp(26px,2.4vw,40px);margin-top:2vh;letter-spacing:-.03em}
+#li .cd p{color:var(--soft);margin-top:1.6vh;max-width:24em}
+#li .cd ul{list-style:none;margin-top:auto;border-top:1px solid var(--line)}
+#li .cd li{display:flex;justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--line);font-size:15px}
+#li .cd li b{font-weight:500}
+#li .cd figure{overflow:hidden}
+
+/* ritual steps */
+#li .rt{padding:18vh 5vw;background:#fff}
+#li .rt h2{font-size:clamp(32px,3.4vw,56px);letter-spacing:-.04em}
+#li .rt h2 i{font-family:'Bodoni Moda',serif;color:var(--vio)}
+#li .rt .ln{height:1px;background:var(--vio);margin:9vh 0 0;transform:scaleX(0);transform-origin:left}
+#li .rt ol{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);gap:3vw}
+#li .rt li{position:relative;padding-top:5vh}
+#li .rt li::before{content:"";position:absolute;top:-7px;left:0;width:13px;height:13px;border-radius:50%;background:var(--vio);box-shadow:0 0 0 6px var(--lil2)}
+#li .rt li b{font-family:'Bodoni Moda',serif;font-style:italic;font-size:44px;font-weight:400;color:var(--lil3);display:block;line-height:1}
+#li .rt li h3{font-size:20px;margin-top:2vh}
+#li .rt li p{color:var(--soft);font-size:14px;margin-top:1vh}
+
+/* gallery: columns at different speeds */
+#li .gl{padding:12vh 5vw 26vh;background:var(--lil);overflow:hidden}
+#li .gl .h{text-align:center;margin-bottom:10vh}
+#li .gl .h h2{font-size:clamp(32px,3.4vw,56px);letter-spacing:-.04em;margin-top:2vh}
+#li .gl .h h2 i{font-family:'Bodoni Moda',serif;color:var(--vio)}
+#li .gl .cols{display:grid;grid-template-columns:repeat(3,1fr);gap:2vw}
+#li .gl .col{display:flex;flex-direction:column;gap:2vw}
+#li .gl figure{border-radius:24px;overflow:hidden}
+#li .gl .col figure:nth-child(odd){aspect-ratio:3/4}#li .gl .col figure:nth-child(even){aspect-ratio:1/1}
+#li .gl .col:nth-child(2) figure:nth-child(odd){aspect-ratio:1/1}#li .gl .col:nth-child(2) figure:nth-child(even){aspect-ratio:3/4}
+
+/* cta */
+#li .cta{height:220vh;view-timeline-name:--cta}
+#li .cta .st{position:sticky;top:0;height:100vh;overflow:hidden}
+#li .cta .ph{position:absolute;inset:0}
+#li .cta .ph img{object-position:50% 30%}
+#li .cta .vl{position:absolute;inset:0;background:linear-gradient(90deg,rgba(42,35,64,.78),rgba(125,95,208,.25) 60%,transparent);opacity:0}
+#li .cta .in{position:absolute;left:6vw;top:50%;transform:translateY(-50%);color:#fff;max-width:40vw}
+#li .cta h2{font-family:'Noto Serif KR',serif;font-weight:200;font-size:clamp(36px,4.6vw,78px);line-height:1.25;letter-spacing:-.04em}
+#li .cta h2 i{font-family:'Bodoni Moda',serif}
+#li .cta p{margin-top:2vh;opacity:.85}
+#li .cta .btns{display:flex;gap:12px;margin-top:4.5vh;flex-wrap:wrap}
+#li .cta .btn{border-color:#fff;color:#fff}#li .cta .btn.f{background:#fff;color:var(--ink)}
+
+#li .ft{background:var(--ink);color:#d9d3ea;padding:9vh 5vw 5vh;font-size:13px}
+#li .ft .g{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:4vw}
+#li .ft .lg{font-family:'Bodoni Moda',serif;font-style:italic;font-size:44px;color:#fff;line-height:1}
+#li .ft .lg span{color:var(--lil3)}
+#li .ft h4{font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:#fff;margin-bottom:12px;font-weight:500}
+#li .ft .bt{display:flex;justify-content:space-between;margin-top:7vh;padding-top:3vh;border-top:1px solid rgba(255,255,255,.12);font-size:12px;opacity:.75}
+
+@supports (animation-timeline:view()){
+ #li .nm span:first-child{animation:lil linear both;animation-timeline:--hero;animation-range:contain 0% contain 55%}
+ #li .nm span:last-child{animation:lir linear both;animation-timeline:--hero;animation-range:contain 0% contain 55%}
+ #li .nm{animation:lifade linear both;animation-timeline:--hero;animation-range:contain 30% contain 60%}
+ #li .mr{animation:limirror linear both;animation-timeline:--hero;animation-range:contain 0% contain 62%}
+ #li .mr img{animation:liunzoom linear both;animation-timeline:--hero;animation-range:contain 0% contain 62%}
+ #li .ring{animation:liring linear both;animation-timeline:--hero;animation-range:contain 0% contain 40%}
+ #li .cap{animation:lifade linear both;animation-timeline:--hero;animation-range:contain 0% contain 25%}
+ #li .tag{animation:litag linear both;animation-timeline:--hero;animation-range:contain 64% contain 84%}
+ #li .gw .pic .g1{animation:liwipe linear both;animation-timeline:--gw;animation-range:contain 10% contain 80%}
+ #li .gw .pic .bar{animation:libar linear both;animation-timeline:--gw;animation-range:contain 10% contain 80%}
+ #li .gw .tx>*{animation:lirise linear both;animation-timeline:--gw;animation-range:contain 0% contain 30%}
+ #li .tf p span{animation:lifill linear both;animation-timeline:view();animation-range:cover 18% cover 50%}
+ #li .sv .h>*,#li .rt h2,#li .gl .h>*{animation:lirise linear both;animation-timeline:view();animation-range:entry 10% cover 35%}
+ #li .cd figure img{animation:lizin linear both;animation-timeline:view();animation-range:entry 0% cover 50%}
+ #li .rt .ln{animation:lidraw linear both;animation-timeline:view();animation-range:entry 30% cover 45%}
+ #li .rt li{animation:lirise linear both;animation-timeline:view();animation-range:entry 20% cover 40%}
+ #li .rt li:nth-child(2){animation-range:entry 30% cover 45%}#li .rt li:nth-child(3){animation-range:entry 40% cover 50%}#li .rt li:nth-child(4){animation-range:entry 50% cover 55%}
+ #li .gl .col:nth-child(1){animation:lipar1 linear both;animation-timeline:view();animation-range:cover}
+ #li .gl .col:nth-child(2){animation:lipar2 linear both;animation-timeline:view();animation-range:cover}
+ #li .gl .col:nth-child(3){animation:lipar3 linear both;animation-timeline:view();animation-range:cover}
+ #li .cta .ph img{animation:liunzoom2 linear both;animation-timeline:--cta;animation-range:contain 0% contain 60%}
+ #li .cta .vl{animation:lishow linear both;animation-timeline:--cta;animation-range:contain 20% contain 50%}
+ #li .cta .in>*{animation:lirise linear both;animation-timeline:--cta;animation-range:contain 30% contain 58%}
+}
+@keyframes lil{to{transform:translateX(-30vw);opacity:.0}}
+@keyframes lir{to{transform:translateX(30vw);opacity:0}}
+@keyframes lifade{to{opacity:0}}
+@keyframes limirror{to{clip-path:ellipse(80vw 90vh at 64% 50%)}}
+@keyframes liunzoom{to{transform:scale(1)}}
+@keyframes liunzoom2{from{transform:scale(1.3)}to{transform:scale(1)}}
+@keyframes liring{to{width:70vw;height:140vh;opacity:0}}
+@keyframes litag{from{opacity:0;transform:translateY(-40%)}to{opacity:1;transform:translateY(-50%)}}
+@keyframes liwipe{to{clip-path:inset(0 0 0 0)}}
+@keyframes libar{to{left:100%}}
+@keyframes lirise{from{opacity:0;transform:translateY(60px)}to{opacity:1;transform:none}}
+@keyframes lifill{to{background-position:0 0}}
+@keyframes lizin{from{transform:scale(1.25)}to{transform:scale(1)}}
+@keyframes lidraw{to{transform:scaleX(1)}}
+@keyframes lipar1{from{transform:translateY(8%)}to{transform:translateY(-8%)}}
+@keyframes lipar2{from{transform:translateY(-6%)}to{transform:translateY(12%)}}
+@keyframes lipar3{from{transform:translateY(14%)}to{transform:translateY(-14%)}}
+@keyframes lishow{to{opacity:1}}
+@media(max-width:820px){
+ #li .hd nav a:not(.bk){display:none}
+ #li .nm{font-size:22vw;gap:30vw;align-items:flex-start;padding-top:14vh}
+ #li .mr{clip-path:ellipse(26vw 26vh at 50% 56%)}
+ #li .mr img{object-position:64% 30%}
+ #li .ring{top:56%;width:54vw;height:54vh}
+ #li .cap span:nth-child(2){display:none}
+ #li .tag{left:6vw;right:6vw;top:auto;bottom:8vh;transform:none;max-width:none;background:rgba(255,255,255,.82);padding:22px;border-radius:22px;backdrop-filter:blur(10px)}
+ @keyframes litag{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:none}}
+ @keyframes limirror{to{clip-path:ellipse(120vw 90vh at 60% 50%)}}
+ #li .gw{height:auto}#li .gw .st{position:static;height:auto;grid-template-columns:1fr;padding:12vh 6vw;gap:5vh}
+ #li .gw .pic{height:62vh}
+ #li .gw .pic .g1,#li .gw .pic .bar{animation-timeline:view();animation-range:cover 20% cover 60%}
+ #li .gw .tx>*{animation-timeline:view();animation-range:entry 10% cover 30%}
+ #li .cd{grid-template-columns:1fr;grid-template-rows:auto 34vh;height:auto;min-height:74vh}
+ #li .cd .t{padding:4vh 6vw}#li .cd ul{margin-top:3vh}
+ #li .sv .h{display:block}#li .sv .h p{margin-top:10px}
+ #li .rt ol{grid-template-columns:1fr 1fr;row-gap:6vh}
+ #li .gl .cols{grid-template-columns:1fr 1fr}#li .gl .col:nth-child(3){display:none}
+ #li .cta .in{max-width:none;right:6vw}
+ #li .cta .vl{background:linear-gradient(0deg,rgba(42,35,64,.8),rgba(42,35,64,.2))}
+ #li .ft .g{grid-template-columns:1fr 1fr}
+}
+@media (prefers-reduced-motion:reduce){#li *{animation:none!important}#li .tag,#li .cta .vl{opacity:1}#li .gw .pic .g1{clip-path:none}#li .tf p span{background-position:0 0}}
+</style>
+<div id="li">
+<div class="smp"><b>SAMPLE</b>에이프릴숨 디자인이 만든 견본 홈페이지입니다. 가게 이름·가격·주소는 예시예요.</div>
+<header class="hd"><a class="lg" href="#li">Lilas<span>.</span></a><nav><a href="#li-sv">Care</a><a href="#li-rt">Ritual</a><a href="#li-gl">Mood</a><a class="bk" href="#li-cta">예약하기</a></nav></header>
+
+<section class="hero"><div class="stage">
+ <div class="orb a"></div><div class="orb b"></div>
+ <div class="nm" aria-hidden="true"><span>Li</span><span>las</span></div>
+ <div class="mr"><img src="https://images.unsplash.com/photo-1728727187824-85f1c610a671?w=2200&q=80" alt="두 손으로 얼굴을 감싼 모델"></div>
+ <div class="ring"></div>
+ <div class="cap"><span>Skin · Nail · Lash</span><span>나에게 주는 가장 부드러운 시간</span><span>Scroll ↓</span></div>
+ <div class="tag"><p class="eyb">Beauty Atelier</p><h1 style="margin-top:2vh">빛은 원래<br><i>you</i>에게 있었어요</h1><p>피부·네일·속눈썹을 한 공간에서, 1:1로 천천히.</p><a class="btn f" href="#li-cta">첫 방문 예약 (예시)</a></div>
+</div></section>
+
+<section class="gw"><div class="st">
+ <div class="tx"><p class="eyb">Glow</p><h2 class="ks">피부에 <i>빛</i>이<br>차오르는 순간</h2><p>각질 정리부터 수분 채움, 마무리 진정까지. 관리가 끝나면 거울 앞에서 표정이 먼저 달라져요.</p></div>
+ <div class="pic"><img class="g0" src="https://images.unsplash.com/photo-1728727267814-792db55ce678?w=1600&q=80" alt=""><div class="g0w"></div><img class="g1" src="https://images.unsplash.com/photo-1728727267814-792db55ce678?w=1600&q=80" alt="환하게 웃는 모델"><div class="bar"></div><span class="lb">GLOW ON</span></div>
+</div></section>
+
+<section class="tf"><p><span>서두르지 않는 손길로, 당신 본연의 결을 가장 아름답게 피워 냅니다. 오늘은 <i>Lilas</i>에서 잠시 쉬어 가세요.</span></p></section>
+
+<section class="sv" id="li-sv">
+ <div class="h"><h2>Care<br>menu</h2><p>아래 가격은 모두 예시예요.</p></div>
+ <article class="cd"><div class="t"><span class="n">01</span><h3>수분 광채 스킨 케어</h3><p>건조하고 칙칙한 날, 속까지 촉촉하게 채워 맑은 광을 돌려드려요.</p><ul><li>수분 광채 관리 · 70분<b>예시 ₩89,000</b></li><li>진정 리커버리 · 50분<b>예시 ₩69,000</b></li></ul></div><figure><img src="https://images.unsplash.com/photo-1655026392641-bf283a5f12d4?w=1400&q=80" alt="세럼을 바르는 모델"></figure></article>
+ <article class="cd"><div class="t"><span class="n">02</span><h3>젤 네일 · 손 케어</h3><p>손끝까지 단정하게. 피부 톤에 어울리는 컬러를 함께 골라요.</p><ul><li>원컬러 젤 네일<b>예시 ₩55,000</b></li><li>시즌 아트 추가<b>예시 ₩15,000~</b></li></ul></div><figure><img src="https://images.unsplash.com/photo-1772322586649-fc11154e76b9?w=1400&q=80" alt="분홍 젤 네일"></figure></article>
+ <article class="cd"><div class="t"><span class="n">03</span><h3>속눈썹 연장 · 펌</h3><p>눈매에 맞춰 길이와 컬을 설계해, 화장 안 한 날도 또렷하게.</p><ul><li>내추럴 연장<b>예시 ₩69,000</b></li><li>속눈썹 펌<b>예시 ₩45,000</b></li></ul></div><figure><img src="https://images.unsplash.com/photo-1683719312734-e31de63957ab?w=1400&q=80" alt="속눈썹 연장 클로즈업"></figure></article>
+</section>
+
+<section class="rt" id="li-rt">
+ <p class="eyb">Ritual</p><h2 class="ks" style="margin-top:2vh">한 사람만을 위한 <i>4단계</i></h2>
+ <div class="ln"></div>
+ <ol>
+  <li><b>01</b><h3>상담</h3><p>오늘 피부 상태와 원하는 분위기를 먼저 들어요.</p></li>
+  <li><b>02</b><h3>클렌징</h3><p>자극 없이 깨끗하게, 따뜻한 타월로 시작해요.</p></li>
+  <li><b>03</b><h3>케어</h3><p>피부·손끝·눈매, 고른 관리를 천천히 진행해요.</p></li>
+  <li><b>04</b><h3>마무리</h3><p>집에서 이어 갈 관리 팁까지 챙겨 드려요.</p></li>
+ </ol>
+</section>
+
+<section class="gl" id="li-gl">
+ <div class="h"><p class="eyb">Mood</p><h2 class="ks">Lilas의 <i>하루</i></h2></div>
+ <div class="cols">
+  <div class="col"><figure><img src="https://images.unsplash.com/photo-1728727242233-0924178c1fb1?w=900&q=80" alt=""></figure><figure><img src="https://images.unsplash.com/photo-1604902396830-aca29e19b067?w=900&q=80" alt=""></figure><figure><img src="https://images.unsplash.com/photo-1590734072095-66ef3410c10a?w=900&q=80" alt=""></figure></div>
+  <div class="col"><figure><img src="https://images.unsplash.com/photo-1589186118523-34c03029a4b3?w=900&q=80" alt=""></figure><figure><img src="https://images.unsplash.com/photo-1728727217834-b190862837a3?w=900&q=80" alt=""></figure><figure><img src="https://images.unsplash.com/photo-1612887390768-fb02affea7a6?w=900&q=80" alt=""></figure></div>
+  <div class="col"><figure><img src="https://images.unsplash.com/photo-1728727291832-8df8102e14b3?w=900&q=80" alt=""></figure><figure><img src="https://images.unsplash.com/photo-1639629509821-c54cdd984227?w=900&q=80" alt=""></figure><figure><img src="https://images.unsplash.com/photo-1464863979621-258859e62245?w=900&q=80" alt=""></figure></div>
+ </div>
+</section>
+
+<section class="cta" id="li-cta"><div class="st">
+ <div class="ph"><img src="https://images.unsplash.com/photo-1589525231707-f2de2428f59c?w=2200&q=80" alt="긴 머리의 모델"></div>
+ <div class="vl"></div>
+ <div class="in"><p class="eyb" style="color:#e2d8f7">Reservation</p><h2 style="margin-top:2vh">오늘은,<br>나를 위한 <i>시간</i></h2><p>원하는 날짜와 관리를 남겨 주시면 확인 후 연락드려요.</p>
+ <div class="btns"><a class="btn f" href="#li-cta">예약하기 (예시)</a><a class="btn" href="#li-cta">카카오톡 상담 (예시)</a></div></div>
+</div></section>
+
+<footer class="ft"><div class="g">
+ <div><div class="lg">Lilas<span>.</span></div><p style="margin-top:14px">스킨·네일·래쉬 뷰티 아틀리에 · 1:1 예약제</p></div>
+ <div><h4>Shop</h4><p>서울시 ○○구 ○○로 00, 2층<br>(예시 주소)</p></div>
+ <div><h4>Hours</h4><p>화–일 11:00–21:00<br>월요일 휴무</p></div>
+ <div><h4>Contact</h4><p>02-000-0000 (예시)<br>@lilas.beauty (예시)</p></div>
+</div><div class="bt"><span>© Lilas — 견본 페이지</span><span>Design by 에이프릴숨 디자인</span></div></footer>
+</div>
