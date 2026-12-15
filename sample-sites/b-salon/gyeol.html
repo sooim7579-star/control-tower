@@ -1,0 +1,228 @@
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Noto+Serif+KR:wght@300;500&display=swap">
+<style>
+@property --n{syntax:'<integer>';initial-value:0;inherits:false}
+#gy{--ink:#0b0b0c;--paper:#f2f2f0;--mute:#8b8d90;--line:rgba(11,11,12,.14);--U:'https://images.unsplash.com/photo-';
+ font-family:Pretendard,system-ui,sans-serif;color:var(--ink);background:var(--paper);-webkit-font-smoothing:antialiased;word-break:keep-all;overflow-x:clip;line-height:1.6}
+#gy *{box-sizing:border-box;margin:0;padding:0}
+#gy a{color:inherit;text-decoration:none}
+#gy img{display:block;width:100%;height:100%;object-fit:cover}
+#gy .se{font-family:'Instrument Serif',serif;font-weight:400}
+#gy .kr{font-family:'Noto Serif KR',serif;font-weight:300}
+#gy .smp{background:var(--ink);color:#fff;font-size:12px;letter-spacing:.04em;text-align:center;padding:8px 12px}
+#gy .smp b{border:1px solid #fff6;border-radius:99px;padding:1px 8px;margin-right:8px;font-weight:500;letter-spacing:.14em;font-size:10px}
+/* header */
+#gy .hd{position:sticky;top:0;z-index:30;display:flex;justify-content:space-between;align-items:center;padding:22px 4vw;color:#fff;mix-blend-mode:difference}
+#gy .hd .lg{font-family:'Instrument Serif',serif;font-size:28px;letter-spacing:.02em}
+#gy .hd nav{display:flex;gap:34px;font-size:13px;letter-spacing:.12em;text-transform:uppercase}
+#gy .hd .bk{border-bottom:1px solid currentColor;padding-bottom:2px}
+/* hero */
+#gy .hero{height:300vh;view-timeline-name:--hero;margin-top:-78px}
+#gy .stage{position:sticky;top:0;height:100vh;overflow:hidden;display:grid;place-items:center}
+#gy .wm{position:absolute;inset:0;display:grid;place-items:center;font-family:'Instrument Serif',serif;font-size:31vw;line-height:.8;letter-spacing:-.02em;color:var(--ink);white-space:nowrap}
+#gy .wm span{display:inline-block}
+#gy .ph{position:absolute;inset:0;clip-path:inset(0 0 0 0);overflow:hidden}
+#gy .ph img{transform:scale(1.12);filter:grayscale(1) contrast(1.05)}
+#gy .h1{position:absolute;left:4vw;bottom:9vh;color:#fff;mix-blend-mode:difference}
+#gy .h1 small{display:block;font-size:12px;letter-spacing:.32em;text-transform:uppercase;margin-bottom:18px}
+#gy .h1 h1{font-family:'Noto Serif KR',serif;font-weight:300;font-size:clamp(34px,4.6vw,76px);line-height:1.22;letter-spacing:-.03em}
+#gy .h1 h1 i{font-family:'Instrument Serif',serif;font-style:italic;letter-spacing:0}
+#gy .cue{position:absolute;right:4vw;bottom:9vh;color:#fff;mix-blend-mode:difference;font-size:12px;letter-spacing:.3em;writing-mode:vertical-rl}
+#gy .cap{position:absolute;bottom:7vh;left:50%;transform:translateX(-50%);font-size:12px;letter-spacing:.3em;text-transform:uppercase;opacity:0}
+/* manifesto */
+#gy .man{height:240vh;view-timeline-name:--man}
+#gy .man .st{position:sticky;top:0;height:100vh;display:grid;place-items:center;padding:0 8vw}
+#gy .man p{font-family:'Noto Serif KR',serif;font-weight:300;font-size:clamp(26px,3.5vw,58px);line-height:1.5;letter-spacing:-.03em;max-width:1200px;text-align:center}
+#gy .man p span{opacity:.1}
+#gy .man p i{font-family:'Instrument Serif',serif}
+#gy .eyb{font-size:12px;letter-spacing:.32em;text-transform:uppercase;color:var(--mute)}
+/* services */
+#gy .sv{padding:16vh 4vw 12vh}
+#gy .sv .top{display:grid;grid-template-columns:1fr 1fr;gap:4vw;align-items:end;margin-bottom:9vh}
+#gy .sv h2,#gy .t2{font-family:'Instrument Serif',serif;font-size:clamp(56px,9vw,150px);line-height:.9;letter-spacing:-.02em}
+#gy .sv h2 i,#gy .t2 i{font-style:italic}
+#gy .sv .top p{max-width:420px;color:#4a4c4f;font-size:16px}
+#gy .row{display:grid;grid-template-columns:90px 1.2fr 1fr 260px;gap:3vw;align-items:center;border-top:1px solid var(--line);padding:34px 0}
+#gy .row:last-child{border-bottom:1px solid var(--line)}
+#gy .row .no{font-family:'Instrument Serif',serif;font-size:22px;color:var(--mute)}
+#gy .row h3{font-family:'Noto Serif KR',serif;font-weight:300;font-size:clamp(28px,3vw,46px);letter-spacing:-.03em;line-height:1.2}
+#gy .row h3 em{display:block;font-family:'Instrument Serif',serif;font-style:italic;font-size:.55em;color:var(--mute);letter-spacing:0;margin-top:4px}
+#gy .row p{color:#4a4c4f;font-size:15px}
+#gy .row p b{display:block;color:var(--ink);font-weight:500;margin-top:10px;font-size:15px}
+#gy .row .im{aspect-ratio:4/3;overflow:hidden;clip-path:inset(0 0 0 0)}
+#gy .row .im img{filter:grayscale(1)}
+/* lookbook horizontal */
+#gy .lb{height:420vh;view-timeline-name:--lb;background:var(--ink);color:#fff}
+#gy .lb .st{position:sticky;top:0;height:100vh;overflow:hidden;display:flex;flex-direction:column;justify-content:center}
+#gy .lb .hdx{display:flex;justify-content:space-between;align-items:end;padding:0 4vw;margin-bottom:5vh}
+#gy .lb .t2{color:#fff}
+#gy .lb .hdx p{color:#ffffff99;font-size:14px;max-width:300px;text-align:right}
+#gy .trk{display:flex;gap:2.4vw;padding-left:4vw;width:max-content}
+#gy .card{width:28vw;flex:none}
+#gy .card .f{height:58vh;overflow:hidden}
+#gy .card .f img{filter:grayscale(1) contrast(1.08);transform:scale(1.15)}
+#gy .card.w{width:44vw}
+#gy .card figcaption{display:flex;justify-content:space-between;margin-top:14px;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:#ffffffb3}
+#gy .card figcaption i{font-family:'Instrument Serif',serif;font-size:20px;letter-spacing:0;text-transform:none;color:#fff}
+#gy .bar{height:1px;background:#ffffff26;margin:6vh 4vw 0;position:relative}
+#gy .bar::after{content:'';position:absolute;inset:0;background:#fff;transform-origin:left;transform:scaleX(0)}
+/* space */
+#gy .sp{display:grid;grid-template-columns:1fr 1fr;min-height:100vh}
+#gy .sp .l{padding:16vh 4vw;display:flex;flex-direction:column;justify-content:space-between}
+#gy .big{font-family:'Instrument Serif',serif;font-size:clamp(160px,24vw,400px);line-height:.8;letter-spacing:-.04em}
+#gy .big::before{counter-reset:n var(--n);content:counter(n)}
+#gy .sp h3{font-family:'Noto Serif KR',serif;font-weight:300;font-size:clamp(26px,2.6vw,40px);letter-spacing:-.03em;line-height:1.35;margin:4vh 0 2vh}
+#gy .sp p{color:#4a4c4f;max-width:430px}
+#gy .sp .r{position:relative;overflow:hidden}
+#gy .sp .r img{position:absolute;inset:-10% 0;height:120%;filter:grayscale(1)}
+#gy .sp .r .s2{position:absolute;right:8%;bottom:8%;width:42%;height:auto;aspect-ratio:3/4;overflow:hidden;border:10px solid var(--paper)}
+#gy .sp .r .s2 img{position:static;height:100%}
+/* process */
+#gy .pr{padding:18vh 4vw}
+#gy .pr .g{display:grid;grid-template-columns:repeat(3,1fr);gap:3vw;margin-top:9vh}
+#gy .st3{position:relative;padding-top:30px}
+#gy .st3::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:var(--ink);transform-origin:left;transform:scaleX(0)}
+#gy .st3 .k{font-family:'Instrument Serif',serif;font-style:italic;font-size:26px}
+#gy .st3 h4{font-family:'Noto Serif KR',serif;font-weight:500;font-size:22px;margin:12px 0 10px;letter-spacing:-.02em}
+#gy .st3 p{color:#4a4c4f;font-size:15px}
+/* marquee + cta */
+#gy .mq{overflow:hidden;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:3vh 0;white-space:nowrap}
+#gy .mq div{display:inline-flex;gap:4vw;font-family:'Instrument Serif',serif;font-size:clamp(48px,7vw,120px);font-style:italic;animation:gymq 30s linear infinite;padding-right:4vw}
+#gy .mq div span:nth-child(even){font-style:normal;font-family:'Noto Serif KR',serif;font-weight:300;font-size:.6em;align-self:center}
+#gy .cta{position:relative;height:100vh;color:#fff;display:grid;place-items:center;text-align:center;overflow:hidden}
+#gy .cta>img{position:absolute;inset:0;filter:grayscale(1) brightness(.62)}
+#gy .cta .in{position:relative}
+#gy .cta h2{font-family:'Noto Serif KR',serif;font-weight:300;font-size:clamp(38px,5vw,84px);letter-spacing:-.035em;line-height:1.25}
+#gy .cta h2 i{font-family:'Instrument Serif',serif}
+#gy .btns{display:flex;gap:12px;justify-content:center;margin-top:6vh;flex-wrap:wrap}
+#gy .btn{border:1px solid #fff;border-radius:99px;padding:18px 34px;font-size:14px;letter-spacing:.14em;transition:.4s}
+#gy .btn.f{background:#fff;color:var(--ink)}
+#gy .btn:hover{background:#fff;color:var(--ink)}
+#gy .ft{background:var(--ink);color:#ffffffb3;padding:9vh 4vw 5vh;font-size:13px}
+#gy .ft .g{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:3vw}
+#gy .ft .lg{font-family:'Instrument Serif',serif;font-size:64px;color:#fff;line-height:1}
+#gy .ft b{display:block;color:#fff;font-weight:500;letter-spacing:.2em;font-size:11px;text-transform:uppercase;margin-bottom:12px}
+#gy .ft .n{margin-top:8vh;padding-top:3vh;border-top:1px solid #ffffff1f;display:flex;justify-content:space-between;color:#ffffff73}
+@keyframes gymq{to{transform:translateX(-50%)}}
+/* intro (load) */
+@keyframes gyup{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+#gy .h1>*{animation:gyup 1.4s cubic-bezier(.2,.7,.1,1) both}
+#gy .h1 h1{animation-delay:.15s}
+@supports (animation-timeline:view()){
+ #gy .ph{animation:gyclip linear both;animation-timeline:--hero;animation-range:contain 0% contain 70%}
+ #gy .ph img{animation:gyzoom linear both;animation-timeline:--hero;animation-range:contain 0% contain 70%}
+ #gy .h1,#gy .cue{animation:gyout linear both;animation-timeline:--hero;animation-range:contain 0% contain 22%}
+ #gy .wm span{animation:gyspread linear both;animation-timeline:--hero;animation-range:contain 10% contain 80%}
+ #gy .wm span:nth-child(1){--x:-9vw}#gy .wm span:nth-child(2){--x:-4vw}#gy .wm span:nth-child(4){--x:4vw}#gy .wm span:nth-child(5){--x:9vw}
+ #gy .cap{animation:gyin linear both;animation-timeline:--hero;animation-range:contain 55% contain 80%}
+ #gy .man p span{animation:gylit linear both;animation-timeline:--man;animation-range:contain calc(var(--i)*4.5%) contain calc(var(--i)*4.5% + 14%)}
+ #gy .row .im{animation:gyreveal linear both;animation-timeline:view();animation-range:entry 10% cover 45%}
+ #gy .row .im img{animation:gyzoomout linear both;animation-timeline:view();animation-range:entry 0% cover 60%}
+ #gy .row>*:not(.im){animation:gyrise linear both;animation-timeline:view();animation-range:entry 0% cover 30%}
+ #gy .sv .top>*,#gy .pr .t2,#gy .pr .eyb{animation:gyrise linear both;animation-timeline:view();animation-range:entry 0% cover 30%}
+ #gy .trk{animation:gypan linear both;animation-timeline:--lb;animation-range:contain 0% contain 100%}
+ #gy .card .f img{animation:gydrift linear both;animation-timeline:--lb;animation-range:contain 0% contain 100%}
+ #gy .bar::after{animation:gybar linear both;animation-timeline:--lb;animation-range:contain 0% contain 100%}
+ #gy .big{animation:gycount linear both;animation-timeline:view();animation-range:entry 30% cover 55%}
+ #gy .sp .r>img{animation:gypara linear both;animation-timeline:view();animation-range:cover}
+ #gy .sp .s2{animation:gyrise2 linear both;animation-timeline:view();animation-range:entry 20% cover 60%}
+ #gy .st3::before{animation:gybar linear both;animation-timeline:view();animation-range:entry 40% cover 55%}
+ #gy .st3>*{animation:gyrise linear both;animation-timeline:view();animation-range:entry 30% cover 50%}
+ #gy .cta>img{animation:gyctaz linear both;animation-timeline:view();animation-range:entry 0% cover 100%}
+ #gy .cta .in{animation:gyrise linear both;animation-timeline:view();animation-range:entry 40% cover 60%}
+}
+@keyframes gyclip{to{clip-path:inset(17% 34.5% 13% 34.5%)}}
+@keyframes gyzoom{from{transform:scale(1.12)}to{transform:scale(1)}}
+@keyframes gyout{to{opacity:0;transform:translateY(-40px)}}
+@keyframes gyspread{from{transform:translateX(0);opacity:.0}35%{opacity:1}to{transform:translateX(var(--x,0));opacity:1}}
+@keyframes gyin{from{opacity:0}to{opacity:1}}
+@keyframes gylit{from{opacity:.1}to{opacity:1}}
+@keyframes gyreveal{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes gyzoomout{from{transform:scale(1.3)}to{transform:scale(1)}}
+@keyframes gyrise{from{opacity:0;transform:translateY(50px)}to{opacity:1;transform:none}}
+@keyframes gyrise2{from{transform:translateY(30%)}to{transform:none}}
+@keyframes gypan{to{transform:translateX(calc(-100% + 96vw))}}
+@keyframes gydrift{from{transform:scale(1.15) translateX(6%)}to{transform:scale(1.15) translateX(-6%)}}
+@keyframes gybar{to{transform:scaleX(1)}}
+@keyframes gycount{to{--n:4}}
+@keyframes gypara{from{transform:translateY(-8%)}to{transform:translateY(8%)}}
+@keyframes gyctaz{from{transform:scale(1.25)}to{transform:scale(1)}}
+@media(max-width:820px){
+ #gy .hd nav a:not(.bk){display:none}
+ #gy .stage .wm{font-size:38vw}
+ #gy .sv .top,#gy .sp,#gy .pr .g,#gy .ft .g{grid-template-columns:1fr}
+ #gy .row{grid-template-columns:44px 1fr;gap:14px 16px}
+ #gy .row p{grid-column:2}#gy .row .im{grid-column:1/-1}
+ #gy .card{width:72vw}#gy .card.w{width:86vw}#gy .card .f{height:52vh}
+ #gy .lb .hdx p{display:none}
+ #gy .sp .r{min-height:80vh}
+ @keyframes gyclip{to{clip-path:inset(20% 14% 18% 14%)}}
+}
+@media (prefers-reduced-motion:reduce){#gy *{animation:none!important}#gy .man p span{opacity:1}}
+</style>
+<div id="gy">
+<div class="smp"><b>SAMPLE</b>에이프릴숨 디자인이 만든 견본 홈페이지입니다. 가게 이름·가격·주소는 예시예요.</div>
+<header class="hd"><a class="lg" href="#gy">GYEOL</a><nav><a href="#gy-sv">Service</a><a href="#gy-lb">Lookbook</a><a href="#gy-sp">Space</a><a class="bk" href="#gy-cta">예약하기</a></nav></header>
+
+<section class="hero"><div class="stage">
+ <div class="wm" aria-hidden="true"><span>G</span><span>Y</span><span>E</span><span>O</span><span>L</span></div>
+ <div class="ph"><img src="https://images.unsplash.com/photo-1531923690882-840d0dad3f24?w=2000&q=80" alt="바람에 흩날리는 머리카락"></div>
+ <div class="h1"><small>Hair Atelier · Seoul</small><h1>머리카락에도<br><i>결</i>이 있습니다</h1></div>
+ <div class="cue">SCROLL</div>
+ <div class="cap">결 헤어 아틀리에 — since 2026</div>
+</div></section>
+
+<section class="man"><div class="st"><div>
+ <p class="eyb" style="text-align:center;margin-bottom:5vh">Our Belief</p>
+ <p><span style="--i:0">결을</span> <span style="--i:1">읽고,</span> <span style="--i:2">결대로</span> <span style="--i:3">자르면</span> <span style="--i:4">손질하지</span> <span style="--i:5">않아도</span> <span style="--i:6">머리는</span> <span style="--i:7">제자리로</span> <span style="--i:8">돌아옵니다.</span> <span style="--i:9">우리는</span> <span style="--i:10">유행보다</span> <span style="--i:11"><i>당신의 결</i>을</span> <span style="--i:12">먼저</span> <span style="--i:13">봅니다.</span></p>
+</div></div></section>
+
+<section class="sv" id="gy-sv">
+ <div class="top"><h2>Ser<i>vice</i></h2><p>한 분에게 한 디자이너. 상담부터 마무리까지 같은 손이 끝까지 책임집니다. 아래 가격은 예시입니다.</p></div>
+ <div class="row"><span class="no">01</span><h3>결 커트<em>Signature Cut</em></h3><p>모질과 가마 방향을 먼저 읽고, 마른 머리 상태에서 한 번 더 다듬습니다.<b>예시 ₩55,000~</b></p><div class="im"><img src="https://images.unsplash.com/photo-1599695557512-ddf7fb487815?w=900&q=80" alt=""></div></div>
+ <div class="row"><span class="no">02</span><h3>톤 컬러<em>Tone Color</em></h3><p>피부 톤에 맞춘 한 톤 차이. 빛에 따라 달라지는 깊은 색을 만듭니다.<b>예시 ₩120,000~</b></p><div class="im"><img src="https://images.unsplash.com/photo-1599695556750-6bce0fa9b3f5?w=900&q=80" alt=""></div></div>
+ <div class="row"><span class="no">03</span><h3>결 펌<em>Texture Perm</em></h3><p>뿌리는 살리고 끝은 가볍게. 드라이 한 번으로 완성되는 자연스러운 움직임.<b>예시 ₩160,000~</b></p><div class="im"><img src="https://images.unsplash.com/photo-1610240989389-3a546985961a?w=900&q=80" alt=""></div></div>
+ <div class="row"><span class="no">04</span><h3>두피 케어<em>Scalp Ritual</em></h3><p>따뜻한 물과 조용한 음악, 40분의 두피 관리로 하루를 비워 드립니다.<b>예시 ₩80,000~</b></p><div class="im"><img src="https://images.unsplash.com/photo-1637777269327-c4d5c7944d7b?w=900&q=80" alt=""></div></div>
+</section>
+
+<section class="lb" id="gy-lb"><div class="st">
+ <div class="hdx"><h2 class="t2">Look<i>book</i></h2><p>2026 F/W — 바람이 지나간 자리. 고객의 일상에서 가장 자연스러운 순간을 기록합니다.</p></div>
+ <div class="trk">
+  <figure class="card w"><div class="f"><img src="https://images.unsplash.com/photo-1633381521050-26bb467d9d5a?w=1400&q=80" alt=""></div><figcaption><i>Wind</i><span>Long layer</span></figcaption></figure>
+  <figure class="card"><div class="f"><img src="https://images.unsplash.com/photo-1495914510314-ba3164b1321f?w=1000&q=80" alt=""></div><figcaption><i>Edge</i><span>Pixie cut</span></figcaption></figure>
+  <figure class="card"><div class="f"><img src="https://images.unsplash.com/photo-1551712640-7340258d5c87?w=1000&q=80" alt=""></div><figcaption><i>Calm</i><span>Soft wave</span></figcaption></figure>
+  <figure class="card w"><div class="f"><img src="https://images.unsplash.com/photo-1524157908232-f591d969233b?w=1400&q=80" alt=""></div><figcaption><i>Storm</i><span>Shag</span></figcaption></figure>
+  <figure class="card"><div class="f"><img src="https://images.unsplash.com/photo-1633515104414-6d905d3c30e3?w=1000&q=80" alt=""></div><figcaption><i>Turn</i><span>Bob</span></figcaption></figure>
+  <figure class="card"><div class="f"><img src="https://images.unsplash.com/photo-1633382148761-d56d55cee3cd?w=1000&q=80" alt=""></div><figcaption><i>Night</i><span>Wave</span></figcaption></figure>
+ </div>
+ <div class="bar"></div>
+</div></section>
+
+<section class="sp" id="gy-sp">
+ <div class="l"><p class="eyb">The Space</p><div><div class="big"></div><h3>의자는 네 개뿐입니다</h3><p>더 많은 손님보다 한 분께 더 긴 시간을. 예약제로만 운영하는 조용한 공간에서, 거울 대신 대화를 먼저 나눕니다.</p></div></div>
+ <div class="r"><img src="https://images.unsplash.com/photo-1616105996583-f9e3c00bb31f?w=1600&q=80" alt=""><div class="s2"><img src="https://images.unsplash.com/photo-1637777269308-6a072f24e8a4?w=800&q=80" alt=""></div></div>
+</section>
+
+<section class="pr">
+ <p class="eyb">How we work</p><h2 class="t2" style="margin-top:2vh">Three <i>steps</i></h2>
+ <div class="g">
+  <div class="st3"><span class="k">i.</span><h4>15분 상담</h4><p>자를 길이보다 생활을 먼저 묻습니다. 아침 준비 시간, 자주 묶는지, 지난 머리에서 아쉬웠던 점.</p></div>
+  <div class="st3"><span class="k">ii.</span><h4>결 진단</h4><p>모질·숱·가마 방향을 손끝으로 확인하고, 오늘 할 것과 다음에 할 것을 나눠 드립니다.</p></div>
+  <div class="st3"><span class="k">iii.</span><h4>시술과 손질법</h4><p>집에서 3분 안에 똑같이 만들 수 있도록, 마지막에 드라이 방법을 직접 알려 드립니다.</p></div>
+ </div>
+</section>
+
+<div class="mq"><div><span>Book a seat</span><span>다음 자리를 예약하세요</span><span>Book a seat</span><span>다음 자리를 예약하세요</span><span>Book a seat</span><span>다음 자리를 예약하세요</span><span>Book a seat</span><span>다음 자리를 예약하세요</span></div></div>
+
+<section class="cta" id="gy-cta"><img src="https://images.unsplash.com/photo-1737505467339-eae38d3d1b4b?w=2000&q=80" alt="">
+ <div class="in"><p class="eyb" style="color:#ffffffb3">Reservation</p><h2 style="margin-top:3vh">당신의 결을<br><i>만나는</i> 시간</h2>
+ <div class="btns"><a class="btn f" href="#gy-cta">네이버 예약 (예시)</a><a class="btn" href="#gy-cta">카카오톡 상담 (예시)</a></div></div>
+</section>
+
+<footer class="ft"><div class="g">
+ <div><div class="lg">GYEOL</div><p style="margin-top:16px">결 헤어 아틀리에 · 예약제 운영</p></div>
+ <div><b>Visit</b>서울시 ○○구 ○○로 00, 2층<br>(예시 주소)</div>
+ <div><b>Hours</b>화–토 11:00–20:00<br>일·월 휴무</div>
+ <div><b>Contact</b>02-000-0000 (예시)<br>@gyeol.atelier (예시)</div>
+</div><div class="n"><span>© GYEOL — 견본 페이지</span><span>Design by 에이프릴숨 디자인</span></div></footer>
+</div>
