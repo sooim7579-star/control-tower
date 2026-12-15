@@ -41,10 +41,10 @@
 /* arch */
 #lm .arch{height:230vh;view-timeline-name:--arch}
 #lm .arch .st{position:sticky;top:0;height:100vh;overflow:hidden;background:#fff}
-#lm .arch .fr{position:absolute;inset:0;clip-path:inset(12vh 36vw 10vh 36vw round 40vw 40vw 0 0)}
-#lm .arch .fr img{transform:scale(1.25);object-position:50% 22%}
-#lm .arch .l,#lm .arch .r{position:absolute;top:50%;transform:translateY(-50%);width:26vw}
-#lm .arch .l{left:5vw}#lm .arch .r{right:5vw;text-align:right}
+#lm .arch .fr{position:absolute;inset:0;clip-path:inset(11vh 10vw 9vh 56vw round 40vw 40vw 0 0)}
+#lm .arch .fr img{transform:scale(1.25);object-position:62% 30%}
+#lm .arch .l,#lm .arch .r{position:absolute;width:34vw;left:7vw}
+#lm .arch .l{top:20vh}#lm .arch .r{top:56vh}
 #lm .arch h3{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:clamp(40px,4.6vw,76px);line-height:1}
 #lm .arch p{font-size:15px;color:var(--soft);margin-top:18px}
 #lm .arch .cap{position:absolute;left:50%;bottom:8vh;transform:translateX(-50%);color:#fff;text-align:center;opacity:0}
@@ -134,7 +134,7 @@
 @keyframes lmin{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:none}}
 @keyframes lmblur{from{opacity:0;filter:blur(12px);transform:translateY(24px)}to{opacity:1;filter:none;transform:none}}
 @keyframes lmarch{to{clip-path:inset(0 0 0 0 round 0 0 0 0)}}
-@keyframes lmside{to{opacity:0;transform:translateY(-50%) scale(.96);filter:blur(6px)}}
+@keyframes lmside{to{opacity:0;transform:translateX(-4vw);filter:blur(6px)}}
 @keyframes lmdrop{from{transform:translate(var(--x),80vh) rotate(calc(var(--r)*-3));opacity:0}30%{opacity:1}to{transform:translate(-50%,-50%) rotate(var(--r));opacity:1}}
 @keyframes lmrise{from{opacity:0;transform:translateY(60px)}to{opacity:1;transform:none}}
 @keyframes lmpar{from{transform:scale(1.15) translateY(-5%)}to{transform:scale(1.15) translateY(5%)}}
@@ -144,6 +144,7 @@
  #lm .ttl h1{font-size:25vw}
  #lm .arch .l,#lm .arch .r{display:none}
  #lm .arch .fr{clip-path:inset(14vh 14vw 14vh 14vw round 40vw 40vw 0 0)}
+ #lm .arch .fr img{object-position:70% 30%}
  #lm .mo .st{grid-template-columns:1fr;align-content:center;gap:2vh}
  #lm .mo .txt h2{font-size:15vw}#lm .mo .txt p{display:none}
  #lm .pile{height:62vh}#lm .pc{width:66vw}
@@ -177,8 +178,8 @@
 
 <section class="arch"><div class="st">
  <div class="l"><p class="eyb">Light</p><h3>Soft &amp;<br>Luminous</h3><p>자연광이 가장 고운 시간에 맞춰 촬영 일정을 잡아 드려요.</p></div>
- <div class="fr"><img src="https://images.unsplash.com/photo-1592188338697-9cc9eb3971ff?w=2000&q=80" alt="꽃 아래 신부"></div>
- <div class="r"><p class="eyb">Mood</p><h3>Timeless<br>Romance</h3><p>유행보다 오래 남는 색감으로, 십 년 뒤에도 꺼내 보고 싶게.</p></div>
+ <div class="fr"><img src="https://images.unsplash.com/photo-1549488497-94b52bddac5d?w=2000&q=80" alt="클래식 차 안의 신부"></div>
+ <div class="r"><p class="eyb">Mood</p><h3>Timeless Romance</h3><p>유행보다 오래 남는 색감으로, 십 년 뒤에도 꺼내 보고 싶게.</p></div>
  <div class="cap"><h3 class="cg"><i>Your day, softly.</i></h3><p>본식 스냅 · 야외 웨딩 촬영 · 드레스 셀렉 동행</p></div>
 </div></section>
 
@@ -186,7 +187,7 @@
  <div class="txt"><p class="eyb">Moments</p><h2>Little<br>moments</h2><p>한 장 한 장이 앨범의 첫 페이지가 되도록. 스크롤을 내리면 그날의 장면이 한 장씩 쌓여요.</p></div>
  <div class="pile">
   <figure class="pc" style="--i:0"><img src="https://images.unsplash.com/photo-1599029575302-290d8f461dc9?w=900&q=80" alt=""><figcaption>first smile</figcaption></figure>
-  <figure class="pc" style="--i:1"><img src="https://images.unsplash.com/photo-1549488497-94b52bddac5d?w=900&q=80" alt=""><figcaption>the ride</figcaption></figure>
+  <figure class="pc" style="--i:1"><img src="https://images.unsplash.com/photo-1592188338697-9cc9eb3971ff?w=900&q=80" alt=""><figcaption>under the blossoms</figcaption></figure>
   <figure class="pc" style="--i:2"><img src="https://images.unsplash.com/photo-1621621667797-e06afc217fb0?w=900&q=80" alt=""><figcaption>just us</figcaption></figure>
   <figure class="pc" style="--i:3"><img src="https://images.unsplash.com/photo-1571131639829-a022890def49?w=900&q=80" alt=""><figcaption>golden hour</figcaption></figure>
   <figure class="pc" style="--i:4"><img src="https://images.unsplash.com/photo-1614618586684-7afae48a15d3?w=900&q=80" alt=""><figcaption>the veil</figcaption></figure>
