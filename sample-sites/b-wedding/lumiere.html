@@ -1,0 +1,223 @@
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Noto+Serif+KR:wght@200;300;500&display=swap">
+<style>
+#lm{--ink:#2a2230;--soft:#6f6574;--blush:#f8eaee;--lilac:#f1edf7;--rose:#b9788a;--line:rgba(42,34,48,.12);
+ font-family:Pretendard,system-ui,sans-serif;color:var(--ink);background:#fff;-webkit-font-smoothing:antialiased;word-break:keep-all;overflow-x:clip;line-height:1.7}
+#lm *{box-sizing:border-box;margin:0;padding:0}
+#lm a{color:inherit;text-decoration:none}
+#lm img{display:block;width:100%;height:100%;object-fit:cover}
+#lm h1,#lm h2,#lm h3,#lm h4{font-weight:300;font-synthesis:none}
+#lm .cg{font-family:'Cormorant Garamond',serif;font-weight:300}
+#lm .kr{font-family:'Noto Serif KR',serif;font-weight:200}
+#lm .eyb{font-size:11px;letter-spacing:.38em;text-transform:uppercase;color:var(--rose)}
+#lm .smp{background:var(--ink);color:#fff;font-size:12px;letter-spacing:.04em;text-align:center;padding:8px 12px}
+#lm .smp b{border:1px solid #fff6;border-radius:99px;padding:1px 8px;margin-right:8px;font-weight:500;letter-spacing:.14em;font-size:10px}
+/* header */
+#lm .hd{position:sticky;top:0;z-index:40;display:flex;justify-content:space-between;align-items:center;padding:18px 4vw;background:rgba(255,255,255,.55);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+#lm .hd .lg{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:30px;letter-spacing:.02em}
+#lm .hd nav{display:flex;gap:30px;font-size:12px;letter-spacing:.2em;text-transform:uppercase;align-items:center}
+#lm .hd .bk{border:1px solid var(--ink);border-radius:99px;padding:8px 18px;letter-spacing:.1em}
+/* hero */
+#lm .hero{height:280vh;view-timeline-name:--hero;margin-top:-70px}
+#lm .stage{position:sticky;top:0;height:100vh;overflow:hidden}
+#lm .stage>img{position:absolute;inset:0;transform:scale(1.18);object-position:50% 30%}
+#lm .veil{position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 40%,rgba(255,255,255,.55),rgba(255,255,255,.92));backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+#lm .ttl{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:0 6vw}
+#lm .ttl .eyb{margin-bottom:3vh}
+#lm .ttl h1{font-family:'Cormorant Garamond',serif;font-style:italic;font-weight:300;font-size:clamp(84px,15vw,250px);line-height:.85;letter-spacing:-.02em}
+#lm .ttl p{font-family:'Noto Serif KR',serif;font-weight:200;font-size:clamp(17px,1.6vw,24px);margin-top:4vh;letter-spacing:-.01em}
+#lm .tag{position:absolute;left:4vw;bottom:7vh;color:#fff;opacity:0}
+#lm .tag h2{font-family:'Noto Serif KR',serif;font-weight:200;font-size:clamp(28px,3.4vw,54px);line-height:1.35;letter-spacing:-.03em;text-shadow:0 2px 30px rgba(0,0,0,.25)}
+#lm .tag h2 i{font-family:'Cormorant Garamond',serif}
+#lm .pt{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#lm .pt i{position:absolute;top:-6%;width:var(--s,10px);height:calc(var(--s,10px)*1.4);border-radius:60% 40% 60% 40%;background:#fff;opacity:.85;filter:blur(.5px);box-shadow:0 0 12px rgba(255,255,255,.9);animation:lmfall var(--d,14s) linear infinite;animation-delay:var(--dl,0s)}
+#lm .pt i:nth-child(even){background:#fbe3ea}
+@keyframes lmfall{0%{transform:translate(0,0) rotate(0)}50%{transform:translate(4vw,55vh) rotate(180deg)}100%{transform:translate(-2vw,112vh) rotate(360deg)}}
+/* intro */
+#lm .intro{padding:22vh 8vw 18vh;text-align:center;background:linear-gradient(#fff,var(--lilac) 60%,#fff)}
+#lm .intro .ln{display:block;font-family:'Noto Serif KR',serif;font-weight:200;font-size:clamp(26px,3.2vw,52px);line-height:1.6;letter-spacing:-.035em}
+#lm .intro .ln i{font-family:'Cormorant Garamond',serif;font-style:italic;color:var(--rose)}
+#lm .intro .sig{margin-top:7vh;font-family:'Cormorant Garamond',serif;font-style:italic;font-size:22px;color:var(--soft)}
+/* arch */
+#lm .arch{height:230vh;view-timeline-name:--arch}
+#lm .arch .st{position:sticky;top:0;height:100vh;overflow:hidden;background:#fff}
+#lm .arch .fr{position:absolute;inset:0;clip-path:inset(12vh 36vw 10vh 36vw round 40vw 40vw 0 0)}
+#lm .arch .fr img{transform:scale(1.25);object-position:50% 35%}
+#lm .arch .l,#lm .arch .r{position:absolute;top:50%;transform:translateY(-50%);width:26vw}
+#lm .arch .l{left:5vw}#lm .arch .r{right:5vw;text-align:right}
+#lm .arch h3{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:clamp(40px,4.6vw,76px);line-height:1}
+#lm .arch p{font-size:15px;color:var(--soft);margin-top:18px}
+#lm .arch .cap{position:absolute;left:50%;bottom:8vh;transform:translateX(-50%);color:#fff;text-align:center;opacity:0}
+#lm .arch .cap h3{font-size:clamp(44px,6vw,96px);text-shadow:0 2px 40px rgba(0,0,0,.3)}
+#lm .arch .cap p{color:#ffffffe0;font-family:'Noto Serif KR',serif;font-weight:200;font-size:18px}
+/* moments stack */
+#lm .mo{height:380vh;view-timeline-name:--mo;background:var(--blush)}
+#lm .mo .st{position:sticky;top:0;height:100vh;overflow:hidden;display:grid;grid-template-columns:1fr 1.2fr;align-items:center;padding:0 6vw}
+#lm .mo .txt h2{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:clamp(60px,7.5vw,128px);line-height:.95}
+#lm .mo .txt p{max-width:380px;color:var(--soft);margin-top:24px;font-size:15px}
+#lm .pile{position:relative;height:74vh}
+#lm .pc{position:absolute;left:50%;top:50%;width:min(27vw,380px);aspect-ratio:4/5;background:#fff;padding:12px 12px 52px;box-shadow:0 30px 60px -20px rgba(80,40,60,.35);transform:translate(-50%,-50%) rotate(var(--r))}
+#lm .pc figcaption{position:absolute;left:0;right:0;bottom:14px;text-align:center;font-family:'Cormorant Garamond',serif;font-style:italic;font-size:20px;color:var(--soft)}
+#lm .pc:nth-child(1){--r:-6deg;--x:-30%}#lm .pc:nth-child(2){--r:5deg;--x:-70%}#lm .pc:nth-child(3){--r:-3deg;--x:-40%}#lm .pc:nth-child(4){--r:7deg;--x:-60%}#lm .pc:nth-child(5){--r:-1deg;--x:-50%}
+/* details */
+#lm .dt{padding:20vh 6vw;display:grid;grid-template-columns:1fr 1fr 1fr;gap:3vw;align-items:start}
+#lm .dt .h{grid-column:1/-1;display:flex;justify-content:space-between;align-items:end;margin-bottom:6vh}
+#lm .dt .h h2{font-family:'Noto Serif KR',serif;font-weight:200;font-size:clamp(30px,3.4vw,54px);letter-spacing:-.03em;line-height:1.35}
+#lm .dt .h h2 i{font-family:'Cormorant Garamond',serif;color:var(--rose)}
+#lm .dt .h p{max-width:340px;color:var(--soft);font-size:15px}
+#lm .dt figure{overflow:hidden;border-radius:999px 999px 0 0}
+#lm .dt figure img{aspect-ratio:3/4.4}
+#lm .dt figure:nth-of-type(2){margin-top:12vh}
+#lm .dt figcaption{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:20px;color:var(--soft);margin-top:14px;text-align:center}
+#lm .dt .w{border-radius:0}
+/* packages */
+#lm .pk{padding:4vh 6vw 20vh}
+#lm .pk .h{text-align:center;margin-bottom:8vh}
+#lm .pk .h h2{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:clamp(56px,7vw,112px);line-height:1}
+#lm .pk .h p{color:var(--soft);margin-top:12px;font-size:15px}
+#lm .pk .g{display:grid;grid-template-columns:repeat(3,1fr);gap:2vw}
+#lm .cd{border:1px solid var(--line);border-radius:28px;padding:44px 36px;background:linear-gradient(180deg,#fff,var(--lilac));transition:.5s}
+#lm .cd:hover{transform:translateY(-6px);box-shadow:0 30px 60px -30px rgba(80,40,60,.3)}
+#lm .cd.on{background:linear-gradient(180deg,#fff,var(--blush))}
+#lm .cd .n{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:22px;color:var(--rose)}
+#lm .cd h4{font-family:'Noto Serif KR',serif;font-weight:300;font-size:26px;margin:10px 0 16px;letter-spacing:-.02em}
+#lm .cd ul{list-style:none;color:var(--soft);font-size:14px;line-height:2}
+#lm .cd ul li::before{content:'—  ';color:var(--rose)}
+#lm .cd b{display:block;margin-top:26px;font-weight:500;font-size:17px}
+/* marquee */
+#lm .mq{overflow:hidden;padding:4vh 0;white-space:nowrap;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+#lm .mq div{display:inline-flex;gap:3vw;align-items:center;font-family:'Cormorant Garamond',serif;font-style:italic;font-size:clamp(52px,7vw,120px);animation:lmmq 36s linear infinite;padding-right:3vw}
+#lm .mq span:nth-child(even){font-family:'Noto Serif KR',serif;font-style:normal;font-weight:200;font-size:.42em;color:var(--rose)}
+@keyframes lmmq{to{transform:translateX(-50%)}}
+/* cta */
+#lm .cta{position:relative;height:100vh;display:grid;place-items:center;text-align:center;color:#fff;overflow:hidden}
+#lm .cta>img{position:absolute;inset:0;filter:brightness(.72) saturate(1.05)}
+#lm .cta .in{position:relative}
+#lm .cta h2{font-family:'Noto Serif KR',serif;font-weight:200;font-size:clamp(36px,4.6vw,76px);letter-spacing:-.035em;line-height:1.3}
+#lm .cta h2 i{font-family:'Cormorant Garamond',serif}
+#lm .btns{display:flex;gap:12px;justify-content:center;margin-top:6vh;flex-wrap:wrap}
+#lm .btn{border:1px solid #fff;border-radius:99px;padding:17px 32px;font-size:14px;letter-spacing:.1em;transition:.4s;backdrop-filter:blur(6px)}
+#lm .btn.f{background:#fff;color:var(--ink)}
+#lm .btn:hover{background:#fff;color:var(--ink)}
+#lm .ft{background:var(--ink);color:#ffffffb3;padding:9vh 5vw 5vh;font-size:13px}
+#lm .ft .g{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:3vw}
+#lm .ft .lg{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:60px;color:#fff;line-height:1}
+#lm .ft b{display:block;color:#fff;font-weight:500;letter-spacing:.2em;font-size:11px;text-transform:uppercase;margin-bottom:12px}
+#lm .ft .n{margin-top:8vh;padding-top:3vh;border-top:1px solid #ffffff1f;display:flex;justify-content:space-between;color:#ffffff73}
+@keyframes lmup{from{transform:translateY(30px);opacity:0;filter:blur(8px)}to{transform:none;opacity:1;filter:none}}
+#lm .ttl>*{animation:lmup 1.6s cubic-bezier(.2,.7,.1,1) both}
+#lm .ttl h1{animation-delay:.2s}#lm .ttl p{animation-delay:.45s}
+@supports (animation-timeline:view()){
+ #lm .stage>img{animation:lmzoom linear both;animation-timeline:--hero;animation-range:contain 0% contain 80%}
+ #lm .veil{animation:lmveil linear both;animation-timeline:--hero;animation-range:contain 5% contain 55%}
+ #lm .ttl{animation:lmaway linear both;animation-timeline:--hero;animation-range:contain 5% contain 40%}
+ #lm .tag{animation:lmin linear both;animation-timeline:--hero;animation-range:contain 50% contain 75%}
+ #lm .intro .ln,#lm .intro .sig,#lm .intro .eyb{animation:lmblur linear both;animation-timeline:view();animation-range:entry 20% cover 42%}
+ #lm .arch .fr{animation:lmarch linear both;animation-timeline:--arch;animation-range:contain 10% contain 75%}
+ #lm .arch .fr img{animation:lmzoom linear both;animation-timeline:--arch;animation-range:contain 0% contain 90%}
+ #lm .arch .l,#lm .arch .r{animation:lmside linear both;animation-timeline:--arch;animation-range:contain 15% contain 45%}
+ #lm .arch .cap{animation:lmin linear both;animation-timeline:--arch;animation-range:contain 70% contain 90%}
+ #lm .pc{animation:lmdrop linear both;animation-timeline:--mo;animation-range:contain calc(var(--i)*17%) contain calc(var(--i)*17% + 20%)}
+ #lm .mo .txt>*{animation:lmblur linear both;animation-timeline:--mo;animation-range:contain 0% contain 12%}
+ #lm .dt figure{animation:lmrise linear both;animation-timeline:view();animation-range:entry 0% cover 40%}
+ #lm .dt figure img{animation:lmpar linear both;animation-timeline:view();animation-range:cover}
+ #lm .dt .h>*,#lm .pk .h>*{animation:lmblur linear both;animation-timeline:view();animation-range:entry 10% cover 35%}
+ #lm .cd{animation:lmrise linear both;animation-timeline:view();animation-range:entry 0% cover 30%}
+ #lm .cd:nth-child(2){animation-range:entry 10% cover 36%}#lm .cd:nth-child(3){animation-range:entry 20% cover 42%}
+ #lm .cta>img{animation:lmctaz linear both;animation-timeline:view();animation-range:entry 0% cover 100%}
+ #lm .cta .in{animation:lmblur linear both;animation-timeline:view();animation-range:entry 40% cover 60%}
+}
+@keyframes lmzoom{from{transform:scale(1.18)}to{transform:scale(1)}}
+@keyframes lmveil{to{opacity:0;backdrop-filter:blur(0);-webkit-backdrop-filter:blur(0)}}
+@keyframes lmaway{to{opacity:0;transform:translateY(-6vh);filter:blur(10px)}}
+@keyframes lmin{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:none}}
+@keyframes lmblur{from{opacity:0;filter:blur(12px);transform:translateY(24px)}to{opacity:1;filter:none;transform:none}}
+@keyframes lmarch{to{clip-path:inset(0 0 0 0 round 0 0 0 0)}}
+@keyframes lmside{to{opacity:0;transform:translateY(-50%) scale(.96);filter:blur(6px)}}
+@keyframes lmdrop{from{transform:translate(var(--x),80vh) rotate(calc(var(--r)*-3));opacity:0}30%{opacity:1}to{transform:translate(-50%,-50%) rotate(var(--r));opacity:1}}
+@keyframes lmrise{from{opacity:0;transform:translateY(60px)}to{opacity:1;transform:none}}
+@keyframes lmpar{from{transform:scale(1.15) translateY(-5%)}to{transform:scale(1.15) translateY(5%)}}
+@keyframes lmctaz{from{transform:scale(1.2)}to{transform:scale(1)}}
+@media(max-width:820px){
+ #lm .hd nav a:not(.bk){display:none}
+ #lm .ttl h1{font-size:25vw}
+ #lm .arch .l,#lm .arch .r{display:none}
+ #lm .arch .fr{clip-path:inset(14vh 14vw 14vh 14vw round 40vw 40vw 0 0)}
+ #lm .mo .st{grid-template-columns:1fr;align-content:center;gap:2vh}
+ #lm .mo .txt h2{font-size:15vw}#lm .mo .txt p{display:none}
+ #lm .pile{height:62vh}#lm .pc{width:66vw}
+ #lm .dt{grid-template-columns:1fr 1fr}#lm .dt .h{display:block}#lm .dt .h p{margin-top:14px}
+ #lm .dt figure:nth-of-type(3){display:none}
+ #lm .pk .g,#lm .ft .g{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){#lm *{animation:none!important}#lm .veil{opacity:0}#lm .tag,#lm .arch .cap{opacity:1}}
+</style>
+<div id="lm">
+<div class="smp"><b>SAMPLE</b>에이프릴숨 디자인이 만든 견본 홈페이지입니다. 가게 이름·가격·주소는 예시예요.</div>
+<header class="hd"><a class="lg" href="#lm">Lumière</a><nav><a href="#lm-st">Story</a><a href="#lm-mo">Moments</a><a href="#lm-pk">Package</a><a class="bk" href="#lm-cta">상담 예약</a></nav></header>
+
+<section class="hero"><div class="stage">
+ <img src="https://images.unsplash.com/photo-1550180390-11f5e76784c8?w=2000&q=80" alt="베일을 쓴 신부의 옆모습">
+ <div class="veil"></div>
+ <div class="pt" aria-hidden="true"><i style="left:6%;--d:16s;--dl:-2s;--s:9px"></i><i style="left:14%;--d:12s;--dl:-7s;--s:12px"></i><i style="left:23%;--d:18s;--dl:-11s"></i><i style="left:31%;--d:14s;--dl:-4s;--s:7px"></i><i style="left:42%;--d:17s;--dl:-9s;--s:11px"></i><i style="left:51%;--d:13s;--dl:-1s"></i><i style="left:60%;--d:19s;--dl:-13s;--s:8px"></i><i style="left:68%;--d:15s;--dl:-6s;--s:13px"></i><i style="left:76%;--d:12s;--dl:-10s;--s:9px"></i><i style="left:85%;--d:17s;--dl:-3s"></i><i style="left:93%;--d:14s;--dl:-8s;--s:7px"></i><i style="left:47%;--d:21s;--dl:-15s;--s:6px"></i></div>
+ <div class="ttl"><p class="eyb">Wedding Snap &amp; Bridal Studio</p><h1>Lumière</h1><p>가장 빛나는 날의 빛을, 그대로 담아 드립니다</p></div>
+ <div class="tag"><h2>베일이 걷히는 순간,<br><i>you</i> 그대로의 빛</h2></div>
+</div></section>
+
+<section class="intro" id="lm-st">
+ <p class="eyb" style="margin-bottom:6vh">Our Story</p>
+ <span class="ln">꾸며 낸 미소보다</span>
+ <span class="ln">서로를 바라보는 <i>눈빛</i>을,</span>
+ <span class="ln">정해진 포즈보다</span>
+ <span class="ln">그날의 <i>공기</i>를 기록합니다.</span>
+ <p class="sig">— with love, Lumière</p>
+</section>
+
+<section class="arch"><div class="st">
+ <div class="l"><p class="eyb">Light</p><h3>Soft &amp;<br>Luminous</h3><p>자연광이 가장 고운 시간에 맞춰 촬영 일정을 잡아 드려요.</p></div>
+ <div class="fr"><img src="https://images.unsplash.com/photo-1549488497-94b52bddac5d?w=2000&q=80" alt="클래식 차 안의 신부"></div>
+ <div class="r"><p class="eyb">Mood</p><h3>Timeless<br>Romance</h3><p>유행보다 오래 남는 색감으로, 십 년 뒤에도 꺼내 보고 싶게.</p></div>
+ <div class="cap"><h3 class="cg"><i>Your day, softly.</i></h3><p>본식 스냅 · 야외 웨딩 촬영 · 드레스 셀렉 동행</p></div>
+</div></section>
+
+<section class="mo" id="lm-mo"><div class="st">
+ <div class="txt"><p class="eyb">Moments</p><h2>Little<br>moments</h2><p>한 장 한 장이 앨범의 첫 페이지가 되도록. 스크롤을 내리면 그날의 장면이 한 장씩 쌓여요.</p></div>
+ <div class="pile">
+  <figure class="pc" style="--i:0"><img src="https://images.unsplash.com/photo-1599029575302-290d8f461dc9?w=900&q=80" alt=""><figcaption>first smile</figcaption></figure>
+  <figure class="pc" style="--i:1"><img src="https://images.unsplash.com/photo-1592188338697-9cc9eb3971ff?w=900&q=80" alt=""><figcaption>under the blossoms</figcaption></figure>
+  <figure class="pc" style="--i:2"><img src="https://images.unsplash.com/photo-1621621667797-e06afc217fb0?w=900&q=80" alt=""><figcaption>just us</figcaption></figure>
+  <figure class="pc" style="--i:3"><img src="https://images.unsplash.com/photo-1571131639829-a022890def49?w=900&q=80" alt=""><figcaption>golden hour</figcaption></figure>
+  <figure class="pc" style="--i:4"><img src="https://images.unsplash.com/photo-1614618586684-7afae48a15d3?w=900&q=80" alt=""><figcaption>the veil</figcaption></figure>
+ </div>
+</div></section>
+
+<section class="dt">
+ <div class="h"><h2>작은 것까지<br><i>사랑스럽게</i></h2><p>반지를 끼워 주는 손끝, 드레스 단추, 아침의 구두까지. 기억은 디테일에서 시작돼요.</p></div>
+ <figure><img src="https://images.unsplash.com/photo-1595467959278-14cc0145842a?w=900&q=80" alt=""><figcaption>the ring</figcaption></figure>
+ <figure><img src="https://images.unsplash.com/photo-1645198012585-9c44844c64a8?w=900&q=80" alt=""><figcaption>lace &amp; promise</figcaption></figure>
+ <figure><img src="https://images.unsplash.com/photo-1604531826442-c7b02558f6d2?w=900&q=80" alt=""><figcaption>morning</figcaption></figure>
+</section>
+
+<section class="pk" id="lm-pk">
+ <div class="h"><p class="eyb">Package</p><h2>For your day</h2><p>아래 구성과 가격은 예시입니다.</p></div>
+ <div class="g">
+  <div class="cd"><span class="n">i.</span><h4>본식 스냅</h4><ul><li>작가 2인 · 본식 전 과정</li><li>원본 전체 + 보정 80컷</li><li>3주 안에 전달</li></ul><b>예시 ₩990,000~</b></div>
+  <div class="cd on"><span class="n">ii.</span><h4>야외 웨딩 촬영</h4><ul><li>장소 2곳 · 4시간</li><li>헤어·메이크업 연계</li><li>앨범 1권 + 액자</li></ul><b>예시 ₩1,490,000~</b></div>
+  <div class="cd"><span class="n">iii.</span><h4>드레스 셀렉 동행</h4><ul><li>샵 3곳 동행 촬영</li><li>피팅 사진 정리 전달</li><li>스타일 상담 포함</li></ul><b>예시 ₩300,000~</b></div>
+ </div>
+</section>
+
+<div class="mq"><div><span>with love</span><span>당신의 하루를 사랑을 담아</span><span>with love</span><span>당신의 하루를 사랑을 담아</span><span>with love</span><span>당신의 하루를 사랑을 담아</span><span>with love</span><span>당신의 하루를 사랑을 담아</span></div></div>
+
+<section class="cta" id="lm-cta"><img src="https://images.unsplash.com/photo-1606216794079-73f85bbd57d5?w=2000&q=80" alt="">
+ <div class="in"><p class="eyb" style="color:#fff">Reservation</p><h2 style="margin-top:3vh">두 사람의 이야기를<br><i>들려주세요</i></h2>
+ <div class="btns"><a class="btn f" href="#lm-cta">상담 예약 (예시)</a><a class="btn" href="#lm-cta">카카오톡 문의 (예시)</a></div></div>
+</section>
+
+<footer class="ft"><div class="g">
+ <div><div class="lg">Lumière</div><p style="margin-top:16px">웨딩 스냅 &amp; 브라이덜 스튜디오 · 예약제</p></div>
+ <div><b>Studio</b>서울시 ○○구 ○○로 00, 3층<br>(예시 주소)</div>
+ <div><b>Hours</b>화–일 10:00–19:00<br>월 휴무</div>
+ <div><b>Contact</b>02-000-0000 (예시)<br>@lumiere.wedding (예시)</div>
+</div><div class="n"><span>© Lumière — 견본 페이지</span><span>Design by 에이프릴숨 디자인</span></div></footer>
+</div>
