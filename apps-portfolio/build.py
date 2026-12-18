@@ -61,7 +61,7 @@ HTML=f'''<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pr
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500;1,600&display=swap">
 <style>{CSS}</style>
 <div id="ap"><div class="aur"></div>
-<nav class="nv"><a class="lg" href="#ap-top">에이프릴숨 <i>apps</i></a><div><a href="#ap-feat">대표 앱</a><a href="#ap-all">전체 목록</a><a class="cta" href="#ap-talk">문의하기</a></div></nav>
+<nav class="nv"><a class="lg" href="#ap-top">에이프릴숨 <i>apps</i></a><div><a href="https://sumandshim.com/">홈</a><a href="#ap-feat">대표 앱</a><a href="#ap-all">전체 목록</a><a class="cta" href="#ap-talk">문의하기</a></div></nav>
 <header class="hr" id="ap-top"><div class="ht">
  <p class="ey">APRILSOOM APPS</p>
  <h1>쉼이 필요한 순간마다,<br><em>a little app</em> 하나씩</h1>
@@ -80,5 +80,5 @@ HTML=f'''<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pr
 <footer class="fo">에이프릴숨(Aprilsoom) · 대표 양수임 · 사업자등록번호 121-66-64646 · 통신판매업 제2026-부산수영-0558호 · 문의 support@sumandshim.com</footer>
 </div>'''
 open('apps.html','w').write('<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>에이프릴숨 앱</title></head><body style="margin:0">'+HTML+'</body></html>')
-json.dump({'title':'에이프릴숨 앱 포트폴리오','slug':'apps','status':'publish','password':'aps-428c6f','comment_status':'closed','content':'<!-- wp:html -->\n'+HTML+'\n<!-- /wp:html -->'},open('apps-page.json','w'),ensure_ascii=False)
+json.dump({'title':'에이프릴숨 앱 포트폴리오','slug':'apps','status':'publish','password':'','comment_status':'closed','content':'<!-- wp:html -->\n'+HTML+'\n<!-- /wp:html -->'},open('apps-page.json','w'),ensure_ascii=False)
 print('ok',len(HTML))
