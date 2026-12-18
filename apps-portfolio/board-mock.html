@@ -5,7 +5,7 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:Pretendard,'Malgun Gothic',sans-serif;color:#1f1b2e;background:#fff}
-.opt{width:1568px;height:731px;position:relative;overflow:hidden;background:#fdfcff}
+.opt{width:100vw;height:100vh;position:relative;overflow:hidden;background:#fdfcff}
 .glow{position:absolute;inset:0;background:
  radial-gradient(40% 55% at 18% 8%,#f6dcef 0,transparent 70%),
  radial-gradient(38% 50% at 82% 0%,#e3dcfb 0,transparent 70%),
@@ -29,6 +29,10 @@ h2 em{font-family:'Cormorant Garamond',serif;font-weight:600;font-size:54px;lett
 #A .row{display:grid;grid-template-columns:repeat(9,1fr);gap:8px 10px;align-items:start}
 #A .lab{font-size:12px;font-weight:700;color:#9b8fc8;letter-spacing:.12em;margin:4px 0 8px}
 #A .btn{display:flex;flex-direction:column;align-items:center;gap:7px;padding:8px 2px;border-radius:18px}
+#A #Arow1 .btn{flex-direction:row;justify-content:flex-start;gap:12px;padding:12px 14px;text-align:left}
+#A #Arow1 .btn b{text-align:left;font-size:15px}
+#A #Arow1 .btn img{width:54px;height:54px}
+#A #Arow1 .btn div{display:flex;flex-direction:column;gap:3px}
 #A .btn.hi{background:linear-gradient(180deg,#fbf8ff,#f3eefd)}
 #A .btn img{width:64px;height:64px}
 #A .btn b{font-size:13px;font-weight:600;text-align:center;line-height:1.25;white-space:nowrap}
@@ -122,7 +126,7 @@ const I={
  ripple:'Purple221/v4/db/20/8f/db208f30-829a-9c47-f85d-c92bf5b74dd0/AppIcon-0-0-1x_U007ephone-0-1-85-220.png',
  fish:'Purple221/v4/ab/4d/64/ab4d642b-87c5-2e16-59be-c2be74dd4256/AppIcon-0-0-1x_U007ephone-0-1-85-220.png',
  cafe:'Purple221/v4/87/2c/06/872c0680-9080-5b33-96a5-1c4e9ae939b0/AppIcon-0-0-1x_U007ephone-0-1-85-220.png'};
-const ic=k=> k==='chapel'?'IMG/chapel-online.jpg': k==='wanna'?'WANNA': M+I[k]+S;
+const ic=k=> k==='chapel'?'IMG/chapel-online.jpg': k==='wanna'?'https://wannastar.sumandshim.com/icon-512.png': M+I[k]+S;
 const APPS=[
  {k:'rest',n:'나의 쉼',d:'하루를 적고 쉬어 가는 마음 일기',p:'iOS · Android · 웹',c:['#5f8f7a','#2f5a4b'],cat:'마음·기록'},
  {k:'moa',n:'모아숨',d:'차곡차곡 내일을 설계하는 가계부',p:'iOS · Android · 웹',c:['#f0a6b8','#c4668a'],cat:'마음·기록'},
@@ -133,9 +137,9 @@ const APPS=[
 const GAMES=[['bakery','숨결 베이커리'],['macaron','마카롱 정리'],['malang','말랑 반죽'],['farm','느린 텃밭'],['stairs','구름 계단'],['cat','냥이 꽃집'],['block','블록 정원'],['tile','숨 타일'],['ripple','잔물결 상점'],['fish','붕어빵 노점'],['cafe','한모금 카페']];
 const img=(k,s,cls='ico')=>{const u=ic(k); if(u==='WANNA')return `<span class="${cls}" style="width:${s}px;height:${s}px;display:grid;place-items:center;background:linear-gradient(135deg,#ff9db5,#8b6cf0);color:#fff;font:800 ${s*.42}px Pretendard">W</span>`; return `<img class="${cls}" style="width:${s}px;height:${s}px" src="${u}">`};
 // A
-document.getElementById('Arow1').innerHTML=APPS.map(a=>`<div class="btn hi">${img(a.k,64)}<b>${a.n.length>8?'며느리는<br>다 알고 있다':a.n}</b><small>${a.p}</small></div>`).join('');
+document.getElementById('Arow1').innerHTML=APPS.map(a=>`<div class="btn hi">${img(a.k,54)}<div><b>${a.n.length>8?'며느리는<br>다 알고 있다':a.n}</b><small>${a.p}</small></div></div>`).join('');
 document.getElementById('Arow2').innerHTML=GAMES.map(g=>`<div class="btn">${img(g[0],56)}<b style="font-size:12px">${g[1]}</b></div>`).join('');
-document.getElementById('Arow2').style.gridTemplateColumns='repeat(11,1fr)';
+document.getElementById('Arow2').style.gridTemplateColumns='repeat(11,1fr)';document.getElementById('Arow1').style.gridTemplateColumns='repeat(6,1fr)';
 // B
 document.getElementById('Brail').innerHTML=APPS.slice(0,5).map(a=>`<div class="card">${a.art?`<img class="bg" src="IMG/${a.art}.jpg" style="filter:saturate(.85)">`:''}<div class="shade" style="background:${a.art?`linear-gradient(180deg,${a.c[0]}22 0%,${a.c[1]}e6 70%)`:`linear-gradient(160deg,${a.c[0]},${a.c[1]})`}"></div><div class="in">${img(a.k,56,'ico i')}<h3>${a.n}</h3><p>${a.d}</p><div class="foot">${a.p}<br><span class="open">받기 ›</span></div></div></div>`).join('')
  +`<div class="card" style="background:linear-gradient(160deg,#ffd6e4,#c9b8ff 55%,#9fd4ff)"><div class="in" style="color:#1f1b2e"><p style="font-weight:700;opacity:.7;font-size:12px;letter-spacing:.15em">GAMES</p><h3 style="margin-top:4px">힐링 게임 11종</h3><p>빵 굽기·정리 퍼즐·텃밭·카페</p><div class="games">${GAMES.slice(0,11).map(g=>img(g[0],50)).join('')}<span style="display:grid;place-items:center;font-weight:800;font-size:13px">+ 이야기<br>게임</span></div><div class="foot"><span class="open" style="background:#1f1b2e;color:#fff">전체 보기 ›</span></div></div></div>`;
