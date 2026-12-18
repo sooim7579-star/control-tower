@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>앱 포트폴리오 방향 시안</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500;1,600&display=swap">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Pretendard,'Malgun Gothic',sans-serif;color:#1f1b2e;background:#fff}
+.opt{width:1568px;height:731px;position:relative;overflow:hidden;background:#fdfcff}
+.glow{position:absolute;inset:0;background:
+ radial-gradient(40% 55% at 18% 8%,#f6dcef 0,transparent 70%),
+ radial-gradient(38% 50% at 82% 0%,#e3dcfb 0,transparent 70%),
+ radial-gradient(40% 40% at 60% 100%,#dcefff 0,transparent 70%)}
+.wrap{position:relative;width:1240px;margin:0 auto}
+.eyebrow{font-size:13px;letter-spacing:.22em;color:#8a7fb0;font-weight:600}
+h2{font-size:46px;font-weight:800;letter-spacing:-.03em;line-height:1.15}
+h2 em{font-family:'Cormorant Garamond',serif;font-weight:600;font-size:54px;letter-spacing:0;
+ background:linear-gradient(90deg,#e0679b,#8b6cf0);-webkit-background-clip:text;color:transparent}
+.sub{color:#6c6680;font-size:16px;margin-top:10px}
+.ico{border-radius:22.5%;display:block;object-fit:cover;box-shadow:0 6px 18px rgba(60,40,110,.16)}
+.tag{display:inline-block;font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:99px;background:#f1edfb;color:#6b58b8;margin-right:4px}
+/* A */
+#A .top{display:flex;gap:40px;align-items:center;padding-top:44px}
+#A .art{width:430px;height:210px;border-radius:28px;overflow:hidden;position:relative;flex:none;
+ box-shadow:0 20px 50px rgba(120,80,160,.18)}
+#A .art img{width:100%;height:100%;object-fit:cover;filter:saturate(.9) contrast(1.03)}
+#A .art:after{content:'';position:absolute;inset:0;background:linear-gradient(120deg,rgba(255,255,255,.0) 40%,rgba(139,108,240,.18))}
+#A .panel{margin-top:30px;background:rgba(255,255,255,.78);backdrop-filter:blur(14px);border:1px solid #eee9fb;
+ border-radius:30px;padding:22px 30px 18px;box-shadow:0 18px 50px rgba(80,60,140,.08)}
+#A .row{display:grid;grid-template-columns:repeat(9,1fr);gap:8px 10px;align-items:start}
+#A .lab{font-size:12px;font-weight:700;color:#9b8fc8;letter-spacing:.12em;margin:4px 0 8px}
+#A .btn{display:flex;flex-direction:column;align-items:center;gap:7px;padding:8px 2px;border-radius:18px}
+#A .btn.hi{background:linear-gradient(180deg,#fbf8ff,#f3eefd)}
+#A .btn img{width:64px;height:64px}
+#A .btn b{font-size:13px;font-weight:600;text-align:center;line-height:1.25;white-space:nowrap}
+#A .btn small{font-size:10.5px;color:#9a93ad}
+#A hr{border:0;border-top:1px dashed #e6e0f6;margin:10px 0}
+/* B */
+#B .head{display:flex;justify-content:space-between;align-items:end;padding-top:46px}
+#B .chips span{display:inline-block;padding:8px 16px;border-radius:99px;background:#fff;border:1px solid #ece7f8;font-size:14px;font-weight:600;margin-left:6px;color:#4a4460}
+#B .chips span.on{background:#1f1b2e;color:#fff;border-color:#1f1b2e}
+#B .rail{display:flex;gap:18px;margin-top:28px;width:1700px}
+#B .card{width:258px;height:480px;border-radius:30px;position:relative;overflow:hidden;flex:none;padding:24px;color:#fff;
+ box-shadow:0 20px 44px rgba(60,40,110,.16)}
+#B .card .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#B .card .shade{position:absolute;inset:0}
+#B .card .in{position:relative;height:100%;display:flex;flex-direction:column}
+#B .card img.i{width:56px;height:56px}
+#B .card h3{font-size:24px;font-weight:800;margin-top:14px;letter-spacing:-.02em}
+#B .card p{font-size:14px;opacity:.92;margin-top:6px;line-height:1.45}
+#B .card .foot{margin-top:auto;font-size:12px;opacity:.9}
+#B .card .open{display:inline-block;background:rgba(255,255,255,.95);color:#1f1b2e;font-weight:700;font-size:12.5px;padding:6px 14px;border-radius:99px;margin-top:8px}
+#B .games{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:18px}
+#B .games img{width:100%;aspect-ratio:1}
+/* C */
+#C .head{padding-top:40px;display:flex;justify-content:space-between;align-items:end}
+#C .bento{display:grid;grid-template-columns:1.35fr 1fr 1fr 1fr;grid-template-rows:228px 228px;gap:16px;margin-top:26px}
+#C .t{border-radius:28px;position:relative;overflow:hidden;padding:22px;background:#fff;border:1px solid #efeafb;box-shadow:0 14px 34px rgba(70,50,130,.08)}
+#C .t.big{grid-row:span 2;color:#fff;border:0}
+#C .t.big img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#C .t.big .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(31,27,46,0) 35%,rgba(31,27,46,.72))}
+#C .t .in{position:relative;height:100%;display:flex;flex-direction:column}
+#C .t h3{font-size:20px;font-weight:800;margin-top:12px;letter-spacing:-.02em}
+#C .t p{font-size:13.5px;color:#6c6680;margin-top:4px;line-height:1.45}
+#C .t.big p{color:#fff;opacity:.9;font-size:15px}
+#C .t.big h3{font-size:30px}
+#C .t img.i{width:52px;height:52px}
+#C .t.g{grid-column:span 2;background:linear-gradient(135deg,#fff4f8,#f1ecff 60%,#e8f4ff)}
+#C .gg{display:grid;grid-template-columns:repeat(12,1fr);gap:8px;margin-top:auto}
+#C .gg img{width:100%;aspect-ratio:1}
+.mark{position:absolute;top:16px;left:20px;font:700 13px Pretendard;background:#1f1b2e;color:#fff;padding:6px 12px;border-radius:99px;z-index:5}
+</style></head><body>
+
+<!-- A -->
+<section class="opt" id="A"><div class="glow"></div><div class="mark">A안 · 앱 버튼 모음 (3줄)</div>
+<div class="wrap">
+ <div class="top">
+  <div><p class="eyebrow">APRILSOOM APPS</p>
+   <h2>쉼이 필요한 순간마다,<br><em>a little app</em> 하나씩</h2>
+   <p class="sub">에이프릴숨이 직접 기획하고 만든 앱을 한곳에 모았어요. 눌러서 바로 받아 보세요.</p></div>
+  <div class="art" style="margin-left:auto"><img src="IMG/muse-chapel.jpg"></div>
+ </div>
+ <div class="panel">
+  <p class="lab">앱 · 웹</p>
+  <div class="row" id="Arow1"></div>
+  <hr>
+  <p class="lab">게임 11</p>
+  <div class="row" id="Arow2"></div>
+ </div>
+</div></section>
+
+<!-- B -->
+<section class="opt" id="B"><div class="glow"></div><div class="mark">B안 · 컬러 카드 + 게임 한 묶음</div>
+<div class="wrap">
+ <div class="head"><div><p class="eyebrow">APRILSOOM APPS</p><h2>에이프릴숨이 만든 <em>apps</em></h2></div>
+  <div class="chips"><span class="on">전체</span><span>마음·기록</span><span>신앙</span><span>가게·일</span><span>게임</span></div></div>
+ <div class="rail" id="Brail"></div>
+</div></section>
+
+<!-- C -->
+<section class="opt" id="C"><div class="glow"></div><div class="mark">C안 · 타일(벤토) 모음</div>
+<div class="wrap">
+ <div class="head"><div><p class="eyebrow">APRILSOOM APPS</p><h2>매일 곁에 두는 <em>small apps</em></h2></div>
+  <p class="sub">앱 6개 · 게임 11개</p></div>
+ <div class="bento" id="Cb"></div>
+</div></section>
+
+<script>
+const M='https://is1-ssl.mzstatic.com/image/thumb/', S='/240x240bb.jpg';
+const I={
+ rest:'Purple221/v4/f8/79/55/f879556c-b57b-b037-6c83-a8536643a3fd/AppIcon-0-0-1x_U007epad-0-1-85-220.png',
+ moa:'Purple221/v4/ce/38/aa/ce38aad3-8dee-0931-8c6a-04f07a642640/AppIcon-0-0-1x_U007epad-0-1-85-220.png',
+ med:'Purple221/v4/2a/d2/76/2ad276a6-6d18-5093-ed36-cfc2e2c83b24/AppIcon-0-0-1x_U007epad-0-1-85-220.png',
+ myeo:'Purple211/v4/db/03/c7/db03c763-8c65-2494-e3be-9acd882cd4a0/AppIcon-0-0-1x_U007epad-0-1-85-220.png',
+ bakery:'Purple221/v4/43/fe/69/43fe69be-e342-7064-055d-cbb4be2db184/AppIcon-0-0-1x_U007ephone-0-1-85-220.png',
+ macaron:'Purple221/v4/03/2b/ee/032bee23-4228-5e0c-bfa1-a044f5419b40/AppIcon-0-0-1x_U007ephone-0-1-85-220.png',
+ malang:'Purple211/v4/57/b8/28/57b828cb-8df5-e25e-4d21-55e3295b8f57/AppIcon-0-0-1x_U007ephone-0-1-85-220.png',
+ farm:'Purple211/v4/a6/9c/03/a69c032d-4dc3-615e-54e2-d1d16394189c/AppIcon-0-0-1x_U007ephone-0-1-85-220.png',
+ stairs:'Purple221/v4/96/69/14/96691447-3c6d-403d-9727-e2a2f522bf8f/AppIcon-0-0-1x_U007ephone-0-1-85-220.png',
+ cat:'Purple211/v4/49/eb/0c/49eb0cea-6e1a-431d-38b9-643e9efd4bc4/AppIcon-0-0-1x_U007ephone-0-1-85-220.png',
+ block:'Purple221/v4/e9/73/3b/e9733b35-9d69-56aa-ae46-20f74de08894/AppIcon-0-0-1x_U007ephone-0-1-85-220.png',
+ tile:'Purple211/v4/53/b4/8e/53b48e8a-5dcf-e49a-e55a-727e27e469c2/AppIcon-0-0-1x_U007ephone-0-1-85-220.png',
+ ripple:'Purple221/v4/db/20/8f/db208f30-829a-9c47-f85d-c92bf5b74dd0/AppIcon-0-0-1x_U007ephone-0-1-85-220.png',
+ fish:'Purple221/v4/ab/4d/64/ab4d642b-87c5-2e16-59be-c2be74dd4256/AppIcon-0-0-1x_U007ephone-0-1-85-220.png',
+ cafe:'Purple221/v4/87/2c/06/872c0680-9080-5b33-96a5-1c4e9ae939b0/AppIcon-0-0-1x_U007ephone-0-1-85-220.png'};
+const ic=k=> k==='chapel'?'IMG/chapel-online.jpg': k==='wanna'?'WANNA': M+I[k]+S;
+const APPS=[
+ {k:'rest',n:'나의 쉼',d:'하루를 적고 쉬어 가는 마음 일기',p:'iOS · Android · 웹',c:['#5f8f7a','#2f5a4b'],cat:'마음·기록'},
+ {k:'moa',n:'모아숨',d:'차곡차곡 내일을 설계하는 가계부',p:'iOS · Android · 웹',c:['#f0a6b8','#c4668a'],cat:'마음·기록'},
+ {k:'med',n:'쉼성당 묵상',d:'묵주기도와 매일 말씀',p:'iOS · Android · 웹',c:['#b9a7ef','#6f58c9'],cat:'신앙',art:'muse-chapel'},
+ {k:'chapel',n:'온라인 쉼성당',d:'언제든 들어가 초를 켜는 성당',p:'웹',c:['#f3c98b','#c98a4a'],cat:'신앙'},
+ {k:'wanna',n:'워나스타',d:'사진 몇 장으로 가게 홍보물 완성',p:'웹 · 앱 준비 중',c:['#ff9db5','#8b6cf0'],cat:'가게·일',art:'muse-shop'},
+ {k:'myeo',n:'며느리는 다 알고 있다',d:'선택으로 풀어 가는 이야기 게임',p:'iOS · Android',c:['#7d6b8f','#3b2f4a'],cat:'게임'}];
+const GAMES=[['bakery','숨결 베이커리'],['macaron','마카롱 정리'],['malang','말랑 반죽'],['farm','느린 텃밭'],['stairs','구름 계단'],['cat','냥이 꽃집'],['block','블록 정원'],['tile','숨 타일'],['ripple','잔물결 상점'],['fish','붕어빵 노점'],['cafe','한모금 카페']];
+const img=(k,s,cls='ico')=>{const u=ic(k); if(u==='WANNA')return `<span class="${cls}" style="width:${s}px;height:${s}px;display:grid;place-items:center;background:linear-gradient(135deg,#ff9db5,#8b6cf0);color:#fff;font:800 ${s*.42}px Pretendard">W</span>`; return `<img class="${cls}" style="width:${s}px;height:${s}px" src="${u}">`};
+// A
+document.getElementById('Arow1').innerHTML=APPS.map(a=>`<div class="btn hi">${img(a.k,64)}<b>${a.n.length>8?'며느리는<br>다 알고 있다':a.n}</b><small>${a.p}</small></div>`).join('');
+document.getElementById('Arow2').innerHTML=GAMES.map(g=>`<div class="btn">${img(g[0],56)}<b style="font-size:12px">${g[1]}</b></div>`).join('');
+document.getElementById('Arow2').style.gridTemplateColumns='repeat(11,1fr)';
+// B
+document.getElementById('Brail').innerHTML=APPS.slice(0,5).map(a=>`<div class="card">${a.art?`<img class="bg" src="IMG/${a.art}.jpg" style="filter:saturate(.85)">`:''}<div class="shade" style="background:${a.art?`linear-gradient(180deg,${a.c[0]}22 0%,${a.c[1]}e6 70%)`:`linear-gradient(160deg,${a.c[0]},${a.c[1]})`}"></div><div class="in">${img(a.k,56,'ico i')}<h3>${a.n}</h3><p>${a.d}</p><div class="foot">${a.p}<br><span class="open">받기 ›</span></div></div></div>`).join('')
+ +`<div class="card" style="background:linear-gradient(160deg,#ffd6e4,#c9b8ff 55%,#9fd4ff)"><div class="in" style="color:#1f1b2e"><p style="font-weight:700;opacity:.7;font-size:12px;letter-spacing:.15em">GAMES</p><h3 style="margin-top:4px">힐링 게임 11종</h3><p>빵 굽기·정리 퍼즐·텃밭·카페</p><div class="games">${GAMES.slice(0,11).map(g=>img(g[0],50)).join('')}<span style="display:grid;place-items:center;font-weight:800;font-size:13px">+ 이야기<br>게임</span></div><div class="foot"><span class="open" style="background:#1f1b2e;color:#fff">전체 보기 ›</span></div></div></div>`;
+// C
+const t=a=>`<div class="t">${'<div class="in">'+img(a.k,52,'ico i')+`<h3>${a.n}</h3><p>${a.d}</p><p style="margin-top:auto;font-size:12px;color:#9a93ad">${a.p}</p></div>`}</div>`;
+document.getElementById('Cb').innerHTML=`<div class="t big"><img class="bg" src="IMG/muse-shop.jpg" style="filter:saturate(.88)"><div class="shade"></div><div class="in">${img('wanna',60,'ico i')}<div style="margin-top:auto"><h3>워나스타</h3><p>사진 몇 장으로 가게 홍보물 완성</p><p style="font-size:12px;margin-top:8px">웹 · 앱 준비 중</p></div></div></div>`
+ +[APPS[0],APPS[1],APPS[2]].map(t).join('')+`<div class="t">${'<div class="in">'+img('chapel',52,'ico i')+'<h3>온라인 쉼성당</h3><p>언제든 들어가 초를 켜는 성당</p><p style="margin-top:auto;font-size:12px;color:#9a93ad">웹</p></div>'}</div>`
+ +`<div class="t g"><div class="in"><h3 style="margin-top:0">게임 12종</h3><p>이야기 게임 '며느리는 다 알고 있다'와 힐링 게임 11종 · App Store · Google Play</p><div class="gg">${[['myeo']].concat(GAMES).map(g=>img(g[0],60)).join('')}</div></div></div>`;
+</script></body></html>
