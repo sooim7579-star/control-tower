@@ -65,7 +65,7 @@ HTML=f'''<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pr
 <header class="hr" id="ap-top"><div class="ht">
  <p class="ey">APRILSOOM APPS</p>
  <h1>쉼이 필요한 순간마다,<br><em>a little app</em> 하나씩</h1>
- <p class="sb">에이프릴숨이 직접 기획하고 디자인해 출시한 앱을 한곳에 모았어요.<br>마음 일기부터 가계부, 묵상, 가게 홍보, 쉬어 가는 게임까지.</p>
+ <p class="sb">에이프릴숨이 직접 기획하고 디자인해 출시한 앱을 한곳에 모았어요. <br>마음 일기부터 가계부, 묵상, 가게 홍보, 쉬어 가는 게임까지.</p>
  <div class="hb"><a class="b1" href="#ap-all">앱 전체 보기</a><a class="b2" href="#ap-talk">앱·웹 제작 문의</a></div>
  <ul class="st"><li><b>6</b>앱·웹</li><li><b>11</b>게임</li><li><b>iOS · Android · 웹</b>어디서나</li></ul>
 </div>
@@ -76,7 +76,7 @@ HTML=f'''<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pr
 <div class="rl">{''.join(cards)}</div></section>
 <section class="al" id="ap-all"><div class="hd"><div><p class="ey">ALL APPS</p><h2>한눈에 보는 <em class="k">전체 목록</em></h2></div><p class="hint">아이콘을 누르면 스토어로 이동해요</p></div>
 <div class="pn"><p class="lb">앱 · 웹</p><div class="r1">{row1}</div><hr><p class="lb">게임 11</p><div class="r2">{row2}</div></div></section>
-<section class="tk" id="ap-talk"><div class="tb"><p class="ey">MAKE WITH US</p><h2>이런 앱, <em class="k">함께 만들어 볼까요?</em></h2><p>기획부터 디자인, 스토어 출시까지 한 번에 상담해 드려요. 작업 범위를 듣고 맞춤 견적으로 안내해 드립니다.</p><a class="b1" href="mailto:support@sumandshim.com?subject=%EC%95%B1%C2%B7%EC%9B%B9%20%EC%A0%9C%EC%9E%91%20%EB%AC%B8%EC%9D%98">메일로 문의하기</a></div></section>
+<section class="tk" id="ap-talk"><div class="tb"><p class="ey">MAKE WITH US</p><h2>이런 앱, <br class="mb"><em class="k">함께 만들어 볼까요?</em></h2><p>기획부터 디자인, 스토어 출시까지 한 번에 상담해 드려요. 작업 범위를 듣고 맞춤 견적으로 안내해 드립니다.</p><a class="b1" href="mailto:support@sumandshim.com?subject=%EC%95%B1%C2%B7%EC%9B%B9%20%EC%A0%9C%EC%9E%91%20%EB%AC%B8%EC%9D%98">메일로 문의하기</a></div></section>
 <footer class="fo">에이프릴숨(Aprilsoom) · 대표 양수임 · 사업자등록번호 121-66-64646 · 통신판매업 제2026-부산수영-0558호 · 문의 support@sumandshim.com</footer>
 </div>'''
 open('apps.html','w').write('<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>에이프릴숨 앱</title></head><body style="margin:0">'+HTML+'</body></html>')
