@@ -52,7 +52,8 @@ gi=''.join(f'<img class="ico" src="{icon(g[0])}" alt="" loading="lazy">' for g i
 cards.append(f'<div class="cd gm" style="--d:6"><span class="sh"></span><div class="in"><span class="ey">GAMES</span><h3>힐링 게임 11종</h3><p>빵 굽기, 정리 퍼즐, 텃밭, 카페</p><div class="gi">{gi}</div><div class="ft"><a class="pl dk" href="#ap-all">전체 보기 ↓</a></div></div></div>')
 def btn(k,n,sub,ls):
     first=ls[0][1]
-    return f'<div class="bt"><a href="{first}" target="_blank" rel="noopener" class="bi"><img class="ico" src="{icon(k)}" alt="" loading="lazy"></a><div class="bx"><b>{n}</b><span>{links(ls,"tl")}</span></div></div>'
+    sh=[({'App Store':'iOS','Google Play':'Android'}.get(t,t),u) for t,u in ls]
+    return f'<div class="bt"><a href="{first}" target="_blank" rel="noopener" class="bi"><img class="ico" src="{icon(k)}" alt="" loading="lazy"></a><div class="bx"><b>{n}</b><span>{links(sh,"tl")}</span></div></div>'
 row1=''.join(btn(k,n,l,ls) for k,n,l,a,b,art,ls in APPS)
 row2=''.join(f'<div class="bt g"><a href="{AS(i)}" target="_blank" rel="noopener" class="bi"><img class="ico" src="{icon(k)}" alt="" loading="lazy"></a><b>{n}</b><span><a class="tl" href="{AS(i)}" target="_blank" rel="noopener">iOS</a><a class="tl" href="{GP(p)}" target="_blank" rel="noopener">Android</a></span></div>' for k,n,i,p in GAMES)
 
