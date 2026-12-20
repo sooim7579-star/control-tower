@@ -1,9 +1,7 @@
 /*
- * 본당의 날 출석체크 — 공통 로직
- * 이 파일은 두 곳에서 똑같이 쓰입니다.
- *   1) server/logic.gs  (구글 Apps Script 서버, 구글 시트에 저장)
- *   2) web/logic.js     (체험용 데모 모드, 브라우저에 저장)
- * 고칠 때는 web/logic.js를 고치고 server/logic.gs에 그대로 복사하세요.
+ * 본당의 날 출석체크 — 공통 계산(순위·통계·체험 모드)
+ *   - 체험 모드: 이 파일의 handle()이 브라우저 안 저장소(demo.js)로 모든 요청을 처리
+ *   - 실제 행사(Firebase): fbapi.js가 저장·조회를 하고, 통계·순위 계산은 이 파일의 computeStats()를 같이 씀
  */
 var PD = (function () {
   'use strict';

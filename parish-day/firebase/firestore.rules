@@ -1,0 +1,112 @@
+rules_version = '2';
+// 본당의 날 출석체크 — Firestore 보안 규칙
+// 서버 프로그램 없이(무료 Spark 요금제) 이 규칙이 행사 코드·관리자 비밀번호·본인 확인을 검사합니다.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function P(path) { return /databases/$(database)/documents/$(path); }
+    function signedIn() { return request.auth != null; }
+    function secrets() { return get(/databases/$(database)/documents/priv/secrets).data; }
+    function cfg() { return get(/databases/$(database)/documents/pub/config).data; }
+    function isStaff() { return signedIn() && exists(/databases/$(database)/documents/staff/$(request.auth.uid)); }
+    function isAdmin() {
+      return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.pin == secrets().pin;
+    }
+    function inPeriod() { return request.time >= cfg().startAt && request.time < cfg().endAt; }
+
+    // 비밀: 행사 코드·관리자 비밀번호. 아무도 읽을 수 없음. 처음 한 번만 만들 수 있음.
+    match /priv/secrets {
+      allow read: if false;
+      allow create: if signedIn() && !exists(/databases/$(database)/documents/priv/secrets)
+        && request.resource.data.keys().hasOnly(['code', 'pin'])
+        && request.resource.data.code is string && request.resource.data.code.size() >= 4
+        && request.resource.data.pin is string && request.resource.data.pin.size() >= 4;
+      allow update: if isAdmin() && request.resource.data.keys().hasOnly(['code', 'pin']);
+      allow delete: if false;
+    }
+    // 봉사자 등록: 행사 코드를 알아야 함
+    match /staff/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['code', 'at'])
+        && request.resource.data.code == secrets().code;
+      allow delete: if isAdmin() || (signedIn() && request.auth.uid == uid);
+    }
+    // 관리자 등록: 관리자 비밀번호를 알아야 함
+    match /admins/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['pin', 'at'])
+        && request.resource.data.pin == secrets().pin;
+      allow delete: if signedIn() && request.auth.uid == uid;
+    }
+
+    // 공개 설정(행사 이름·기간·프로그램·점수·구역). 누구나 읽기, 관리자만 쓰기.
+    match /pub/config {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    // 순위 요약(이름 없이 번호·점수만). 현황판이 1분마다 새로 씀.
+    match /pub/rank {
+      allow read: if true;
+      allow write: if isStaff();
+    }
+    // 명단(이름·구역). 봉사자만 읽기.
+    match /priv/roster {
+      allow read: if isStaff();
+      allow write: if isAdmin();
+    }
+    // 프로그램 QR 토큰. 봉사자만 읽기.
+    match /priv/tokens {
+      allow read: if isStaff();
+      allow write: if isAdmin();
+    }
+    // QR → 프로그램. 토큰을 아는 사람만 한 개씩 읽기(목록 금지).
+    match /qr/{tok} {
+      allow get: if true;
+      allow list: if false;
+      allow write: if isAdmin();
+    }
+    // 경품 추첨 결과
+    match /draws/{id} {
+      allow read: if isStaff();
+      allow write: if isAdmin();
+    }
+
+    // 출석 기록: 64개 묶음 문서. 칸 이름 '개인번호__프로그램ID', 값 {p,g,t,b}.
+    // 한 번 들어간 칸은 다시 쓸 수 없음(중복 출석 방지). 지우기는 봉사자 취소만.
+    match /sc/{s} {
+      allow read: if true;
+      allow create, delete: if isAdmin();
+      allow update: if addOk() || removeOk();
+    }
+    function addOk() {
+      let d = request.resource.data;
+      let k = d.last;
+      let v = d[k];
+      return k is string
+        && d.diff(resource.data).affectedKeys().hasOnly([k, 'last', 'lh', 'lt'])
+        && !(k in resource.data)
+        && v.keys().hasOnly(['p', 'g', 't', 'b'])
+        && v.t == request.time
+        && k == v.p + '__' + v.g
+        && inPeriod()
+        && cfg().active.get(v.g, false) == true
+        && ((isStaff() && v.b in ['봉사자 바코드', '이름 찾기', '번호 입력'])
+            || selfOk(d, v));
+    }
+    function selfOk(d, v) {
+      return v.b == '본인QR'
+        && get(/databases/$(database)/documents/qr/$(d.lt)).data.prog == v.g
+        && get(/databases/$(database)/documents/priv/roster).data.people[v.p].h == d.lh;
+    }
+    function removeOk() {
+      let d = request.resource.data;
+      let k = d.last;
+      return isStaff() && k is string
+        && d.diff(resource.data).affectedKeys().hasOnly([k, 'last'])
+        && (k in resource.data) && !(k in d);
+    }
+  }
+}

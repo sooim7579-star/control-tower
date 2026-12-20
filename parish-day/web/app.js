@@ -2,7 +2,8 @@
 (function () {
   'use strict';
   var CFG = window.PD_CONFIG || {};
-  var DEMO = !CFG.apiUrl;
+  var FIRE = !!CFG.firebase;
+  var DEMO = !CFG.apiUrl && !FIRE;
   var $app = document.getElementById('app');
   var LS = {
     get: function (k, d) { try { var v = localStorage.getItem('pd_' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -26,6 +27,14 @@
           try { resolve(JSON.parse(JSON.stringify(PD.handle(DemoDB, req, new Date())))); }
           catch (e) { reject(new Error(e.userFacing ? e.message : '오류: ' + e.message)); }
         }, 120);
+      });
+    }
+    if (FIRE) {
+      return FBAPI.call(action, req).catch(function (e) {
+        if (e && e.userFacing) throw e;
+        if (e && (e.code === 'unavailable' || e.code === 'deadline-exceeded')) throw new Error('인터넷 연결을 확인해 주세요.');
+        if (e && e.code === 'permission-denied') throw new Error('권한이 없어요. 행사 코드를 다시 넣어 주세요.');
+        throw new Error('오류: ' + (e && e.message || e));
       });
     }
     return fetch(CFG.apiUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(req) })
@@ -171,7 +180,9 @@
         api('check', codeReq({ pid: p.id, personId: personId, method: method })).then(function (r) {
           busy = false;
           beep(!r.already);
-          var sub = r.already ? '이미 ' + r.program.name + ' 출석했어요' : '+' + r.program.points + '점 · 누적 ' + r.progress.points + '점 · 프로그램 ' + r.progress.done + '/' + r.progress.total;
+          var sub = r.already ? '이미 ' + r.program.name + ' 출석했어요'
+            : r.queued ? '+' + r.program.points + '점 · 접수됨 (신호가 잡히면 저절로 저장돼요)'
+            : '+' + r.program.points + '점' + (r.progress ? ' · 누적 ' + r.progress.points + '점 · 프로그램 ' + r.progress.done + '/' + r.progress.total : '');
           toast(r.already ? 'dup' : '', r.person.name + ' · ' + r.person.zone, sub);
           recent.unshift({ id: r.person.id, name: r.person.name, zone: r.person.zone, pid: p.id, prog: p.name, points: r.program.points, already: r.already });
           renderRecent();
@@ -272,6 +283,7 @@
         var me = r.me, done = me.stamps.filter(function (x) { return x.done; }).length, left = me.stamps.length - done;
         $app.innerHTML = '<div class="wrap"><div class="top"><small>' + esc(r.settings.eventName) + ' · ' + esc(r.check.program.name) + '</small><h1>' +
           (r.check.already ? '이미 출석했어요' : '출석 완료! +' + r.check.program.points + '점') + '</h1></div><div class="body">' +
+          (r.check.queued ? '<div class="note warn">신호가 약해서 폰에 접수해 두었어요. 인터넷이 잡히면 저절로 저장돼요. 이 화면을 닫아도 괜찮아요.</div>' : '') +
           '<div class="card hero">' + (r.check.already ? '' : '<div class="big-ok">✓</div>') + '<p class="muted">' + esc(me.name) + ' · ' + esc(me.zone) + '</p>' +
           '<div class="n">' + done + ' / ' + me.stamps.length + ' 프로그램</div><p class="muted">' +
           (left > 0 ? left + '개만 더 돌면 경품 추첨 대상이에요' : '모든 프로그램을 다 돌았어요! 경품 추첨 대상이에요 🎉') + '</p>' +
@@ -409,7 +421,7 @@
         '<button class="btn dark" id="saveS">행사 정보 저장</button></div>' +
         '<div class="card"><h2>프로그램 · 점수 <small>' + progs.length + '개</small></h2><div id="plist"></div>' +
         '<button class="btn ghost" id="addP">＋ 프로그램 추가</button><button class="btn dark" id="saveP">프로그램 저장</button>' +
-        '<p class="muted" style="margin-top:8px">점수를 바꾸면 이미 한 출석도 새 점수로 다시 계산돼요. 지운 프로그램의 기록은 시트에 남아요.</p></div>' +
+        '<p class="muted" style="margin-top:8px">점수를 바꾸면 이미 한 출석도 새 점수로 다시 계산돼요. 지운 프로그램의 기록은 지워지지 않고 남아요.</p></div>' +
         '<div class="card"><h2>신자 명단 <small>지금 ' + fmt(b.roster.length) + '명</small></h2>' +
         '<div class="note">엑셀(.xlsx)이나 CSV 파일을 올리면 명단 전체가 바뀌어요. 첫 줄에 <b>개인번호 · 이름 · 구역</b> 제목이 있으면 자동으로 찾아요.</div>' +
         '<input type="file" id="file" accept=".xlsx,.xls,.csv" class="inp"><div id="preview"></div></div>' +
@@ -601,6 +613,23 @@
     }, '#/tv');
   }
 
+  // ---------- 처음 설정 (Firebase, 한 번만) ----------
+  function viewSetup() {
+    if (!FIRE) { $app.innerHTML = '<div class="wrap"><div class="top"><h1>처음 설정</h1><a class="back" href="#/">처음</a></div><div class="body"><div class="note">체험 모드에서는 처음 설정이 필요 없어요.</div></div></div>'; return; }
+    $app.innerHTML = '<div class="wrap"><div class="top"><small>관리자 · 한 번만</small><h1>처음 설정</h1><a class="back" href="#/">처음</a></div><div class="body">' +
+      '<div class="note">행사 코드(봉사자에게 알려 줄 숫자 6자리)와 관리자 비밀번호(대표님만 아는 숫자 4~8자리)를 정해 주세요. 한 번 정하면 이 화면은 다시 쓸 수 없어요.</div>' +
+      '<div class="card"><label class="l">행사 코드 (숫자 6자리)</label><input class="inp" id="c1" inputmode="numeric" autocomplete="off">' +
+      '<label class="l">관리자 비밀번호 (숫자 4~8자리)</label><input class="inp" id="c2" type="password" inputmode="numeric" autocomplete="off">' +
+      '<button class="btn" id="ok">설정하기</button><p class="muted" id="msg"></p></div></div></div>';
+    document.getElementById('ok').onclick = function () {
+      var c = document.getElementById('c1').value.trim(), p = document.getElementById('c2').value.trim(), btn = this;
+      btn.disabled = true; document.getElementById('msg').textContent = '설정하는 중…';
+      FBAPI.setup(c, p).then(function () {
+        LS.set('code', c); LS.set('pin', p); state.boot = null; go('#/admin');
+      }).catch(function (e) { btn.disabled = false; document.getElementById('msg').textContent = e.message; });
+    };
+  }
+
   // ---------- 라우터 ----------
   function parseHash(h) {
     h = h || location.hash || '#/';
@@ -619,6 +648,7 @@
       case '/me': return viewMe(r.params);
       case '/board': return viewBoard();
       case '/tv': return viewTv();
+      case '/setup': return viewSetup();
       case '/admin': return viewAdmin();
       case '/print/qr': return viewPrintQr();
       case '/print/tags': return viewPrintTags();
