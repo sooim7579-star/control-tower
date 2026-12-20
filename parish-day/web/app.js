@@ -209,7 +209,7 @@
           pane.innerHTML = '<div class="cam"><div id="reader"></div><p class="camhint" id="camhint">카메라를 켜는 중… 이름표 바코드를 네모 안에 맞춰 주세요</p></div>';
           loadScript('vendor/html5-qrcode.min.js').then(function () {
             var H = window.Html5Qrcode, F = window.Html5QrcodeSupportedFormats;
-            var sc = new H('reader', { formatsToSupport: [F.CODE_128, F.QR_CODE, F.CODE_39, F.EAN_13], useBarCodeDetectorIfSupported: true, verbose: false });
+            var sc = new H('reader', { formatsToSupport: [F.CODE_128, F.QR_CODE, F.CODE_39, F.CODE_93, F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E, F.ITF, F.CODABAR], useBarCodeDetectorIfSupported: true, verbose: false });
             state.scanner = sc;
             return sc.start({ facingMode: 'environment' }, {
               fps: 12,

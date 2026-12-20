@@ -21,6 +21,8 @@ var PD = (function () {
     // 바코드·엑셀에서 숫자가 1234.0 처럼 들어오는 경우 정리
     var t = s(v);
     if (/^\d+\.0+$/.test(t)) t = t.replace(/\.0+$/, '');
+    // 엑셀이 앞자리 0을 지우는 경우가 있어 숫자만 있는 번호는 앞의 0을 빼고 비교 (00123 = 123)
+    if (/^\d+$/.test(t)) t = t.replace(/^0+(?=\d)/, '');
     return t.toUpperCase();
   }
   function kstDate(now) { return new Date(now.getTime() + 9 * 3600e3).toISOString().slice(0, 10); }
