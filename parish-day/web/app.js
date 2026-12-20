@@ -485,27 +485,42 @@
     }
   }
   function parseRoster(rows) {
-    var hi = -1, ci = { id: -1, name: -1, zone: -1 };
+    // 제목 줄을 찾아 개인번호(바코드)·이름·구역 칸을 고름. 구역 칸이 없고 교적번호(0101-01-001)가 있으면
+    // 교적번호 앞 네 자리(지역 2자리 + 구역 2자리)로 구역을 만듦. 지역이 하나뿐이면 'N구역', 여럿이면 'N지역 N구역'.
+    var hi = -1, ci = null;
+    function blank() { return { id: -1, name: -1, zone: -1, gj: -1 }; }
     for (var r = 0; r < Math.min(rows.length, 10) && hi < 0; r++) {
-      var row = rows[r].map(function (x) { return String(x).replace(/\s+/g, ''); });
+      var row = (rows[r] || []).map(function (x) { return String(x == null ? '' : x).replace(/\s+/g, ''); });
+      ci = blank();
       row.forEach(function (h, i) {
-        if (ci.id < 0 && /(개인번호|번호|ID|아이디|교적번호|바코드)/i.test(h)) ci.id = i;
-        else if (ci.name < 0 && /(이름|성명|세례명포함이름)/.test(h)) ci.name = i;
-        else if (ci.zone < 0 && /(구역|지역|반)/.test(h)) ci.zone = i;
+        if (ci.gj < 0 && /교적번호/.test(h)) ci.gj = i;
+        else if (ci.id < 0 && /(개인번호|바코드|번호|ID|아이디)/i.test(h)) ci.id = i;
+        else if (ci.name < 0 && /^(이름|성명|성함)/.test(h)) ci.name = i;
+        else if (ci.zone < 0 && /(구역|지역)/.test(h)) ci.zone = i;
       });
-      if (ci.id >= 0 && ci.name >= 0) hi = r; else ci = { id: -1, name: -1, zone: -1 };
+      if (ci.id < 0 && ci.gj >= 0) { ci.id = ci.gj; ci.gj = -1; }
+      if (ci.id >= 0 && ci.name >= 0) hi = r;
     }
-    if (hi < 0) { hi = -1; ci = { id: 0, name: 1, zone: 2 }; }
-    var out = [];
+    if (hi < 0) { ci = { id: 0, name: 1, zone: 2, gj: -1 }; }
+    function cell(rr, k) { return k >= 0 && rr[k] != null ? String(rr[k]).trim() : ''; }
+    var out = [], regions = {};
     for (var j = hi + 1; j < rows.length; j++) {
-      var rr = rows[j];
-      var id = String(rr[ci.id] == null ? '' : rr[ci.id]).trim(), nm = String(rr[ci.name] == null ? '' : rr[ci.name]).trim();
+      var rr = rows[j] || [];
+      var id = cell(rr, ci.id), nm = cell(rr, ci.name);
       if (!id || !nm) continue;
       if (hi < 0 && !/\d/.test(id)) continue;
-      out.push({ id: id, name: nm, zone: ci.zone >= 0 ? String(rr[ci.zone] == null ? '' : rr[ci.zone]).trim() : '' });
+      var zone = cell(rr, ci.zone), m = null;
+      if (!zone && ci.gj >= 0 && (m = cell(rr, ci.gj).match(/^(\d{2})(\d{2})/))) {
+        regions[m[1]] = 1;
+        zone = { r: Number(m[1]), z: Number(m[2]) };
+      }
+      out.push({ id: id, name: nm, zone: zone });
     }
+    var many = Object.keys(regions).length > 1;
+    out.forEach(function (o) { if (o.zone && typeof o.zone === 'object') o.zone = (many ? o.zone.r + '지역 ' : '') + o.zone.z + '구역'; });
     var hdr = hi >= 0 ? rows[hi] : ['1열', '2열', '3열'];
-    return { rows: out, cols: [hdr[ci.id], hdr[ci.name], ci.zone >= 0 ? hdr[ci.zone] : '(구역 없음)'].join(' · ') };
+    var zl = ci.zone >= 0 ? hdr[ci.zone] : ci.gj >= 0 ? '구역(교적번호 앞자리에서)' : '(구역 없음)';
+    return { rows: out, cols: [hdr[ci.id], hdr[ci.name], zl].join(' · ') };
   }
 
   // ---------- 인쇄 ----------

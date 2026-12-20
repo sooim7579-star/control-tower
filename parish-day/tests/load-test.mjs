@@ -9,7 +9,7 @@ function client(i){ const app=initializeApp({apiKey:'demo-key',projectId:'demo-p
 const adm=client('adm'); await signInAnonymously(adm.a);
 await setDoc(doc(adm.d,'staff/'+adm.a.currentUser.uid),{code:'246810'});
 await setDoc(doc(adm.d,'admins/'+adm.a.currentUser.uid),{pin:'1357'});
-{ const people={}, zones={}; for(let i=0;i<N;i++){ const id=String(30000001+i), n='신자'+i; people[id]={n,z:((i%24)+1)+'구역',h:createHash('sha256').update(id+'|'+n).digest('hex')}; zones[id]=people[id].z; }
+{ const people={}, zones={}; const RN=Number(process.argv[4]||N); for(let i=0;i<RN;i++){ const id=String(30000001+i), n='신자'+i; people[id]={n,z:((i%24)+1)+'구역',h:createHash('sha256').update(id+'|'+n).digest('hex')}; zones[id]=people[id].z; }
   await setDoc(doc(adm.d,'priv/roster'),{people}); await updateDoc(doc(adm.d,'pub/config'),{zones}); }
 const cfg=(await getDoc(doc(adm.d,'pub/config'))).data();
 const tokens=(await getDoc(doc(adm.d,'priv/tokens'))).data();
