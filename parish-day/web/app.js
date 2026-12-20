@@ -104,6 +104,7 @@
         '<div class="body">' + demoNote() + '<div class="menu">' +
         '<a href="#/scan"><div class="ic">▦</div><div><b>출석 찍기 (봉사자)</b><p>이름표 바코드 찍기 · 이름으로 찾기</p></div></a>' +
         '<a href="#/board"><div class="ic">▤</div><div><b>현황판</b><p>순위 · 프로그램별 인원 · 경품 추첨</p></div></a>' +
+        '<a href="#/tv"><div class="ic">▭</div><div><b>큰 화면 띄우기 (TV·모니터)</b><p>순위가 10초마다 자동으로 넘어가요</p></div></a>' +
         '<a href="#/admin"><div class="ic">⚙</div><div><b>관리자</b><p>명단 · 프로그램 · 점수 · 기간</p></div></a>' +
         '<a href="#/print/qr"><div class="ic">▣</div><div><b>프로그램 QR 인쇄</b><p>프로그램마다 1장</p></div></a>' +
         '<a href="#/print/tags"><div class="ic">▥</div><div><b>이름표 바코드 인쇄</b><p>신자 개인번호 바코드</p></div></a>' +
@@ -538,6 +539,68 @@
     }, '#/print/tags');
   }
 
+
+  // ---------- 큰 화면(TV) ----------
+  function maskName(n) {
+    n = String(n || '');
+    if (n.length <= 1) return n;
+    if (n.length === 2) return n[0] + '*';
+    return n[0] + '*'.repeat(n.length - 2) + n[n.length - 1];
+  }
+  function viewTv() {
+    withBoot(function (b) {
+      var mask = LS.get('tvMask', true), slide = 0, last = null;
+      document.body.classList.add('tvmode');
+      $app.innerHTML = '<div class="tv"><div class="tvh"><div><small id="tvp"></small><h1>' + esc(b.settings.eventName) + '</h1></div>' +
+        '<div class="tvk" id="tvk"></div></div><div class="tvb" id="tvb"></div><div class="tvf"><span id="tvdots"></span>' +
+        '<span class="noprint"><a href="#" id="tvm">' + (mask ? '이름 전체 보기' : '이름 가리기') + '</a> · <a href="#" id="tvfs">전체 화면</a> · <a href="#/">나가기</a></span></div></div>';
+      document.getElementById('tvm').onclick = function (e) { e.preventDefault(); mask = !mask; LS.set('tvMask', mask); this.textContent = mask ? '이름 전체 보기' : '이름 가리기'; draw(); };
+      document.getElementById('tvfs').onclick = function (e) { e.preventDefault(); var d = document.documentElement; (d.requestFullscreen || d.webkitRequestFullscreen || function () {}).call(d); };
+      function nm(n) { return esc(mask ? maskName(n) : n); }
+      function medal(r) { return 'm' + (r <= 3 ? ' r' + r : ''); }
+      var slides = [
+        function (s) {
+          var l = s.people.slice(0, 10);
+          return '<h2>개인 순위 TOP 10</h2><div class="tvcols">' + [l.slice(0, 5), l.slice(5, 10)].map(function (part) {
+            return '<div>' + part.map(function (p) { return '<div class="tvr"><div class="' + medal(p.rank) + '">' + p.rank + '</div><div class="nm">' + nm(p.name) + '<small>' + esc(p.zone) + '</small></div><div class="pt">' + fmt(p.points) + '<small>점</small></div></div>'; }).join('') + '</div>';
+          }).join('') + '</div>';
+        },
+        function (s) {
+          var l = s.zones.slice(0, 12), max = Math.max.apply(null, l.map(function (z) { return z.points; }).concat([1]));
+          function row(z) { return '<div class="tvz"><div class="' + medal(z.rank) + '">' + z.rank + '</div><span>' + esc(z.zone) + '</span><div class="tr"><div style="width:' + Math.round(z.points / max * 100) + '%"></div></div><b>' + fmt(z.points) + '점</b></div>'; }
+          var half = Math.ceil(l.length / 2);
+          return '<h2>구역 순위</h2>' + (l.length > 6 ? '<div class="tvcols"><div>' + l.slice(0, half).map(row).join('') + '</div><div>' + l.slice(half).map(row).join('') + '</div></div>' : l.map(row).join(''));
+        },
+        function (s) {
+          var l = s.programs.filter(function (p) { return p.active; }), max = Math.max.apply(null, l.map(function (p) { return p.count; }).concat([1]));
+          return '<h2>프로그램별 참여 인원</h2><div class="tvcols">' + [l.slice(0, Math.ceil(l.length / 2)), l.slice(Math.ceil(l.length / 2))].map(function (part) {
+            return '<div>' + part.map(function (p) { return '<div class="tvp"><span>' + esc(p.name) + '</span><div class="tr"><div style="width:' + Math.round(p.count / max * 100) + '%"></div></div><b>' + p.count + '</b></div>'; }).join('') + '</div>';
+          }).join('') + '</div>';
+        },
+        function (s) {
+          return '<h2>' + s.totals.activePrograms + '개 프로그램을 모두 돈 분들</h2><div class="tvbig">' + fmt(s.totals.completers) + '<small>명</small></div>' +
+            (s.draws.length ? '<div class="tvwin">' + s.draws.map(function (d) { return '<div><small>' + esc(d.label) + '</small><b>' + nm(d.name) + '</b><span>' + esc(d.zone) + '</span></div>'; }).join('') + '</div>'
+              : '<p class="tvsub">모든 프로그램을 다 돌면 경품 추첨 대상이 돼요!</p>');
+        }
+      ];
+      function draw() {
+        if (!last) return;
+        var s = last, t = s.totals;
+        document.getElementById('tvp').textContent = (s.settings.parishName ? s.settings.parishName + ' · ' : '') + s.settings.start + ' ~ ' + s.settings.end;
+        document.getElementById('tvk').innerHTML = '<div><small>참여 신자</small><b>' + fmt(t.participants) + '</b></div><div><small>누적 출석</small><b>' + fmt(t.totalChecks) + '</b></div><div><small>오늘 출석</small><b>' + fmt(t.todayChecks) + '</b></div><div><small>모두 돈 분</small><b>' + fmt(t.completers) + '</b></div>';
+        var el = document.getElementById('tvb');
+        el.classList.remove('in'); void el.offsetWidth;
+        el.innerHTML = slides[slide](s);
+        el.classList.add('in');
+        document.getElementById('tvdots').innerHTML = slides.map(function (_, i) { return '<i class="' + (i === slide ? 'on' : '') + '"></i>'; }).join('');
+      }
+      function load() { api('stats', codeReq()).then(function (s) { last = s; draw(); }).catch(function () {}); }
+      load();
+      state.timers.push(setInterval(load, 15000));
+      state.timers.push(setInterval(function () { slide = (slide + 1) % slides.length; draw(); }, 10000));
+    }, '#/tv');
+  }
+
   // ---------- 라우터 ----------
   function parseHash(h) {
     h = h || location.hash || '#/';
@@ -548,12 +611,14 @@
   function route(h) {
     if (h && h !== location.hash) { location.hash = h; return; }
     cleanup();
+    document.body.classList.remove('tvmode');
     window.scrollTo(0, 0);
     var r = parseHash(h);
     switch (r.path) {
       case '/scan': return viewScan();
       case '/me': return viewMe(r.params);
       case '/board': return viewBoard();
+      case '/tv': return viewTv();
       case '/admin': return viewAdmin();
       case '/print/qr': return viewPrintQr();
       case '/print/tags': return viewPrintTags();
