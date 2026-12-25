@@ -425,7 +425,7 @@ var PD = (function () {
   var PRESET_50 = [
     { name: '재의 수요일 초청사제 특강', date: '2027-02-10', points: 30 },
     { name: '사순시기 초청사제 특강', date: '2027-03-07', points: 10 },
-    { name: '단체 플로깅', date: '2027-04-18', points: 30, note: '즉석쿠폰', coupon: true, couponText: '즉석쿠폰' },
+    { name: '단체 플로깅', date: '2027-04-18', points: 30, coupon: false, couponText: '즉석쿠폰' },
     { name: '성모성월 초청사제 특강', date: '2027-05-02', points: 10 },
     { name: '성지순례', date: '2027-05-29', points: 20 },
     { name: '견진특강(전신자 재교육) 1일차', date: '2027-09-07', points: 20 },
