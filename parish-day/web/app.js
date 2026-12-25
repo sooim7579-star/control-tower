@@ -156,6 +156,7 @@
         '<div class="body">' + demoNote() + '<div class="menu">' +
         '<a href="#/scan"><div class="ic">▦</div><div><b>출석 찍기 (봉사자)</b><p>이름표 바코드 찍기 · 이름으로 찾기</p></div></a>' +
         '<a href="#/board"><div class="ic">▤</div><div><b>현황판</b><p>순위 · 프로그램별 인원 · 경품 추첨</p></div></a>' +
+        '<a href="#/people"><div class="ic">☷</div><div><b>개인별 집계</b><p>날짜 있는 행사 참여 · 총점 · 몇 점 이상</p></div></a>' +
         '<a href="#/tv"><div class="ic">▭</div><div><b>큰 화면 띄우기 (TV·모니터)</b><p>순위가 10초마다 자동으로 넘어가요</p></div></a>' +
         '<a href="#/admin"><div class="ic">⚙</div><div><b>관리자</b><p>명단 · 프로그램 · 점수 · 기간</p></div></a>' +
         (b.settings.qrOn ? '<a href="#/print/qr"><div class="ic">▣</div><div><b>프로그램 QR 인쇄</b><p>프로그램마다 1장 · 참여자가 직접 찍어 출석</p></div></a>' : '') +
@@ -363,6 +364,41 @@
     }
   }
 
+  function datedOf(s) { return s.programs.filter(function (p) { return p.active && p.date && !p.repeat; }).sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; }); }
+  function undatedOf(s) { return s.programs.filter(function (p) { return p.active && !(p.date && !p.repeat); }); }
+  function exportAll(s) {
+        api('export', codeReq()).then(function (r) {
+          var lines = [];
+          lines.push(['[개인 순위]']); lines.push(['순위', '개인번호', '이름', '구역', '점수', '참여 프로그램 수']);
+          s.people.forEach(function (p) { lines.push([p.rank, p.id, p.name, p.zone, p.points, p.count]); });
+          var dp = datedOf(s), up = undatedOf(s);
+          lines.push([]); lines.push(['[개인별 집계 — 날짜 있는 행사 ' + dp.length + '개 참여와 총점]']);
+          lines.push(['순위', '개인번호', '이름', '구역'].concat(dp.map(function (p) { return md(p.date) + ' ' + p.name; }), ['날짜 행사 참여 수'], up.map(function (p) { return p.name; }), ['총점']));
+          s.people.forEach(function (p) {
+            var d = {}; (p.done || []).forEach(function (x) { d[x] = 1; });
+            var n = dp.filter(function (x) { return d[x.id]; }).length;
+            lines.push([p.rank, p.id, p.name, p.zone].concat(dp.map(function (x) { return d[x.id] ? 'O' : ''; }), [n + '/' + dp.length], up.map(function (x) { return d[x.id] ? 'O' : ''; }), [p.points]));
+          });
+          lines.push([]); lines.push(['[구역 순위]']); lines.push(['순위', '구역', '점수', '참여 인원', '구역 인원']);
+          s.zones.forEach(function (z) { lines.push([z.rank, z.zone, z.points, z.participants, z.members]); });
+          lines.push([]); lines.push(['[프로그램별 인원]']); lines.push(['프로그램', '점수', '참여 인원']);
+          s.programs.forEach(function (p) { lines.push([pLabel(p), p.points, p.count]); });
+          lines.push([]); lines.push(['[경품 추첨 대상 (' + s.totals.drawRule + ')]']); lines.push(['개인번호', '이름', '구역', '추첨 당첨']);
+          s.completers.forEach(function (c) { lines.push([c.id, c.name, c.zone, c.drawn ? 'O' : '']); });
+          lines.push([]); lines.push(['[경품 추첨]']); lines.push(['시각', '등수', '개인번호', '이름', '구역']);
+          s.draws.forEach(function (d) { lines.push([d.ts, d.label, d.id, d.name, d.zone]); });
+          lines.push([]); lines.push(['[출석 기록 전체]']); lines.push(['시각', '개인번호', '이름', '구역', '프로그램', '점수', '방식']);
+          r.attendance.forEach(function (a) { lines.push(a); });
+          var csv = '\ufeff' + lines.map(function (l) {
+            return l.map(function (v) { v = String(v == null ? '' : v); if (/^[=+\-@]/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(',');
+          }).join('\r\n');
+          var a = document.createElement('a');
+          a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+          a.download = '50주년_출석통계_' + s.today + '.csv';
+          document.body.appendChild(a); a.click(); a.remove();
+        }).catch(function (e) { toast('bad', '내려받기 실패', e.message); });
+      }
+
   // ---------- 현황판 ----------
   function viewBoard() {
     withBoot(function (b) {
@@ -387,7 +423,7 @@
           '<div class="k"><p>추첨 대상 (' + esc(t.drawRule) + ')</p><b>' + fmt(t.completers) + '</b><i>명</i></div>' +
           '<div class="k"><p>오늘 출석</p><b>' + fmt(t.todayChecks) + '</b><i>회</i></div></div>' +
           '<div class="grid">' +
-          '<div class="card"><h2>개인 순위 <small>점수 합산</small></h2>' + (people.length ? people.map(function (p) {
+          '<div class="card"><h2>개인 순위 <a class="btn sm ghost" href="#/people" style="width:auto;margin:0;padding:6px 12px;font-size:12px">개인별 집계 ›</a></h2>' + (people.length ? people.map(function (p) {
             return '<div class="rk"><div class="' + medal(p.rank) + '">' + p.rank + '</div><div class="nm">' + esc(p.name) + '<small>' + esc(p.zone) + '</small></div><div class="pt">' + fmt(p.points) + '점</div></div>';
           }).join('') : '<p class="muted">아직 기록이 없어요.</p>') +
           (s.people.length > 10 ? '<button class="btn sm ghost" id="more" style="margin-top:10px">' + (showAll ? '10위까지만' : '전체 ' + s.people.length + '명 보기') + '</button>' : '') + '</div>' +
@@ -432,34 +468,104 @@
           });
         };
       }
-      function exportCsv() {
-        api('export', codeReq()).then(function (r) {
-          var s = last;
-          var lines = [];
-          lines.push(['[개인 순위]']); lines.push(['순위', '개인번호', '이름', '구역', '점수', '참여 프로그램 수']);
-          s.people.forEach(function (p) { lines.push([p.rank, p.id, p.name, p.zone, p.points, p.count]); });
-          lines.push([]); lines.push(['[구역 순위]']); lines.push(['순위', '구역', '점수', '참여 인원', '구역 인원']);
-          s.zones.forEach(function (z) { lines.push([z.rank, z.zone, z.points, z.participants, z.members]); });
-          lines.push([]); lines.push(['[프로그램별 인원]']); lines.push(['프로그램', '점수', '참여 인원']);
-          s.programs.forEach(function (p) { lines.push([pLabel(p), p.points, p.count]); });
-          lines.push([]); lines.push(['[모든 프로그램 다 돈 사람]']); lines.push(['개인번호', '이름', '구역', '추첨 당첨']);
-          s.completers.forEach(function (c) { lines.push([c.id, c.name, c.zone, c.drawn ? 'O' : '']); });
-          lines.push([]); lines.push(['[경품 추첨]']); lines.push(['시각', '등수', '개인번호', '이름', '구역']);
-          s.draws.forEach(function (d) { lines.push([d.ts, d.label, d.id, d.name, d.zone]); });
-          lines.push([]); lines.push(['[출석 기록 전체]']); lines.push(['시각', '개인번호', '이름', '구역', '프로그램', '점수', '방식']);
-          r.attendance.forEach(function (a) { lines.push(a); });
-          var csv = '\ufeff' + lines.map(function (l) {
-            return l.map(function (v) { v = String(v == null ? '' : v); if (/^[=+\-@]/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(',');
-          }).join('\r\n');
-          var a = document.createElement('a');
-          a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-          a.download = '본당의날_출석통계_' + s.today + '.csv';
-          document.body.appendChild(a); a.click(); a.remove();
-        }).catch(function (e) { toast('bad', '내려받기 실패', e.message); });
-      }
+      function exportCsv() { exportAll(last); }
       load();
       state.timers.push(setInterval(load, 15000));
     }, '#/board');
+  }
+
+  // ---------- 개인별 집계 ----------
+  function viewPeople() {
+    withBoot(function (b) {
+      var last = null, shown = 50;
+      var f = { q: '', zone: '', sort: 'points', pick: 'all', min: Number(LS.get('aggMin', 0)) || 150 };
+      $app.innerHTML = '<div class="wrap wide board agg"><div class="top"><small>' + esc(b.settings.eventName) + '</small><h1>개인별 집계 <span class="live">● 실시간</span></h1><a class="back" href="#/board">현황판</a></div><div class="body" id="pb"><p class="muted">불러오는 중…</p></div></div>';
+      function load() {
+        api('stats', codeReq()).then(function (s) { var first = !last; last = s; if (first) frame(); draw(); }).catch(function (e) {
+          document.getElementById('pb').innerHTML = '<div class="note warn">' + esc(e.message) + '</div>';
+        });
+      }
+      function frame() {
+        var zs = {}; last.people.forEach(function (p) { if (p.zone) zs[p.zone] = 1; });
+        var zl = Object.keys(zs).sort(function (a, b) { return (parseInt(a, 10) || 0) - (parseInt(b, 10) || 0) || (a < b ? -1 : 1); });
+        document.getElementById('pb').innerHTML = demoNote() + '<div class="sum" id="sum"></div><div class="card">' +
+          '<div class="bar"><input class="inp" id="q" placeholder="🔍 이름·개인번호 찾기" autocomplete="off">' +
+          '<select class="inp" id="zn"><option value="">전체 구역</option>' + zl.map(function (z) { return '<option>' + esc(z) + '</option>'; }).join('') + '</select>' +
+          '<select class="inp" id="so"><option value="points">총점 높은 순</option><option value="dated">참여 많은 순</option><option value="name">이름순</option></select></div>' +
+          '<div class="bar" id="chips"></div><div id="tb"></div></div>';
+        document.getElementById('q').oninput = function () { f.q = this.value.trim(); shown = 50; draw(); };
+        document.getElementById('zn').onchange = function () { f.zone = this.value; shown = 50; draw(); };
+        document.getElementById('so').onchange = function () { f.sort = this.value; shown = 50; draw(); };
+      }
+      function draw() {
+        var s = last, dp = datedOf(s), up = undatedOf(s), N = dp.length;
+        var rows = s.people.map(function (p) {
+          var d = {}; (p.done || []).forEach(function (x) { d[x] = 1; });
+          return { p: p, d: d, n: dp.filter(function (x) { return d[x.id]; }).length };
+        });
+        var full = rows.filter(function (r) { return N && r.n === N; }).length;
+        var over = rows.filter(function (r) { return r.p.points >= f.min; }).length;
+        var avg = rows.length ? Math.round(rows.reduce(function (a, r) { return a + r.p.points; }, 0) / rows.length) : 0;
+        document.getElementById('sum').innerHTML =
+          '<div><p>참여한 신자</p><b>' + fmt(rows.length) + '</b><i>/ ' + fmt(s.totals.rosterCount) + '명</i></div>' +
+          '<div><p>날짜 행사 ' + N + '개 모두 참여</p><b>' + fmt(full) + '</b><i>명</i></div>' +
+          '<div><p>' + fmt(f.min) + '점 이상</p><b>' + fmt(over) + '</b><i>명</i></div>' +
+          '<div><p>평균 점수</p><b>' + fmt(avg) + '</b><i>점</i></div>';
+        var chips = [['all', '전체'], ['full', N + '개 모두 참여'], ['near', (N - 1) + '개 이상'], ['min', fmt(f.min) + '점 이상 ✎']];
+        document.getElementById('chips').innerHTML = chips.map(function (c) { return '<button class="chip' + (f.pick === c[0] ? ' on' : '') + '" data-c="' + c[0] + '">' + c[1] + '</button>'; }).join('') +
+          '<button class="btn sm dark xl" id="xl">엑셀 내려받기</button>';
+        Array.prototype.forEach.call(document.querySelectorAll('#chips [data-c]'), function (el) {
+          el.onclick = function () {
+            var c = el.getAttribute('data-c');
+            if (c === 'min' && f.pick === 'min') {
+              var v = prompt('몇 점 이상인 사람을 볼까요?', String(f.min));
+              if (v == null) return;
+              var n = Math.max(0, Math.round(Number(v) || 0)); f.min = n; LS.set('aggMin', n);
+            }
+            f.pick = c; shown = 50; draw();
+          };
+        });
+        document.getElementById('xl').onclick = function () { exportAll(last); };
+        var q = f.q.toLowerCase();
+        var list = rows.filter(function (r) {
+          if (f.zone && r.p.zone !== f.zone) return false;
+          if (q && r.p.name.toLowerCase().indexOf(q) < 0 && String(r.p.id).indexOf(q) < 0) return false;
+          if (f.pick === 'full') return N > 0 && r.n === N;
+          if (f.pick === 'near') return N > 0 && r.n >= N - 1;
+          if (f.pick === 'min') return r.p.points >= f.min;
+          return true;
+        });
+        list.sort(function (a, b) {
+          if (f.sort === 'name') return a.p.name < b.p.name ? -1 : a.p.name > b.p.name ? 1 : 0;
+          if (f.sort === 'dated') return b.n - a.n || b.p.points - a.p.points;
+          return b.p.points - a.p.points || b.n - a.n;
+        });
+        var vis = list.slice(0, shown);
+        function exOf(r) { return up.filter(function (x) { return r.d[x.id]; }).map(function (x) { return esc(x.name); }).join(' · '); }
+        var html = !list.length ? '<p class="muted" style="padding:16px 0">' + (rows.length ? '조건에 맞는 사람이 없어요.' : '아직 출석 기록이 없어요.') + '</p>' :
+          '<div class="tw"><table class="at"><tr><th>순위</th><th class="l">이름 · 구역</th>' + dp.map(function (x) { return '<th title="' + esc(x.name) + '">' + md(x.date) + '<br><span>' + esc(x.name.slice(0, 5)) + '</span></th>'; }).join('') +
+          '<th class="sep">날짜 행사</th>' + (up.length ? '<th>기타 ' + up.length + '개</th>' : '') + '<th class="tot">총점</th></tr>' +
+          vis.map(function (r) {
+            var fl = N && r.n === N;
+            return '<tr' + (fl ? ' class="hi"' : '') + '><td><span class="rkn' + (r.p.rank <= 3 ? ' g' : '') + '">' + r.p.rank + '</span></td><td class="l nm"><b>' + esc(r.p.name) + '</b><small>' + esc(r.p.zone) + '</small></td>' +
+              dp.map(function (x) { return '<td><span class="d' + (r.d[x.id] ? ' y' : '') + '"></span></td>'; }).join('') +
+              '<td class="sep"><span class="cnt' + (fl ? ' full' : '') + '">' + r.n + '/' + N + '</span></td>' + (up.length ? '<td class="ex">' + exOf(r) + '</td>' : '') + '<td class="tot">' + fmt(r.p.points) + '점</td></tr>';
+          }).join('') + '</table></div>' +
+          '<div class="pcs">' + vis.map(function (r) {
+            var fl = N && r.n === N;
+            return '<div class="pc"><div class="h"><div><span class="rkn' + (r.p.rank <= 3 ? ' g' : '') + '">' + r.p.rank + '</span> <b>' + esc(r.p.name) + '</b><small>' + esc(r.p.zone) + '</small></div><div class="t">' + fmt(r.p.points) + '<i>점</i></div></div>' +
+              '<div class="dots" style="grid-template-columns:repeat(' + Math.max(N, 1) + ',1fr)">' + dp.map(function (x) { return '<span class="' + (r.d[x.id] ? 'y' : '') + '" title="' + esc(x.name) + '">' + md(x.date) + '</span>'; }).join('') + '</div>' +
+              '<div class="f"><span>날짜 행사 <b>' + r.n + '/' + N + '</b>' + (fl ? ' 🎉' : '') + '</span>' + (up.length ? '<span>기타: ' + (exOf(r) || '-') + '</span>' : '') + '</div></div>';
+          }).join('') + '</div>' +
+          '<p class="legend">' + fmt(list.length) + '명 중 ' + fmt(vis.length) + '명 · 초록 = 참여 · 초록 줄 = 날짜 행사 모두 참여' + (up.length ? ' · 기타 = ' + up.map(function (x) { return esc(x.name); }).join(', ') + '(날짜 없는 항목)' : '') + '</p>' +
+          (list.length > shown ? '<button class="btn ghost" id="more">50명 더 보기</button>' : '');
+        document.getElementById('tb').innerHTML = html;
+        var more = document.getElementById('more');
+        if (more) more.onclick = function () { shown += 50; draw(); };
+      }
+      load();
+      state.timers.push(setInterval(load, 30000));
+    }, '#/people');
   }
 
   // ---------- 관리자 ----------
@@ -468,6 +574,14 @@
     if (!LS.get('pin', '')) return pinScreen();
     ensureBoot(true).then(function (b) {
       if (!b.isAdmin) { LS.del('pin'); return pinScreen('관리자 비밀번호가 맞지 않아요.'); }
+      if (!DEMO && !b.programs.length) {   // 처음 들어오면 본당 50주년 목록을 자동으로 넣고 저장
+        $app.innerHTML = '<div class="wrap"><div class="body"><p class="muted" style="text-align:center;margin-top:40px">본당 50주년 행사 목록을 넣는 중…</p></div></div>';
+        var pre = PD.PRESET_50.map(function (x) { return { id: '', name: x.name, points: x.points, date: x.date || '', repeat: !!x.repeat, required: !!x.date && !x.repeat, note: x.note || '', coupon: !!x.coupon, couponText: x.couponText || '' }; });
+        return api('savePrograms', codeReq({ programs: pre })).then(function () {
+          return api('saveSettings', codeReq({ settings: { eventName: b.settings.eventName } }));
+        }).then(function () { state.boot = null; toast('', '50주년 행사 ' + pre.length + '개를 넣었어요', '아래 목록에서 확인하세요', 3500); viewAdmin(); })
+          .catch(function (e) { toast('bad', '목록을 못 넣었어요', e.message); render(b); });
+      }
       render(b);
     }).catch(function (e) { needCodeScreen('#/admin', e.message); });
 
@@ -773,6 +887,7 @@
       case '/scan': return viewScan();
       case '/me': return viewMe(r.params);
       case '/board': return viewBoard();
+      case '/people': return viewPeople();
       case '/tv': return viewTv();
       case '/setup': return viewSetup();
       case '/admin': return viewAdmin();

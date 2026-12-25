@@ -173,3 +173,41 @@ body.tvmode{background:#0b1530}
 
 label.chk{display:flex;gap:8px;align-items:flex-start;margin:4px 0 12px;font-size:14px;line-height:1.4}
 label.chk input{margin-top:3px;width:18px;height:18px;flex:none}
+/* 개인별 집계 */
+.agg .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.agg .bar .inp{margin:0;width:auto;flex:1;min-width:150px;padding:10px 12px;font-size:14px}
+.agg .bar select.inp{flex:0 0 auto}
+.agg .chip{border:2px solid var(--line);background:#fff;border-radius:99px;padding:8px 14px;font-size:13px;font-weight:700;color:var(--sub)}
+.agg .chip.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.agg .xl{width:auto;margin:0 0 0 auto;padding:9px 14px;font-size:13px}
+.agg .sum{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px}
+.agg .sum div{background:#fff;border-radius:16px;padding:14px 16px;box-shadow:0 2px 8px rgba(15,27,51,.05)}
+.agg .sum p{font-size:12px;color:var(--sub)}.agg .sum b{font-size:26px;color:var(--navy);font-weight:900}.agg .sum i{font-style:normal;font-size:13px;color:var(--green);font-weight:700;margin-left:3px}
+.agg .tw{overflow-x:auto}
+.agg table.at{width:100%;border-collapse:collapse;font-size:13px}
+.agg .at th{font-size:11px;color:var(--sub);font-weight:700;padding:8px 4px;border-bottom:2px solid var(--line);text-align:center;white-space:nowrap}
+.agg .at th span{font-weight:400}
+.agg .at th.l,.agg .at td.l{text-align:left}
+.agg .at td{padding:9px 4px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+.agg td.nm b{font-size:14px}.agg td.nm small{color:var(--mute);margin-left:6px}
+.agg .d{display:inline-block;width:18px;height:18px;border-radius:50%;background:#e9edf4}
+.agg .d.y{background:var(--green)}
+.agg .cnt{font-weight:900;color:var(--navy)}.agg .cnt.full{color:#fff;background:var(--green);border-radius:8px;padding:2px 7px}
+.agg .ex{color:var(--sub);font-size:12px}
+.agg .tot{font-size:16px;font-weight:900;color:var(--navy);text-align:right;padding-right:10px}
+.agg th.tot{font-size:11px;text-align:right}
+.agg .rkn{width:26px;height:26px;border-radius:50%;background:#eef1f6;display:inline-flex;align-items:center;justify-content:center;font-weight:900;font-size:12px}
+.agg .rkn.g{background:var(--gold)}
+.agg tr.hi td{background:#f3fbf7}
+.agg .sep{border-left:2px solid var(--line)}
+.agg .legend{font-size:12px;color:var(--sub);margin-top:10px}
+.agg .pcs{display:none}
+.agg .pc{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:8px}
+.agg .pc .h{display:flex;justify-content:space-between;align-items:center}
+.agg .pc .h b{font-size:16px}.agg .pc .h small{color:var(--mute);margin-left:6px}
+.agg .pc .t{font-size:20px;font-weight:900;color:var(--navy)}.agg .pc .t i{font-size:12px;font-style:normal}
+.agg .pc .dots{display:grid;gap:4px;margin-top:10px}
+.agg .pc .dots span{aspect-ratio:1;border-radius:50%;background:#e9edf4;font-size:9px;display:flex;align-items:center;justify-content:center;color:var(--mute);font-weight:700;letter-spacing:-.5px}
+.agg .pc .dots span.y{background:var(--green);color:#fff}
+.agg .pc .f{display:flex;justify-content:space-between;gap:8px;margin-top:8px;font-size:12px;color:var(--sub)}.agg .pc .f b{color:var(--navy)}
+@media(max-width:760px){.agg .tw{display:none}.agg .pcs{display:block}.agg .sum{grid-template-columns:1fr 1fr}.agg .sum b{font-size:22px}}

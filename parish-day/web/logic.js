@@ -158,7 +158,7 @@ var PD = (function () {
     var drawnIds = {};
     draws.forEach(function (d) { drawnIds[d.id] = true; });
     var personRank = rankList(participants.map(function (p) {
-      return { id: p.id, name: p.name, zone: p.zone, points: p.points, count: p.count };
+      return { id: p.id, name: p.name, zone: p.zone, points: p.points, count: p.count, done: Object.keys(p.done) };
     }), 'points');
     var zoneRank = rankList(Object.keys(zones).map(function (k) { return zones[k]; })
       .filter(function (z) { return z.participants > 0; }), 'points');

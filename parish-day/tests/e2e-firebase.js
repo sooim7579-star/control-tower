@@ -9,11 +9,12 @@ await p.goto(U+'#/setup'); await p.waitForTimeout(1500);
 await p.fill('#c1','246810'); await p.fill('#c2','1357'); await p.click('#ok');
 await p.waitForTimeout(4000);
 console.log('after setup hash', await p.evaluate(()=>location.hash), await p.evaluate(()=>document.querySelector('#msg')&&document.querySelector('#msg').textContent));
-const call=(a,r)=>p.evaluate(([a,r])=>FBAPI.call(a,Object.assign({code:'246810',pin:'1357'},r)).then(x=>({ok:1,x}),e=>({ok:0,e:e.message})),[a,r]);
+let r0;const call=(a,r)=>p.evaluate(([a,r])=>FBAPI.call(a,Object.assign({code:'246810',pin:'1357'},r)).then(x=>({ok:1,x}),e=>({ok:0,e:e.message})),[a,r]);
+r0=await p.evaluate(()=>FBAPI.call('boot',{code:'246810',pin:'1357'}).then(x=>x.programs.length+'|'+x.settings.eventName,e=>e.message)); ok(r0==='14|본당설립 50주년 기념행사','auto preset on first admin: '+r0);
 // second setup must fail
 ok((await p.evaluate(()=>FBAPI.setup('111111','2222').then(()=>'ok',e=>e.message))).includes('이미'),'second setup blocked');
 const progs=Array.from({length:20},(_,i)=>({name:'프로그램'+(i+1),points:(i%5)+1}));
-let r=await call('savePrograms',{programs:progs}); ok(r.ok && r.x.programs.length===20,'save programs');
+let r=await call('savePrograms',{programs:progs}); ok(r.ok && r.x.programs.filter(x=>x.active).length===20,'save programs '+(r.ok?r.x.programs.length:r.e));
 const rows=Array.from({length:120},(_,i)=>({id:String(20260001+i),name:['김마리아','이바오로','박요셉','최안나'][i%4]+(i>3?i:''),zone:((i%12)+1)+'구역'}));
 r=await call('saveRoster',{rows}); ok(r.ok && r.x.count===120,'save roster '+JSON.stringify(r).slice(0,100));
 r=await call('boot',{}); ok(r.ok && r.x.isAdmin && r.x.roster.length===120 && r.x.programs[0].token,'boot admin');
