@@ -5,5 +5,12 @@
  *   firebase: { apiKey: '...', authDomain: '...', projectId: '...', appId: '...' }
  */
 window.PD_CONFIG = {
-  firebase: null
+  firebase: {
+    apiKey: 'AIzaSyCqSZNdFy1KOlSoNixzFg_wTP1GNZTNV7o',
+    authDomain: 'parish-day-d2905.firebaseapp.com',
+    projectId: 'parish-day-d2905',
+    storageBucket: 'parish-day-d2905.firebasestorage.app',
+    messagingSenderId: '41631956905',
+    appId: '1:41631956905:web:a15bf8f72ed87dfb444eb8'
+  }
 };
