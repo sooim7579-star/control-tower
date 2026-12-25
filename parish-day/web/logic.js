@@ -433,7 +433,7 @@ var PD = (function () {
     { name: '견진특강(전신자 재교육) 3일차', date: '2027-09-10', points: 20 },
     { name: '청년음악회', date: '2027-09-25', points: 30 },
     { name: '50주년 기념음악회 (쁠레나 앙상블 초청)', date: '2027-10-16', points: 30 },
-    { name: '대림특강', date: '2027-12-02', points: 30 },
+    { name: '대림특강', date: '2027-11-02', points: 30 },
     { name: '50주년 기념음악회 본당 출연자', points: 10 },
     { name: '성서 40주간 신청자', points: 10 },
     { name: 'WYD 홈스테이 (개별)', points: 40 }
