@@ -364,6 +364,7 @@
     }
   }
 
+  function shortName(n) { var a = String(n || '').replace(/\(.*?\)/g, '').replace(/\s+/g, ' ').trim(); var b = a.replace(/^50주년 기념음악회\s+/, '').replace(/\s*신청자$/, '').trim(); return b || a; }
   function datedOf(s) { return s.programs.filter(function (p) { return p.active && p.date && !p.repeat; }).sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; }); }
   function undatedOf(s) { return s.programs.filter(function (p) { return p.active && !(p.date && !p.repeat); }); }
   function exportAll(s) {
@@ -541,9 +542,9 @@
           return b.p.points - a.p.points || b.n - a.n;
         });
         var vis = list.slice(0, shown);
-        function exOf(r) { return up.filter(function (x) { return r.d[x.id]; }).map(function (x) { return esc(x.name); }).join(' · '); }
+        function exOf(r) { return up.filter(function (x) { return r.d[x.id]; }).map(function (x) { return esc(shortName(x.name)); }).join(' · '); }
         var html = !list.length ? '<p class="muted" style="padding:16px 0">' + (rows.length ? '조건에 맞는 사람이 없어요.' : '아직 출석 기록이 없어요.') + '</p>' :
-          '<div class="tw"><table class="at"><tr><th>순위</th><th class="l">이름 · 구역</th>' + dp.map(function (x) { return '<th title="' + esc(x.name) + '">' + md(x.date) + '<br><span>' + esc(x.name.slice(0, 5)) + '</span></th>'; }).join('') +
+          '<div class="tw"><table class="at"><tr><th>순위</th><th class="l">이름 · 구역</th>' + dp.map(function (x) { return '<th title="' + esc(x.name) + '">' + md(x.date) + '<br><span>' + esc(shortName(x.name).slice(0, 5)) + '</span></th>'; }).join('') +
           '<th class="sep">날짜 행사</th>' + (up.length ? '<th>기타 ' + up.length + '개</th>' : '') + '<th class="tot">총점</th></tr>' +
           vis.map(function (r) {
             var fl = N && r.n === N;
