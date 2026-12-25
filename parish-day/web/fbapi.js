@@ -77,7 +77,7 @@ var FBAPI = (function () {
     });
   }
   function settingsOf(c) {
-    return { eventName: c.eventName || '본당의 날', parishName: c.parishName || '', start: c.start || '', end: c.end || '', prizeLabels: c.prizeLabels || '1등,2등,3등', qrOn: c.qrOn === true };
+    return { eventName: c.eventName || '본당의 날', parishName: c.parishName || '', start: c.start || '', end: c.end || '', prizeLabels: c.prizeLabels || '1등,2등,3등', qrOn: c.qrOn === true, drawMode: c.drawMode === 'points' ? 'points' : 'all', drawMin: Math.max(0, Math.round(Number(c.drawMin) || 0)) };
   }
   function programsOf(c, tokens) {
     return (c.programs || []).map(function (p) {
@@ -357,6 +357,8 @@ var FBAPI = (function () {
             var ns = req.settings || {}, upd = {};
             ['eventName', 'parishName', 'start', 'end', 'prizeLabels'].forEach(function (k) { upd[k] = ns[k] != null ? s(ns[k]) : (c[k] || ''); });
             upd.qrOn = ns.qrOn != null ? !!ns.qrOn : c.qrOn === true;
+            upd.drawMode = (ns.drawMode != null ? ns.drawMode : c.drawMode) === 'points' ? 'points' : 'all';
+            upd.drawMin = Math.max(0, Math.round(Number(ns.drawMin != null ? ns.drawMin : c.drawMin) || 0));
             if (!/^\d{4}-\d{2}-\d{2}$/.test(upd.start) || !/^\d{4}-\d{2}-\d{2}$/.test(upd.end)) throw err('시작·끝 날짜를 넣어 주세요.');
             if (upd.start > upd.end) throw err('시작 날짜가 끝 날짜보다 늦어요.');
             upd.startAt = F.Timestamp.fromDate(kstMidnight(upd.start));

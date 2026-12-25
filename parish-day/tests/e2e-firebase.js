@@ -88,5 +88,8 @@ ok(pr.readSecrets==='permission-denied'&&pr.readRoster==='permission-denied'&&pr
 // stats + draw
 r=await call('stats',{}); ok(r.ok && r.x.totals.totalChecks===6 && r.x.totals.requiredPrograms===1 && r.x.totals.completers===1 && r.x.people[0].id,'stats '+JSON.stringify(r.x&&r.x.totals));
 r=await call('draw',{label:'1등'}); ok(r.ok && JSON.stringify(r.x).includes('20260020'),'draw from completers (dated programs only) '+JSON.stringify(r).slice(0,160));
+r=await call('saveSettings',{settings:{drawMode:'points',drawMin:2}}); ok(r.ok && r.x.settings.drawMode==='points' && r.x.settings.drawMin===2,'draw rule: points');
+r=await call('stats',{}); ok(r.ok && r.x.totals.drawRule==='2점 이상' && r.x.completers.every(c=>r.x.people.find(p=>p.id===c.id).points>=2) && r.x.totals.completers>1,'points pool '+r.x.totals.completers);
+r=await call('saveSettings',{settings:{drawMode:'all'}}); r=await call('stats',{}); ok(r.ok && r.x.totals.drawRule==='1개 행사 모두 참여','draw rule back to all');
 r=await call('export',{}); ok(r.ok && r.x.attendance.length===6,'export');
 console.log('errors',errs); await b.close();})();

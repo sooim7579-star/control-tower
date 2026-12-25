@@ -50,6 +50,8 @@ var PD = (function () {
       eventCode: s(o.eventCode),
       adminPin: s(o.adminPin),
       prizeLabels: s(o.prizeLabels) || '1등,2등,3등',
+      drawMode: s(o.drawMode) === 'points' ? 'points' : 'all',   // 경품 추첨 대상: all=날짜 있는(완주) 행사 모두 참여, points=몇 점 이상 (아직 미정, 관리자 화면에서 고름)
+      drawMin: Math.max(0, Math.round(Number(o.drawMin) || 0)),
       qrOn: s(o.qrOn) === 'Y'   // 참여자가 프로그램 QR을 찍어 스스로 출석(기본 꺼짐, 관리자 화면에서 켬)
     };
   }
@@ -91,7 +93,7 @@ var PD = (function () {
     });
   }
   function publicSettings(st) {
-    return { eventName: st.eventName, parishName: st.parishName, start: st.start, end: st.end, prizeLabels: st.prizeLabels, qrOn: st.qrOn };
+    return { eventName: st.eventName, parishName: st.parishName, start: st.start, end: st.end, prizeLabels: st.prizeLabels, qrOn: st.qrOn, drawMode: st.drawMode, drawMin: st.drawMin };
   }
 
   // ---------- 통계 ----------
@@ -133,9 +135,13 @@ var PD = (function () {
     });
     var list = Object.keys(people).map(function (k) { return people[k]; });
     var participants = list.filter(function (p) { return p.count > 0; });
+    var byPoints = st && st.drawMode === 'points';
+    var drawMin = byPoints ? Math.max(0, Number(st.drawMin) || 0) : 0;
     var completers = participants.filter(function (p) {
+      if (byPoints) return drawMin > 0 && p.points >= drawMin;
       return required.length > 0 && required.every(function (pr) { return p.done[pr.id]; });
     });
+    var drawRule = byPoints ? (drawMin > 0 ? drawMin + '점 이상' : '기준 점수 미정') : required.length + '개 행사 모두 참여';
     var zones = {};
     list.forEach(function (p) {
       var z = p.zone || '(구역 없음)';
@@ -159,7 +165,10 @@ var PD = (function () {
         todayChecks: todayChecks,
         completers: completers.length,
         activePrograms: active.length,
-        requiredPrograms: required.length
+        requiredPrograms: required.length,
+        drawMode: byPoints ? 'points' : 'all',
+        drawMin: drawMin,
+        drawRule: drawRule
       },
       people: personRank,
       zones: zoneRank,
@@ -336,6 +345,8 @@ var PD = (function () {
         if (ns[k] != null) cur[k] = s(ns[k]);
       });
       if (ns.qrOn != null) cur.qrOn = ns.qrOn ? 'Y' : 'N';
+      if (ns.drawMode != null) cur.drawMode = ns.drawMode === 'points' ? 'points' : 'all';
+      if (ns.drawMin != null) cur.drawMin = String(Math.max(0, Math.round(Number(ns.drawMin) || 0)));
       if (cur.start && cur.end && cur.start > cur.end) throw err('시작 날짜가 끝 날짜보다 늦어요.');
       db.replaceAll('settings', Object.keys(cur).map(function (k) { return [k, cur[k]]; }));
       return { settings: publicSettings(readSettings(db)) };
