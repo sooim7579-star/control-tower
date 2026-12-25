@@ -267,7 +267,18 @@
             });
           }).catch(function (e) {
             var h = document.getElementById('camhint');
-            if (h) h.innerHTML = '카메라를 켤 수 없어요. 브라우저 카메라 권한을 허용해 주세요.<br>그동안 "이름 찾기"나 "번호 입력"을 써 주세요.';
+            if (h) h.innerHTML = '카메라 화면을 켤 수 없어요. 아래 버튼으로 바코드를 사진으로 찍어도 돼요.<br>(또는 "이름 찾기"·"번호 입력")' +
+              '<label class="btn" style="margin-top:10px;display:block">📷 바코드 사진 찍기<input type="file" accept="image/*" capture="environment" id="snap" style="display:none"></label>';
+            var snap = document.getElementById('snap');
+            if (snap) snap.onchange = function () {
+              var f = snap.files && snap.files[0]; if (!f) return;
+              var rd = document.getElementById('reader2');
+              if (!rd) { rd = document.createElement('div'); rd.id = 'reader2'; rd.style.display = 'none'; document.body.appendChild(rd); }
+              new window.Html5Qrcode('reader2', { formatsToSupport: [window.Html5QrcodeSupportedFormats.CODE_128, window.Html5QrcodeSupportedFormats.QR_CODE, window.Html5QrcodeSupportedFormats.EAN_13, window.Html5QrcodeSupportedFormats.CODE_39], verbose: false })
+                .scanFile(f, false).then(function (t) { lastCode = ''; onCode(t); })
+                .catch(function () { beep(false); toast('bad', '바코드를 못 읽었어요', '바코드가 화면 가운데 크게, 흔들리지 않게 다시 찍어 주세요', 3500); });
+              snap.value = '';
+            };
           });
         } else if (tab === 'dev') {
           pane.innerHTML = '<div class="body" style="padding-bottom:0"><div class="card devscan"><div class="devdot"></div><h2>스캐너 기기로 찍어 주세요</h2>' +
