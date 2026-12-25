@@ -25,6 +25,31 @@ r=await call('check',{pid:P[1].id,personId:'20260005',method:'바코드'}); ok(r
 r=await call('cancel',{pid:P[1].id,personId:'20260005'}); ok(r.ok,'cancel');
 r=await call('check',{pid:P[1].id,personId:'20260005',method:'이름 찾기'}); ok(r.ok && !r.x.already,'re-check after cancel');
 r=await call('boot',{code:'000000'}); ok(!r.ok,'wrong code rejected: '+(r.e||''));
+// 참여자 QR 출석은 기본 꺼짐 → 켜야 됨
+r=await call('publicProgram',{token:P[3].token}); ok(!r.ok,'qr off by default');
+r=await call('saveSettings',{settings:{qrOn:true}}); ok(r.ok && r.x.settings.qrOn===true,'qr on');
+// 매번 인정(하루 1번) + 쿠폰 칸
+const progs2=P.map(x=>({id:x.id,name:x.name,points:x.points}));
+progs2[19]=Object.assign({},progs2[19],{repeat:true}); progs2[18]=Object.assign({},progs2[18],{coupon:true,couponText:'즉석쿠폰',date:'2027-04-18'});
+r=await call('savePrograms',{programs:progs2}); ok(r.ok && r.x.programs[19].repeat && r.x.programs[18].coupon && r.x.programs[18].couponText==='즉석쿠폰' && r.x.programs[18].required,'save repeat/coupon');
+r=await call('check',{pid:P[19].id,personId:'20260020',method:'번호 입력'}); ok(r.ok && !r.x.already,'repeat check 1');
+r=await call('check',{pid:P[19].id,personId:'20260020',method:'번호 입력'}); ok(r.ok && r.x.already,'repeat same day dup');
+r=await call('check',{pid:P[18].id,personId:'20260020',method:'번호 입력'}); ok(r.ok && r.x.program.coupon && r.x.program.couponText==='즉석쿠폰','coupon in result');
+r=await call('cancel',{pid:P[19].id,personId:'20260020'}); ok(r.ok,'repeat cancel');
+r=await call('check',{pid:P[19].id,personId:'20260020',method:'번호 입력'}); ok(r.ok && !r.x.already,'repeat re-check');
+const rprobe=await p.evaluate(async([pid])=>{
+  const F=window.FB; const app=F.initializeApp({apiKey:'demo-key',projectId:'demo-parish'},'rp'+Math.random());
+  const d=F.initializeFirestore(app,{}); F.connectFirestoreEmulator(d,'localhost',8080);
+  const a=F.getAuth(app); F.connectAuthEmulator(a,'http://localhost:9099',{disableWarnings:true}); await F.signInAnonymously(a);
+  await F.setDoc(F.doc(d,'staff/'+a.currentUser.uid),{code:'246810',at:F.serverTimestamp()});
+  let sh=null; for(let i=0;i<64&&!sh;i++){const x=await F.getDoc(F.doc(d,'sc/s'+i)); if(x.exists()&&Object.keys(x.data()).some(k=>k.startsWith('20260020__'+pid+'__')))sh='s'+i;}
+  if(!sh) return 'noshard';
+  const res={};
+  const t=async(n,k,v)=>{try{const b=F.writeBatch(d); b.update(F.doc(d,'sc/'+sh),new F.FieldPath(k),v,'last',k); await b.commit(); res[n]='ALLOWED'}catch(e){res[n]=e.code}};
+  await t('undated','20260020__'+pid,{p:'20260020',g:pid,t:F.serverTimestamp(),b:'번호 입력'});
+  await t('wrongDay','20260020__'+pid+'__20200101',{p:'20260020',g:pid,t:F.serverTimestamp(),b:'번호 입력',d:20200101});
+  return JSON.stringify(res);},[P[19].id]);
+ok(rprobe.includes('"undated":"permission-denied"') && rprobe.includes('"wrongDay":"permission-denied"'),'repeat key rules '+rprobe);
 // participant in fresh context
 const c2=await b.newContext({viewport:{width:390,height:844}}); const q=await c2.newPage(); q.on('pageerror',e=>errs.push(e.message));
 await q.goto(U); await q.waitForTimeout(1500);
@@ -61,7 +86,7 @@ const pr=await q.evaluate(async([tok,pid0])=>{
 console.log(pr);
 ok(pr.readSecrets==='permission-denied'&&pr.readRoster==='permission-denied'&&pr.readTokens==='permission-denied'&&pr.listQr==='permission-denied'&&pr.writeConfig==='permission-denied'&&pr.staffWithBadCode==='permission-denied'&&pr.fakeStaffCheck==='permission-denied'&&pr.selfWithoutHash==='permission-denied'&&pr.wipeShard==='permission-denied'&&pr.readShard==='ALLOWED','rules probes');
 // stats + draw
-r=await call('stats',{}); ok(r.ok && r.x.totals.totalChecks===4 && r.x.people[0].id,'stats '+JSON.stringify(r.x&&r.x.totals));
-r=await call('draw',{label:'1등'}); ok(!r.ok && r.e.includes('추첨할'),'draw empty pool');
-r=await call('export',{}); ok(r.ok && r.x.attendance.length===4,'export');
+r=await call('stats',{}); ok(r.ok && r.x.totals.totalChecks===6 && r.x.totals.requiredPrograms===1 && r.x.totals.completers===1 && r.x.people[0].id,'stats '+JSON.stringify(r.x&&r.x.totals));
+r=await call('draw',{label:'1등'}); ok(r.ok && JSON.stringify(r.x).includes('20260020'),'draw from completers (dated programs only) '+JSON.stringify(r).slice(0,160));
+r=await call('export',{}); ok(r.ok && r.x.attendance.length===6,'export');
 console.log('errors',errs); await b.close();})();

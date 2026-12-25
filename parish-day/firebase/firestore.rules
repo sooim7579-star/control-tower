@@ -88,16 +88,27 @@ service cloud.firestore {
       return k is string
         && d.diff(resource.data).affectedKeys().hasOnly([k, 'last', 'lh', 'lt'])
         && !(k in resource.data)
-        && v.keys().hasOnly(['p', 'g', 't', 'b'])
+        && v.keys().hasOnly(['p', 'g', 't', 'b', 'd'])
         && v.t == request.time
-        && k == v.p + '__' + v.g
+        && keyOk(k, v)
         && inPeriod()
         && cfg().active.get(v.g, false) == true
         && ((isStaff() && v.b in ['봉사자 바코드', '이름 찾기', '번호 입력'])
             || selfOk(d, v));
     }
+    // 한 번만 인정: '번호__프로그램'. 매번 인정(cfg.repeat): '번호__프로그램__오늘(한국 날짜 YYYYMMDD)'
+    function kstDay() {
+      let t = request.time + duration.value(9, 'h');
+      return t.year() * 10000 + t.month() * 100 + t.day();
+    }
+    function keyOk(k, v) {
+      return cfg().get('repeat', {}).get(v.g, false) == true
+        ? (v.d == kstDay() && k == v.p + '__' + v.g + '__' + string(v.d))
+        : (!('d' in v) && k == v.p + '__' + v.g);
+    }
     function selfOk(d, v) {
       return v.b == '본인QR'
+        && cfg().get('qrOn', false) == true
         && get(/databases/$(database)/documents/qr/$(d.lt)).data.prog == v.g
         && get(/databases/$(database)/documents/priv/roster).data.people[v.p].h == d.lh;
     }

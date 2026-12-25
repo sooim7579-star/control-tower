@@ -77,11 +77,12 @@ var FBAPI = (function () {
     });
   }
   function settingsOf(c) {
-    return { eventName: c.eventName || '본당의 날', parishName: c.parishName || '', start: c.start || '', end: c.end || '', prizeLabels: c.prizeLabels || '1등,2등,3등' };
+    return { eventName: c.eventName || '본당의 날', parishName: c.parishName || '', start: c.start || '', end: c.end || '', prizeLabels: c.prizeLabels || '1등,2등,3등', qrOn: c.qrOn === true };
   }
   function programsOf(c, tokens) {
     return (c.programs || []).map(function (p) {
-      return { id: p.id, name: p.name, points: Number(p.points) || 0, active: p.active !== false, token: tokens ? (tokens[p.id] || '') : '' };
+      return PD.normProgram({ id: p.id, name: p.name, points: p.points, active: p.active !== false, token: tokens ? (tokens[p.id] || '') : '',
+        date: p.date, repeat: !!p.repeat, required: p.required == null ? '' : !!p.required, note: p.note, coupon: !!p.coupon, couponText: p.couponText });
     });
   }
   function rosterOf(r) {
@@ -177,11 +178,16 @@ var FBAPI = (function () {
     if (c.start && today < c.start) throw err('아직 행사 기간이 아니에요 (' + c.start + ' 시작).');
     if (c.end && today > c.end) throw err('행사 기간이 끝났어요 (' + c.end + ' 종료).');
   }
-  function writeCheck(personId, progId, method, extra) {
-    var k = personId + '__' + progId;
+  function kstDayNum() { var d = kstDate(new Date()); return Number(d.replace(/-/g, '')); }
+  // 칸 이름: 한 번만 인정하는 프로그램은 '번호__프로그램', 매번 인정(연도 등)은 '번호__프로그램__20270210'(하루 1번)
+  function checkKey(personId, prog) { return personId + '__' + prog.id + (prog.repeat ? '__' + kstDayNum() : ''); }
+  function writeCheck(personId, prog, method, extra) {
+    var k = checkKey(personId, prog);
     var ref = D('sc/' + shardOf(personId));
     var b = F.writeBatch(db);
-    var args = [ref, new F.FieldPath(k), { p: personId, g: progId, t: F.serverTimestamp(), b: method }, 'last', k];
+    var val = { p: personId, g: prog.id, t: F.serverTimestamp(), b: method };
+    if (prog.repeat) val.d = kstDayNum();
+    var args = [ref, new F.FieldPath(k), val, 'last', k];
     if (extra) { args.push('lh', extra.lh, 'lt', extra.lt); }
     b.update.apply(b, args);
     var commit = b.commit();
@@ -191,23 +197,26 @@ var FBAPI = (function () {
       return { queued: timedOut, commit: commit };
     }, function (e) { throw e; });
   }
-  function hasCheck(personId, progId) {
+  function hasCheck(personId, prog) {
     return F.getDoc(D('sc/' + shardOf(personId))).then(function (snap) {
       var d = snap.exists() ? snap.data() : {};
-      return { exists: !!d[personId + '__' + progId], data: d };
+      return { exists: !!d[checkKey(personId, prog)], data: d };
     });
   }
   function progressFrom(c, shardData, personId) {
     var done = {}, points = 0, progs = programsOf(c), byId = {};
     progs.forEach(function (p) { byId[p.id] = p; });
     attOf(shardData).forEach(function (a) {
-      if (a.id !== personId || done[a.pid] || !byId[a.pid]) return;
+      var pr = byId[a.pid];
+      if (a.id !== personId || !pr) return;
       if (c.start && a.date < c.start) return;
       if (c.end && a.date > c.end) return;
-      done[a.pid] = true; points += byId[a.pid].points;
+      var k = pr.repeat ? a.date : '1';
+      done[a.pid] = done[a.pid] || {};
+      if (done[a.pid][k]) return;
+      done[a.pid][k] = true; points += pr.points;
     });
-    var stamps = progs.filter(function (p) { return p.active; }).map(function (p) { return { id: p.id, name: p.name, points: p.points, done: !!done[p.id] }; });
-    return { points: points, stamps: stamps };
+    return { points: points, stamps: PD.stampsOf(progs, done) };
   }
 
   // ---------- 요청 처리 (Apps Script 서버와 같은 모양으로 돌려줌) ----------
@@ -220,8 +229,8 @@ var FBAPI = (function () {
           if (!q.exists()) throw err('이 QR은 지금 쓸 수 없어요. 봉사자에게 문의해 주세요.');
           return loadCfg(true).then(function (c) {
             var pr = programsOf(c).filter(function (p) { return p.id === q.data().prog && p.active; })[0];
-            if (!pr) throw err('이 QR은 지금 쓸 수 없어요. 봉사자에게 문의해 주세요.');
-            return { settings: settingsOf(c), program: { name: pr.name, points: pr.points } };
+            if (!pr || c.qrOn !== true) throw err('이 QR은 지금 쓸 수 없어요. 봉사자에게 이름표 바코드를 보여 주세요.');
+            return { settings: settingsOf(c), program: { name: pr.name, points: pr.points, date: pr.date, repeat: pr.repeat, note: pr.note } };
           });
         });
       }
@@ -238,23 +247,23 @@ var FBAPI = (function () {
           if (!(c0.zones || {}).hasOwnProperty(id)) throw err('개인번호와 이름이 명단과 맞지 않아요.');
           return personHash(id, nm);
         }).then(function (h) {
-          return writeCheck(id, prog0.id, '본인QR', { lh: h, lt: tok }).then(function (w) {
+          return writeCheck(id, prog0, '본인QR', { lh: h, lt: tok }).then(function (w) {
             return { already: false, queued: w.queued };
           }, function (e) {
             if (!denied(e)) throw e;
-            return hasCheck(id, prog0.id).then(function (x) {
+            return hasCheck(id, prog0).then(function (x) {
               if (x.exists) return { already: true };
               throw err('개인번호와 이름이 명단과 맞지 않아요.');
             });
           });
         }).then(function (r) {
-          return Promise.all([hasCheck(id, prog0.id), F.getDoc(D('pub/rank')).catch(function () { return null; })]).then(function (xs) {
+          return Promise.all([hasCheck(id, prog0), F.getDoc(D('pub/rank')).catch(function () { return null; })]).then(function (xs) {
             var shard = xs[0].data, rank = xs[1] && xs[1].exists() ? xs[1].data() : {};
-            if (r.queued) { shard = Object.assign({}, shard); shard[id + '__' + prog0.id] = { p: id, g: prog0.id, t: null, b: '본인QR' }; }
+            if (r.queued) { shard = Object.assign({}, shard); shard[checkKey(id, prog0)] = { p: id, g: prog0.id, t: null, b: '본인QR' }; }
             var pr = progressFrom(c0, shard, id), zone = (c0.zones || {})[id] || '';
             var my = (rank.p || {})[id];
             return {
-              check: { already: r.already, queued: !!r.queued, person: { id: id, name: nm, zone: zone }, program: { id: prog0.id, name: prog0.name, points: prog0.points } },
+              check: { already: r.already, queued: !!r.queued, person: { id: id, name: nm, zone: zone }, program: { id: prog0.id, name: prog0.name, points: prog0.points, repeat: prog0.repeat, coupon: prog0.coupon, couponText: prog0.couponText } },
               settings: settingsOf(c0),
               me: { id: id, name: nm, zone: zone, points: pr.points, rank: my ? my[1] : null, rankOf: rank.n || 0, zoneRank: (rank.z || {})[zone] || null, stamps: pr.stamps }
             };
@@ -277,7 +286,8 @@ var FBAPI = (function () {
             var person = ((cache.roster && cache.roster.people) || {})[id];
             var prog = programsOf(c).filter(function (p) { return p.id === pid; })[0];
             if (a === 'cancel') {
-              var k = id + '__' + pid;
+              if (!prog) throw err('프로그램을 찾을 수 없어요.');
+              var k = checkKey(id, prog);
               var bt = F.writeBatch(db);
               bt.update(D('sc/' + shardOf(id)), new F.FieldPath(k), F.deleteField(), 'last', k);
               return withTimeout(bt.commit(), 6000).then(function () { return { removed: 1 }; });
@@ -287,22 +297,22 @@ var FBAPI = (function () {
             if (!person) throw err('명단에 없는 번호예요: ' + id);
             var who = { id: id, name: person.n, zone: person.z };
             var method = ['봉사자 바코드', '이름 찾기', '번호 입력'].indexOf(req.method) >= 0 ? req.method : '번호 입력';
-            var program = { id: prog.id, name: prog.name, points: prog.points };
-            return writeCheck(id, pid, method).then(function (w) {
+            var program = { id: prog.id, name: prog.name, points: prog.points, repeat: prog.repeat, coupon: prog.coupon, couponText: prog.couponText };
+            return writeCheck(id, prog, method).then(function (w) {
               return { already: false, queued: w.queued };
             }, function (e) {
               if (!denied(e)) throw e;
-              return hasCheck(id, pid).then(function (x) {
+              return hasCheck(id, prog).then(function (x) {
                 if (x.exists) return { already: true };
                 throw err('저장 권한이 없어요. 행사 코드를 다시 넣어 주세요.');
               });
             }).then(function (r) {
-              var shardP = r.queued ? Promise.resolve(null) : hasCheck(id, pid).then(function (x) { return x.data; }, function () { return null; });
+              var shardP = r.queued ? Promise.resolve(null) : hasCheck(id, prog).then(function (x) { return x.data; }, function () { return null; });
               return shardP.then(function (shard) {
                 var pr = shard ? progressFrom(c, shard, id) : null;
                 return {
                   already: r.already, queued: !!r.queued, person: who, program: program,
-                  progress: pr ? { points: pr.points, done: pr.stamps.filter(function (x) { return x.done; }).length, total: pr.stamps.length } : null
+                  progress: pr ? PD.progressSummary(pr) : null
                 };
               });
             });
@@ -346,6 +356,7 @@ var FBAPI = (function () {
           return loadCfg(true).then(function (c) {
             var ns = req.settings || {}, upd = {};
             ['eventName', 'parishName', 'start', 'end', 'prizeLabels'].forEach(function (k) { upd[k] = ns[k] != null ? s(ns[k]) : (c[k] || ''); });
+            upd.qrOn = ns.qrOn != null ? !!ns.qrOn : c.qrOn === true;
             if (!/^\d{4}-\d{2}-\d{2}$/.test(upd.start) || !/^\d{4}-\d{2}-\d{2}$/.test(upd.end)) throw err('시작·끝 날짜를 넣어 주세요.');
             if (upd.start > upd.end) throw err('시작 날짜가 끝 날짜보다 늦어요.');
             upd.startAt = F.Timestamp.fromDate(kstMidnight(upd.start));
@@ -356,7 +367,7 @@ var FBAPI = (function () {
         if (a === 'savePrograms') {
           return Promise.all([loadCfg(true), F.getDoc(D('priv/tokens'))]).then(function (xs) {
             var c = xs[0], tokens = xs[1].exists() ? xs[1].data() : {};
-            var old = programsOf(c), seen = {}, list = [], active = {};
+            var old = programsOf(c), seen = {}, list = [], active = {}, repeat = {};
             (req.programs || []).forEach(function (p) {
               var id = s(p.id) || ('P' + PD.token(5));
               while (seen[id]) id = 'P' + PD.token(5);
@@ -366,12 +377,13 @@ var FBAPI = (function () {
               var pts = Math.max(0, Math.round(Number(p.points) || 0));
               if (!tokens[id]) tokens[id] = PD.token(10);
               var on = p.active !== false;
-              list.push({ id: id, name: name, points: pts, active: on });
-              active[id] = on;
+              var np = PD.normProgram({ id: id, name: name, points: pts, date: p.date, repeat: !!p.repeat, required: p.required == null ? '' : !!p.required, note: p.note, coupon: p.coupon, couponText: p.couponText });
+              list.push({ id: id, name: name, points: pts, active: on, date: np.date, repeat: np.repeat, required: np.required, note: np.note, coupon: np.coupon, couponText: np.couponText });
+              active[id] = on; repeat[id] = np.repeat;
             });
-            old.forEach(function (p) { if (!seen[p.id]) { list.push({ id: p.id, name: p.name, points: p.points, active: false }); active[p.id] = false; } });
+            old.forEach(function (p) { if (!seen[p.id]) { list.push({ id: p.id, name: p.name, points: p.points, active: false, date: p.date, repeat: p.repeat, required: p.required, note: p.note, coupon: p.coupon, couponText: p.couponText }); active[p.id] = false; repeat[p.id] = p.repeat; } });
             var b = F.writeBatch(db);
-            b.set(D('pub/config'), { programs: list, active: active }, { merge: true });
+            b.set(D('pub/config'), { programs: list, active: active, repeat: repeat }, { merge: true });
             b.set(D('priv/tokens'), tokens);
             Object.keys(tokens).forEach(function (id) { b.set(D('qr/' + tokens[id]), { prog: id }); });
             return b.commit().then(function () {
@@ -435,7 +447,7 @@ var FBAPI = (function () {
         b.set(D('pub/config'), {
           eventName: '본당의 날', parishName: '', start: start, end: end, prizeLabels: '1등,2등,3등',
           startAt: F.Timestamp.fromDate(kstMidnight(start)), endAt: F.Timestamp.fromDate(new Date(kstMidnight(end).getTime() + 24 * 3600e3)),
-          programs: [], active: {}, zones: {}
+          programs: [], active: {}, repeat: {}, zones: {}
         });
         b.set(D('priv/roster'), { people: {} });
         b.set(D('priv/tokens'), {});

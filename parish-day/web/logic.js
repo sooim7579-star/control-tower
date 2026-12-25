@@ -9,7 +9,7 @@ var PD = (function () {
   var HEAD = {
     settings: ['키', '값'],
     roster: ['개인번호', '이름', '구역'],
-    programs: ['ID', '프로그램', '점수', 'QR토큰', '사용'],
+    programs: ['ID', '프로그램', '점수', 'QR토큰', '사용', '날짜', '반복', '완주포함', '메모', '쿠폰', '쿠폰문구'],
     att: ['시각', '날짜', '개인번호', '프로그램ID', '방식'],
     draws: ['시각', '등수', '개인번호', '이름', '구역']
   };
@@ -49,7 +49,8 @@ var PD = (function () {
       end: dateStr(o.end),
       eventCode: s(o.eventCode),
       adminPin: s(o.adminPin),
-      prizeLabels: s(o.prizeLabels) || '1등,2등,3등'
+      prizeLabels: s(o.prizeLabels) || '1등,2등,3등',
+      qrOn: s(o.qrOn) === 'Y'   // 참여자가 프로그램 QR을 찍어 스스로 출석(기본 꺼짐, 관리자 화면에서 켬)
     };
   }
   function readRoster(db) {
@@ -58,9 +59,26 @@ var PD = (function () {
     }).filter(function (p) { return p.id; });
   }
   function readPrograms(db) {
-    return db.rows('programs').map(function (r) {
-      return { id: s(r[0]), name: s(r[1]), points: Number(r[2]) || 0, token: s(r[3]), active: s(r[4]) !== 'N' };
-    }).filter(function (p) { return p.id; });
+    return db.rows('programs').map(function (r) { return normProgram({ id: r[0], name: r[1], points: r[2], token: r[3], active: s(r[4]) !== 'N', date: r[5], repeat: s(r[6]) === 'Y', required: r[7], note: r[8], coupon: s(r[9]) === 'Y', couponText: r[10] }); })
+      .filter(function (p) { return p.id; });
+  }
+  // 프로그램 한 개의 모양을 맞춤. 날짜(YYYY-MM-DD)는 없어도 됨.
+  // repeat: 참여할 때마다 점수(하루 1번까지, 예: 연도). required: 경품 추첨 '완주' 기준에 들어가는지(비어 있으면 날짜 있는 행사만 포함).
+  function normProgram(p) {
+    var date = s(p.date).slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) date = '';
+    var req = p.required;
+    if (req === '' || req == null) req = !!date && !p.repeat;
+    else if (typeof req === 'string') req = s(req) === 'Y';
+    return { id: s(p.id), name: s(p.name), points: Number(p.points) || 0, token: s(p.token), active: p.active !== false,
+      date: date, repeat: !!p.repeat, required: !!req && !p.repeat, note: s(p.note),
+      coupon: !!p.coupon, couponText: s(p.couponText) };
+  }
+  function sortPrograms(list) {
+    return list.slice().sort(function (a, b) {
+      if (a.date && b.date) return a.date < b.date ? -1 : a.date > b.date ? 1 : 0;
+      if (a.date) return -1; if (b.date) return 1; return 0;
+    });
   }
   function readAtt(db) {
     return db.rows('att').map(function (r) {
@@ -73,7 +91,7 @@ var PD = (function () {
     });
   }
   function publicSettings(st) {
-    return { eventName: st.eventName, parishName: st.parishName, start: st.start, end: st.end, prizeLabels: st.prizeLabels };
+    return { eventName: st.eventName, parishName: st.parishName, start: st.start, end: st.end, prizeLabels: st.prizeLabels, qrOn: st.qrOn };
   }
 
   // ---------- 통계 ----------
@@ -88,23 +106,27 @@ var PD = (function () {
   }
 
   function computeStats(st, roster, programs, att, draws, today) {
+    programs = sortPrograms(programs);
     var active = programs.filter(function (p) { return p.active; });
+    var required = active.filter(function (p) { return p.required; });
     var progById = {};
     programs.forEach(function (p) { progById[p.id] = p; });
     var people = {};
-    roster.forEach(function (p) { people[p.id] = { id: p.id, name: p.name, zone: p.zone, points: 0, count: 0, done: {} }; });
-    var progCount = {}, todayChecks = 0, totalChecks = 0;
+    roster.forEach(function (p) { people[p.id] = { id: p.id, name: p.name, zone: p.zone, points: 0, count: 0, done: {}, seen: {} }; });
+    var progCount = {}, progPeople = {}, todayChecks = 0, totalChecks = 0;
     att.forEach(function (a) {
       var pr = progById[a.pid];
       if (!pr) return;
       if (st.start && a.date < st.start) return;
       if (st.end && a.date > st.end) return;
       var p = people[a.id];
-      if (!p) p = people[a.id] = { id: a.id, name: '(명단에 없음)', zone: '', points: 0, count: 0, done: {} };
-      if (p.done[a.pid]) return;
-      p.done[a.pid] = true;
+      if (!p) p = people[a.id] = { id: a.id, name: '(명단에 없음)', zone: '', points: 0, count: 0, done: {}, seen: {} };
+      var key = pr.repeat ? a.pid + '|' + a.date : a.pid;   // 반복 프로그램은 하루 1번씩 인정
+      if (p.seen[key]) return;
+      p.seen[key] = true;
+      if (!p.done[a.pid]) { p.count += 1; progPeople[a.pid] = (progPeople[a.pid] || 0) + 1; }
+      p.done[a.pid] = (p.done[a.pid] || 0) + 1;
       p.points += pr.points;
-      p.count += 1;
       progCount[a.pid] = (progCount[a.pid] || 0) + 1;
       totalChecks++;
       if (a.date === today) todayChecks++;
@@ -112,7 +134,7 @@ var PD = (function () {
     var list = Object.keys(people).map(function (k) { return people[k]; });
     var participants = list.filter(function (p) { return p.count > 0; });
     var completers = participants.filter(function (p) {
-      return active.length > 0 && active.every(function (pr) { return p.done[pr.id]; });
+      return required.length > 0 && required.every(function (pr) { return p.done[pr.id]; });
     });
     var zones = {};
     list.forEach(function (p) {
@@ -136,12 +158,14 @@ var PD = (function () {
         totalChecks: totalChecks,
         todayChecks: todayChecks,
         completers: completers.length,
-        activePrograms: active.length
+        activePrograms: active.length,
+        requiredPrograms: required.length
       },
       people: personRank,
       zones: zoneRank,
       programs: programs.map(function (p) {
-        return { id: p.id, name: p.name, points: p.points, active: p.active, count: progCount[p.id] || 0 };
+        return { id: p.id, name: p.name, points: p.points, active: p.active, date: p.date, repeat: p.repeat, required: p.required,
+          count: progPeople[p.id] || 0, checks: progCount[p.id] || 0 };
       }),
       completers: completers.map(function (p) {
         return { id: p.id, name: p.name, zone: p.zone, drawn: !!drawnIds[p.id] };
@@ -154,8 +178,15 @@ var PD = (function () {
     var stats = computeStats(st, roster, programs, att, draws, today);
     var me = null;
     stats.people.forEach(function (p) { if (p.id === id) me = p; });
-    var done = {};
-    att.forEach(function (a) { if (a.id === id) done[a.pid] = true; });
+    var done = {}, progById = {};
+    programs.forEach(function (p) { progById[p.id] = p; });
+    att.forEach(function (a) {
+      if (a.id !== id || !progById[a.pid]) return;
+      if (st.start && a.date < st.start) return;
+      if (st.end && a.date > st.end) return;
+      var k = progById[a.pid].repeat ? a.date : '1';
+      (done[a.pid] = done[a.pid] || {})[k] = true;
+    });
     var person = null;
     roster.forEach(function (p) { if (p.id === id) person = p; });
     var zoneRank = null;
@@ -168,10 +199,19 @@ var PD = (function () {
       rank: me ? me.rank : null,
       rankOf: stats.people.length,
       zoneRank: zoneRank,
-      stamps: programs.filter(function (p) { return p.active; }).map(function (p) {
-        return { id: p.id, name: p.name, points: p.points, done: !!done[p.id] };
-      })
+      stamps: stampsOf(programs, done)
     };
+  }
+
+  function progressSummary(me) {
+    var req = me.stamps.filter(function (x) { return x.required; });
+    return { points: me.points, done: req.filter(function (x) { return x.done; }).length, total: req.length };
+  }
+  function stampsOf(programs, done) {
+    return sortPrograms(programs).filter(function (p) { return p.active; }).map(function (p) {
+      var times = done[p.id] ? Object.keys(done[p.id]).length : 0;
+      return { id: p.id, name: p.name, points: p.points, date: p.date, repeat: p.repeat, required: p.required, note: p.note, done: times > 0, times: times };
+    });
   }
 
   // ---------- 출석 기록 ----------
@@ -188,10 +228,10 @@ var PD = (function () {
     if (!person) throw err('명단에 없는 번호예요: ' + id);
     var att = readAtt(db);
     var already = att.some(function (a) {
-      return a.id === id && a.pid === pid && (!st.start || a.date >= st.start) && (!st.end || a.date <= st.end);
+      return a.id === id && a.pid === pid && (!prog.repeat || a.date === today) && (!st.start || a.date >= st.start) && (!st.end || a.date <= st.end);
     });
     if (!already) db.append('att', [kstStamp(now), today, id, pid, method]);
-    return { already: already, person: person, program: { id: prog.id, name: prog.name, points: prog.points } };
+    return { already: already, person: person, program: { id: prog.id, name: prog.name, points: prog.points, repeat: prog.repeat, coupon: prog.coupon, couponText: prog.couponText } };
   }
 
   // ---------- 요청 처리 ----------
@@ -212,8 +252,8 @@ var PD = (function () {
     if (a === 'publicProgram') {
       var programs0 = readPrograms(db), found = null;
       programs0.forEach(function (p) { if (p.token && p.token === s(req.token) && p.active) found = p; });
-      if (!found) throw err('이 QR은 지금 쓸 수 없어요. 봉사자에게 문의해 주세요.');
-      return { settings: publicSettings(st), program: { name: found.name, points: found.points } };
+      if (!found || !st.qrOn) throw err('이 QR은 지금 쓸 수 없어요. 봉사자에게 이름표 바코드를 보여 주세요.');
+      return { settings: publicSettings(st), program: { name: found.name, points: found.points, date: found.date, repeat: found.repeat, note: found.note } };
     }
 
     if (a === 'self' || a === 'myStatus') {
@@ -225,7 +265,7 @@ var PD = (function () {
       if (a === 'self') {
         var prog1 = null;
         programs1.forEach(function (p) { if (p.token && p.token === s(req.token)) prog1 = p; });
-        if (!prog1) throw err('이 QR은 지금 쓸 수 없어요.');
+        if (!prog1 || !st.qrOn) throw err('이 QR은 지금 쓸 수 없어요.');
         result = recordCheck(db, st, roster1, programs1, prog1.id, id1, '본인QR', now);
       }
       return {
@@ -251,7 +291,7 @@ var PD = (function () {
       needCode(st, req);
       var r2 = recordCheck(db, st, readRoster(db), readPrograms(db), s(req.pid), req.personId, s(req.method) || '봉사자', now);
       var p2 = personProgress(st, readRoster(db), readPrograms(db), readAtt(db), readDraws(db), today, r2.person.id);
-      r2.progress = { points: p2.points, done: p2.stamps.filter(function (x) { return x.done; }).length, total: p2.stamps.length };
+      r2.progress = progressSummary(p2);
       return r2;
     }
 
@@ -295,6 +335,7 @@ var PD = (function () {
       ['eventName', 'parishName', 'start', 'end', 'prizeLabels'].forEach(function (k) {
         if (ns[k] != null) cur[k] = s(ns[k]);
       });
+      if (ns.qrOn != null) cur.qrOn = ns.qrOn ? 'Y' : 'N';
       if (cur.start && cur.end && cur.start > cur.end) throw err('시작 날짜가 끝 날짜보다 늦어요.');
       db.replaceAll('settings', Object.keys(cur).map(function (k) { return [k, cur[k]]; }));
       return { settings: publicSettings(readSettings(db)) };
@@ -313,10 +354,11 @@ var PD = (function () {
         if (!name) throw err('이름 없는 프로그램이 있어요.');
         var pts = Math.max(0, Math.round(Number(p.points) || 0));
         var tk = (oldById[id] && oldById[id].token) || token(8);
-        return [id, name, pts, tk, p.active === false ? 'N' : 'Y'];
+        var np = normProgram({ id: id, name: name, points: pts, date: p.date, repeat: !!p.repeat, required: p.required == null ? '' : !!p.required, note: p.note, coupon: p.coupon, couponText: p.couponText });
+        return [id, name, pts, tk, p.active === false ? 'N' : 'Y', np.date, np.repeat ? 'Y' : 'N', np.required ? 'Y' : 'N', np.note, np.coupon ? 'Y' : 'N', np.couponText];
       });
       // 지운 프로그램은 기록 보존을 위해 '사용 안 함'으로 남김
-      old.forEach(function (p) { if (!seen[p.id]) rows.push([p.id, p.name, p.points, p.token, 'N']); });
+      old.forEach(function (p) { if (!seen[p.id]) rows.push([p.id, p.name, p.points, p.token, 'N', p.date, p.repeat ? 'Y' : 'N', p.required ? 'Y' : 'N', p.note, p.coupon ? 'Y' : 'N', p.couponText]); });
       db.replaceAll('programs', rows);
       return { programs: readPrograms(db) };
     }
@@ -352,6 +394,24 @@ var PD = (function () {
     throw err('알 수 없는 요청이에요: ' + a);
   }
 
+  // 본당 50주년(2027) 출석 포인트 항목 — 대표님이 2026-12-25에 주신 목록. 관리자 화면에서 '50주년 목록 넣기'로 채움.
+  var PRESET_50 = [
+    { name: '재의 수요일 초청사제 특강', date: '2027-02-10', points: 30 },
+    { name: '사순시기 초청사제 특강', date: '2027-03-07', points: 10 },
+    { name: '단체 플로깅', date: '2027-04-18', points: 30, note: '즉석쿠폰', coupon: true, couponText: '즉석쿠폰' },
+    { name: '성모성월 초청사제 특강', date: '2027-05-02', points: 10 },
+    { name: '성지순례', date: '2027-05-29', points: 20 },
+    { name: '견진특강(전신자 재교육) 1일차', date: '2027-09-07', points: 20 },
+    { name: '견진특강(전신자 재교육) 2일차', date: '2027-09-08', points: 20 },
+    { name: '견진특강(전신자 재교육) 3일차', date: '2027-09-10', points: 20 },
+    { name: '청년음악회', date: '2027-09-25', points: 30 },
+    { name: '50주년 기념음악회 (쁠레나 앙상블 초청)', date: '2027-10-16', points: 30 },
+    { name: '대림특강', date: '2027-12-02', points: 30 },
+    { name: '50주년 기념음악회 본당 출연자', points: 10 },
+    { name: '성서 40주간 신청자', points: 10 },
+    { name: 'WYD 홈스테이 (개별)', points: 40 }
+  ];
+
   function defaultSettingsRows(now) {
     var start = kstDate(now);
     var e = new Date(now.getTime());
@@ -365,6 +425,7 @@ var PD = (function () {
 
   return {
     HEAD: HEAD, SHEET_NAMES: SHEET_NAMES, handle: handle, computeStats: computeStats,
+    normProgram: normProgram, sortPrograms: sortPrograms, stampsOf: stampsOf, progressSummary: progressSummary, PRESET_50: PRESET_50,
     defaultSettingsRows: defaultSettingsRows, token: token, kstDate: kstDate, personKey: personKey
   };
 })();
