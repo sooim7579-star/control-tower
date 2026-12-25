@@ -1,4 +1,4 @@
-/* 본당의 날 출석체크 — 화면 */
+/* 본당설립 50주년 기념행사 출석체크 — 화면 */
 (function () {
   'use strict';
   var CFG = window.PD_CONFIG || {};

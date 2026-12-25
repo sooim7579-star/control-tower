@@ -1,5 +1,5 @@
 /*
- * 본당의 날 출석체크 — 공통 계산(순위·통계·체험 모드)
+ * 본당설립 50주년 기념행사 출석체크 — 공통 계산(순위·통계·체험 모드)
  *   - 체험 모드: 이 파일의 handle()이 브라우저 안 저장소(demo.js)로 모든 요청을 처리
  *   - 실제 행사(Firebase): fbapi.js가 저장·조회를 하고, 통계·순위 계산은 이 파일의 computeStats()를 같이 씀
  */
@@ -48,7 +48,7 @@ var PD = (function () {
     var o = {};
     db.rows('settings').forEach(function (r) { if (s(r[0])) o[s(r[0])] = r[1]; });
     return {
-      eventName: s(o.eventName) || '본당의 날',
+      eventName: (!s(o.eventName) || s(o.eventName) === '본당의 날') ? '본당설립 50주년 기념행사' : s(o.eventName),
       parishName: s(o.parishName) || '',
       start: dateStr(o.start),
       end: dateStr(o.end),
@@ -446,7 +446,7 @@ var PD = (function () {
     e = new Date(e.getTime() - 24 * 3600e3);
     var code = String(Math.floor(100000 + Math.random() * 900000));
     var pin = String(Math.floor(1000 + Math.random() * 9000));
-    return [['eventName', '본당의 날'], ['parishName', ''], ['start', start], ['end', kstDate(e)],
+    return [['eventName', '본당설립 50주년 기념행사'], ['parishName', ''], ['start', start], ['end', kstDate(e)],
       ['eventCode', code], ['adminPin', pin], ['prizeLabels', '1등,2등,3등']];
   }
 

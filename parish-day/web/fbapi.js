@@ -1,5 +1,5 @@
 /*
- * 본당의 날 출석체크 — Firebase(Firestore) 연결
+ * 본당설립 50주년 기념행사 출석체크 — Firebase(Firestore) 연결
  * config.js에 firebase 설정이 있으면 app.js가 이 파일을 통해 저장·조회합니다.
  * 서버 프로그램 없이 Firestore 보안 규칙(firebase/firestore.rules)이 권한을 검사합니다.
  *
@@ -77,7 +77,7 @@ var FBAPI = (function () {
     });
   }
   function settingsOf(c) {
-    return { eventName: c.eventName || '본당의 날', parishName: c.parishName || '', start: c.start || '', end: c.end || '', prizeLabels: c.prizeLabels || '1등,2등,3등', qrOn: c.qrOn === true, drawMode: c.drawMode === 'points' ? 'points' : 'all', drawMin: Math.max(0, Math.round(Number(c.drawMin) || 0)) };
+    return { eventName: (!c.eventName || c.eventName === '본당의 날') ? '본당설립 50주년 기념행사' : c.eventName, parishName: c.parishName || '', start: c.start || '', end: c.end || '', prizeLabels: c.prizeLabels || '1등,2등,3등', qrOn: c.qrOn === true, drawMode: c.drawMode === 'points' ? 'points' : 'all', drawMin: Math.max(0, Math.round(Number(c.drawMin) || 0)) };
   }
   function programsOf(c, tokens) {
     return (c.programs || []).map(function (p) {
@@ -460,7 +460,7 @@ var FBAPI = (function () {
         var e = new Date(now.getTime()); e.setFullYear(e.getFullYear() + 1); var end = kstDate(new Date(e.getTime() - 24 * 3600e3));
         var b = F.writeBatch(db);
         b.set(D('pub/config'), {
-          eventName: '본당의 날', parishName: '', start: start, end: end, prizeLabels: '1등,2등,3등',
+          eventName: '본당설립 50주년 기념행사', parishName: '', start: start, end: end, prizeLabels: '1등,2등,3등',
           startAt: F.Timestamp.fromDate(kstMidnight(start)), endAt: F.Timestamp.fromDate(new Date(kstMidnight(end).getTime() + 24 * 3600e3)),
           programs: [], active: {}, repeat: {}, zones: {}
         });

@@ -4,7 +4,7 @@
  */
 var DemoDB = (function () {
   'use strict';
-  var KEY = 'pd_demo_db_v2';
+  var KEY = 'pd_demo_db_v3';
   var data = null;
 
   function load() {
@@ -20,7 +20,7 @@ var DemoDB = (function () {
     var d = { settings: [], roster: [], programs: [], att: [], draws: [] };
     var start = new Date(now.getTime() - 40 * 864e5);
     var end = new Date(start.getTime() + 364 * 864e5);
-    d.settings = [['eventName', '본당 50주년'], ['parishName', '체험용 본당'], ['start', PD.kstDate(start)], ['end', PD.kstDate(end)],
+    d.settings = [['eventName', '본당설립 50주년 기념행사'], ['parishName', '체험용 본당'], ['start', PD.kstDate(start)], ['end', PD.kstDate(end)],
       ['eventCode', '123456'], ['adminPin', '1234'], ['prizeLabels', '1등,2등,3등']];
     PD.PRESET_50.forEach(function (p, i) {
       d.programs.push(['P' + (i + 1 < 10 ? '0' : '') + (i + 1), p.name, p.points, PD.token(8), 'Y', p.date || '', p.repeat ? 'Y' : 'N', p.date && !p.repeat ? 'Y' : 'N', p.note || '', p.coupon ? 'Y' : 'N', p.couponText || '']);
