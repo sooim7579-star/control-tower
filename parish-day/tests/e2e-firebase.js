@@ -92,4 +92,13 @@ r=await call('saveSettings',{settings:{drawMode:'points',drawMin:2}}); ok(r.ok &
 r=await call('stats',{}); ok(r.ok && r.x.totals.drawRule==='2점 이상' && r.x.completers.every(c=>r.x.people.find(p=>p.id===c.id).points>=2) && r.x.totals.completers>1,'points pool '+r.x.totals.completers);
 r=await call('saveSettings',{settings:{drawMode:'all'}}); r=await call('stats',{}); ok(r.ok && r.x.totals.drawRule==='1개 행사 모두 참여','draw rule back to all');
 r=await call('export',{}); ok(r.ok && r.x.attendance.length===6,'export');
+// 코드·비밀번호 바꾸기
+r=await call('changeSecrets',{newCode:'135790',newPin:'135790'}); ok(!r.ok,'reject same-ish bad? '+(r.e||''));
+r=await call('changeSecrets',{newCode:'135790',newPin:'8642'}); ok(r.ok,'change secrets '+(r.e||''));
+r=await p.evaluate(()=>FBAPI.call('boot',{code:'135790',pin:'8642'}).then(x=>x.isAdmin,e=>e.message)); ok(r===true,'admin with new pin');
+const q2=await ctx.browser().newContext(); const p2=await q2.newPage(); await p2.goto(U); await p2.waitForTimeout(2500);
+r=await p2.evaluate(()=>FBAPI.call('boot',{code:'246810',pin:'1357'}).then(x=>'ok',e=>e.message)); ok(r!=='ok','old code rejected for new device: '+r);
+r=await p2.evaluate(()=>FBAPI.call('boot',{code:'135790',pin:'1357'}).then(x=>x.isAdmin,e=>e.message)); ok(r===false,'old pin not admin');
+r=await p2.evaluate(()=>FBAPI.call('boot',{code:'135790',pin:'8642'}).then(x=>x.isAdmin,e=>e.message)); ok(r===true,'new device admin with new pin');
+await q2.close();
 console.log('errors',errs); await b.close();})();

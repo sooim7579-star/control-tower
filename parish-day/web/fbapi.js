@@ -352,6 +352,19 @@ var FBAPI = (function () {
             return b.commit();
           }).then(function () { return { ok: true }; });
         }
+        if (a === 'changeSecrets') {
+          var nc = s(req.newCode), np = s(req.newPin);
+          if (!/^\d{6}$/.test(nc)) throw err('행사 코드는 숫자 6자리로 정해 주세요.');
+          if (!/^\d{4,8}$/.test(np)) throw err('관리자 비밀번호는 숫자 4~8자리로 정해 주세요.');
+          if (nc === np) throw err('행사 코드와 관리자 비밀번호는 달라야 해요.');
+          var uid = auth.currentUser.uid;
+          return F.setDoc(D('priv/secrets'), { code: nc, pin: np }).then(function () {
+            return Promise.all([
+              F.setDoc(D('admins/' + uid), { pin: np, at: F.serverTimestamp() }),
+              F.setDoc(D('staff/' + uid), { code: nc, at: F.serverTimestamp() })
+            ]);
+          }).then(function () { staffOk = null; return { ok: true }; });
+        }
         if (a === 'saveSettings') {
           return loadCfg(true).then(function (c) {
             var ns = req.settings || {}, upd = {};

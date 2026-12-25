@@ -495,6 +495,9 @@
         '<div class="card"><h2>신자 명단 <small>지금 ' + fmt(b.roster.length) + '명</small></h2>' +
         '<div class="note">엑셀(.xlsx)이나 CSV 파일을 올리면 명단 전체가 바뀌어요. 첫 줄에 <b>개인번호 · 이름 · 구역</b> 제목이 있으면 자동으로 찾아요.</div>' +
         '<input type="file" id="file" accept=".xlsx,.xls,.csv" class="inp"><div id="preview"></div></div>' +
+        '<div class="card"><h2>행사 코드 · 관리자 비밀번호 바꾸기</h2><div class="note">둘 다 새로 넣어 주세요(지금 값은 보안상 볼 수 없어요). 이미 들어와 있는 봉사자 폰은 그대로 쓸 수 있고, 새로 들어오는 사람만 새 코드가 필요해요.</div>' +
+        '<div class="row"><div><label class="l">새 행사 코드 (숫자 6자리)</label><input class="inp" id="nc" inputmode="numeric" maxlength="6" autocomplete="off"></div><div><label class="l">새 관리자 비밀번호 (숫자 4~8자리)</label><input class="inp" id="np" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"></div></div>' +
+        '<button class="btn dark" id="saveK">바꾸기</button></div>' +
         '<div class="card"><h2>인쇄</h2><a class="btn dark" href="#/print/qr">프로그램 QR 인쇄</a><a class="btn dark" href="#/print/tags">이름표 바코드 인쇄</a></div>' +
         '<p class="muted" style="text-align:center"><a href="#" id="lo" style="color:inherit">관리자 로그아웃</a>' + (DEMO ? ' · <a href="#" id="rs" style="color:inherit">체험 데이터 처음으로</a>' : '') + '</p></div></div>';
 
@@ -545,6 +548,16 @@
         api('saveSettings', codeReq({ settings: { eventName: v('ev'), parishName: v('pa'), start: v('sd'), end: v('ed'), prizeLabels: v('pl'), qrOn: document.getElementById('qron').checked, drawMode: v('dm'), drawMin: v('dmin') } })).then(function () {
           btn.disabled = false; state.boot = null; toast('', '행사 정보 저장됨', '');
         }).catch(function (e) { btn.disabled = false; toast('bad', '저장 안 됨', e.message); });
+      };
+      document.getElementById('saveK').onclick = function () {
+        var btn = this, nc = v('nc'), np = v('np');
+        if (!confirm('행사 코드를 ' + nc + '(으)로, 관리자 비밀번호를 새 값으로 바꿀까요?')) return;
+        btn.disabled = true;
+        api('changeSecrets', codeReq({ newCode: nc, newPin: np })).then(function () {
+          LS.set('code', nc); LS.set('pin', np); btn.disabled = false;
+          document.getElementById('nc').value = ''; document.getElementById('np').value = '';
+          toast('', '바꿨어요', '다음부터 새 코드·비밀번호로 들어오세요', 3500);
+        }).catch(function (e) { btn.disabled = false; toast('bad', '못 바꿨어요', e.message); });
       };
       function v(id) { return document.getElementById(id).value.trim(); }
       document.getElementById('lo').onclick = function (e) { e.preventDefault(); LS.del('pin'); go('#/'); };

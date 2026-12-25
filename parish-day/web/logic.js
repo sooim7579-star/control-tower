@@ -36,6 +36,11 @@ var PD = (function () {
     for (var i = 0; i < (n || 8); i++) o += c.charAt(Math.floor(Math.random() * c.length));
     return o;
   }
+  function checkSecrets(code, pin) {
+    if (!/^\d{6}$/.test(code)) throw err('행사 코드는 숫자 6자리로 정해 주세요.');
+    if (!/^\d{4,8}$/.test(pin)) throw err('관리자 비밀번호는 숫자 4~8자리로 정해 주세요.');
+    if (code === pin) throw err('행사 코드와 관리자 비밀번호는 달라야 해요.');
+  }
   function err(msg) { var e = new Error(msg); e.userFacing = true; return e; }
 
   // ---------- 읽기 ----------
@@ -350,6 +355,17 @@ var PD = (function () {
       if (cur.start && cur.end && cur.start > cur.end) throw err('시작 날짜가 끝 날짜보다 늦어요.');
       db.replaceAll('settings', Object.keys(cur).map(function (k) { return [k, cur[k]]; }));
       return { settings: publicSettings(readSettings(db)) };
+    }
+
+    if (a === 'changeSecrets') {
+      needAdmin(st, req);
+      var nc = s(req.newCode), np = s(req.newPin);
+      checkSecrets(nc, np);
+      var cur2 = {};
+      db.rows('settings').forEach(function (r) { cur2[s(r[0])] = r[1]; });
+      cur2.eventCode = nc; cur2.adminPin = np;
+      db.replaceAll('settings', Object.keys(cur2).map(function (k) { return [k, cur2[k]]; }));
+      return { ok: true };
     }
 
     if (a === 'savePrograms') {
