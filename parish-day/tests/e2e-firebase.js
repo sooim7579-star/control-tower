@@ -94,6 +94,18 @@ r=await call('stats',{}); ok(r.ok && r.x.totals.drawRule==='2점 이상' && r.x.
 r=await call('saveSettings',{settings:{drawMode:'all'}}); r=await call('stats',{}); ok(r.ok && r.x.totals.drawRule==='1개 행사 모두 참여','draw rule back to all');
 r=await call('saveSettings',{settings:{drawAll:true,drawPts:true,drawMin:2}}); r=await call('stats',{}); ok(r.ok && r.x.totals.drawRule==='1개 행사 모두 참여 + 2점 이상' && r.x.totals.drawAll && r.x.totals.drawPts,'draw both checks '+(r.x&&r.x.totals.drawRule));
 r=await call('saveSettings',{settings:{drawAll:true,drawPts:false}});
+// 개인정보: QR 끄면 코드 없는 사람은 출석 묶음·순위를 못 읽고, 공개 설정에 개인번호→구역 목록이 없어야 함
+r=await call('saveSettings',{settings:{qrOn:false}});
+const pv=await p.evaluate(async()=>{
+  const F=window.FB; const app=F.initializeApp({apiKey:'demo-key',projectId:'demo-parish'},'pv'+Math.random());
+  const d=F.initializeFirestore(app,{}); F.connectFirestoreEmulator(d,'localhost',8080);
+  const a=F.getAuth(app); F.connectAuthEmulator(a,'http://localhost:9099',{disableWarnings:true}); await F.signInAnonymously(a);
+  const res={}; const t=async(n,f)=>{try{const x=await f();res[n]=x===undefined?'ALLOWED':x}catch(e){res[n]=e.code}};
+  await t('shard',()=>F.getDoc(F.doc(d,'sc/s0')).then(()=>'ALLOWED'));
+  await t('rank',()=>F.getDoc(F.doc(d,'pub/rank')).then(()=>'ALLOWED'));
+  await t('zones',()=>F.getDoc(F.doc(d,'pub/config')).then(s=>'zones:'+Object.keys(s.data().zones||{}).length));
+  return res;});
+console.log(pv); ok(pv.shard==='permission-denied' && pv.rank==='permission-denied' && pv.zones==='zones:0','private when qr off');
 r=await call('export',{}); ok(r.ok && r.x.attendance.length===6,'export');
 // 코드·비밀번호 바꾸기
 r=await call('changeSecrets',{newCode:'135790',newPin:'135790'}); ok(!r.ok,'reject same-ish bad? '+(r.e||''));

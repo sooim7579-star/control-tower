@@ -244,7 +244,6 @@ var FBAPI = (function () {
           prog0 = q.exists() ? programsOf(c0).filter(function (p) { return p.id === q.data().prog && p.active; })[0] : null;
           if (!prog0) throw err('이 QR은 지금 쓸 수 없어요.');
           checkPeriod(c0);
-          if (!(c0.zones || {}).hasOwnProperty(id)) throw err('개인번호와 이름이 명단과 맞지 않아요.');
           return personHash(id, nm);
         }).then(function (h) {
           return writeCheck(id, prog0, '본인QR', { lh: h, lt: tok }).then(function (w) {
@@ -260,7 +259,7 @@ var FBAPI = (function () {
           return Promise.all([hasCheck(id, prog0), F.getDoc(D('pub/rank')).catch(function () { return null; })]).then(function (xs) {
             var shard = xs[0].data, rank = xs[1] && xs[1].exists() ? xs[1].data() : {};
             if (r.queued) { shard = Object.assign({}, shard); shard[checkKey(id, prog0)] = { p: id, g: prog0.id, t: null, b: '본인QR' }; }
-            var pr = progressFrom(c0, shard, id), zone = (c0.zones || {})[id] || '';
+            var pr = progressFrom(c0, shard, id), zone = '';
             var my = (rank.p || {})[id];
             return {
               check: { already: r.already, queued: !!r.queued, person: { id: id, name: nm, zone: zone }, program: { id: prog0.id, name: prog0.name, points: prog0.points, repeat: prog0.repeat, coupon: prog0.coupon, couponText: prog0.couponText } },
@@ -277,6 +276,8 @@ var FBAPI = (function () {
           return Promise.all([loadCfg(true), F.getDoc(D('priv/roster')), F.getDoc(D('priv/tokens'))]).then(function (xs) {
             cache.roster = xs[1].exists() ? xs[1].data() : { people: {} };
             cache.tokens = xs[2].exists() ? xs[2].data() : {};
+            // 예전 버전이 공개 문서에 넣어 둔 개인번호→구역 목록을 관리자가 들어올 때 지움
+            if (isAdmin && xs[0].zones && Object.keys(xs[0].zones).length) F.setDoc(D('pub/config'), { zones: F.deleteField() }, { merge: true }).catch(function () {});
             return { settings: settingsOf(xs[0]), programs: programsOf(xs[0], cache.tokens), roster: rosterOf(cache.roster), isAdmin: isAdmin, today: kstDate(new Date()) };
           });
         }
@@ -424,11 +425,11 @@ var FBAPI = (function () {
           });
           if (!rows.length) throw err('명단에 개인번호·이름이 있는 줄이 없어요.');
           return Promise.all(rows.map(function (r) { return personHash(r[0], r[1]); })).then(function (hs) {
-            var people = {}, zones = {};
-            rows.forEach(function (r, i) { people[r[0]] = { n: r[1], z: r[2], h: hs[i] }; if (r[3]) people[r[0]].b = r[3]; zones[r[0]] = r[2]; });
+            var people = {};
+            rows.forEach(function (r, i) { people[r[0]] = { n: r[1], z: r[2], h: hs[i] }; if (r[3]) people[r[0]].b = r[3]; });
             var b = F.writeBatch(db);
             b.set(D('priv/roster'), { people: people });
-            b.update(D('pub/config'), { zones: zones });
+            b.update(D('pub/config'), { zones: F.deleteField() });   // 개인번호→구역은 공개 문서에 두지 않음(명단은 봉사자만)
             return b.commit().then(function () {
               cache.roster = { people: people };
               return { count: rows.length, duplicates: dup };
