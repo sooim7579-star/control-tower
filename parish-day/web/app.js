@@ -193,15 +193,32 @@
       var byId = {};
       b.roster.forEach(function (p) { byId[p.id] = p; });
 
+      function radioList() {   // PC·노트북: 행사를 라디오 버튼으로 모두 펼침(오늘 행사 맨 위)
+        var list = progs.slice().sort(function (a, c) { return (c.date === b.today) - (a.date === b.today); });
+        return '<div class="pradio" role="radiogroup" aria-label="체크할 행사">' + list.map(function (x) {
+          return '<button type="button" role="radio" tabindex="-1" aria-checked="' + (x.id === pid) + '" data-p="' + esc(x.id) + '" class="' + (x.id === pid ? 'on' : '') + '"><i></i><span>' + esc(pLabel(x)) +
+            (x.date === b.today ? ' <em>오늘</em>' : '') + '</span><b>' + x.points + '점</b></button>';
+        }).join('') + '</div>';
+      }
       function prog() { var o = null; progs.forEach(function (p) { if (p.id === pid) o = p; }); return o; }
       function render() {
         var p = prog();
         $app.innerHTML = '<div class="wrap xl scan"><div class="top"><small>지금 체크하는 프로그램</small>' +
-          '<select id="psel" class="inp" style="margin:6px 0 0;width:calc(100% - 64px);background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.25);font-weight:700">' +
+          (isPC ? '<h1 id="ptitle">' + esc(pLabel(p)) + ' <span style="opacity:.7;font-size:18px">' + p.points + '점</span></h1>' : '') +
+          '<select id="psel" class="inp' + (isPC ? ' pc-hide' : '') + '" style="margin:6px 0 0;width:calc(100% - 64px);background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.25);font-weight:700">' +
           progs.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === pid ? ' selected' : '') + ' style="color:#000">' + esc(pLabel(x)) + ' (' + x.points + '점' + (x.repeat ? '·매번' : '') + ')</option>'; }).join('') +
           '</select><a class="back" href="#/">처음</a></div>' +
-          '<div class="scanlay"><div class="scol"><div class="tabs"><button data-t="cam" class="' + (tab === 'cam' ? 'on' : '') + '">폰 카메라</button><button data-t="dev" class="' + (tab === 'dev' ? 'on' : '') + '">스캐너 기기</button><button data-t="name" class="' + (tab === 'name' ? 'on' : '') + '">이름 찾기</button><button data-t="num" class="' + (tab === 'num' ? 'on' : '') + '">번호 입력</button></div>' +
+          '<div class="scanlay"><div class="scol">' + (isPC ? radioList() : '') + '<div class="tabs"><button data-t="cam" class="' + (tab === 'cam' ? 'on' : '') + '">폰 카메라</button><button data-t="dev" class="' + (tab === 'dev' ? 'on' : '') + '">스캐너 기기</button><button data-t="name" class="' + (tab === 'name' ? 'on' : '') + '">이름 찾기</button><button data-t="num" class="' + (tab === 'num' ? 'on' : '') + '">번호 입력</button></div>' +
           '<div id="pane"></div></div><div class="body side"><div class="big" id="big"></div><div class="card"><h2>방금 체크 <small id="rcnt">잘못 찍었으면 취소</small></h2><div id="recent"><p class="muted">아직 없어요.</p></div></div></div></div></div>';
+        Array.prototype.forEach.call(document.querySelectorAll('.pradio button'), function (btn) {
+          btn.onclick = function () {
+            pid = btn.getAttribute('data-p'); LS.set('pid', pid); LS.set('pidDay', b.today); btn.blur();
+            document.getElementById('psel').value = pid;
+            var pt = document.getElementById('ptitle'); if (pt) pt.innerHTML = esc(pLabel(prog())) + ' <span style="opacity:.7;font-size:18px">' + prog().points + '점</span>';
+            Array.prototype.forEach.call(document.querySelectorAll('.pradio button'), function (x) { x.classList.toggle('on', x.getAttribute('data-p') === pid); x.setAttribute('aria-checked', x.getAttribute('data-p') === pid); });
+            renderBig();
+          };
+        });
         document.getElementById('psel').onchange = function (e) { pid = e.target.value; LS.set('pid', pid); LS.set('pidDay', b.today); toast('', prog().name, '이 프로그램으로 체크해요', 1500); };
         Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), function (btn) {
           btn.onclick = function () { tab = btn.getAttribute('data-t'); LS.set(tabKey, tab); offPane(); render(); };

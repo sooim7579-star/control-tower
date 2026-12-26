@@ -264,3 +264,14 @@ label.chk input{margin-top:3px;width:18px;height:18px;flex:none}
   .home .menu a:last-child:nth-child(6){grid-column:span 3;flex-direction:row;align-items:center;justify-content:flex-start;min-height:auto;padding:20px 26px}
   .home .menu a:last-child:nth-child(6) b{margin-top:0}
 }
+
+/* PC 행사 라디오 */
+.pradio{padding:12px 14px 6px;display:flex;flex-direction:column;gap:6px;max-height:calc(100vh - 330px);overflow:auto;border-bottom:1px solid var(--line)}
+.pradio button{display:flex;align-items:center;gap:10px;text-align:left;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:#fff;font-size:15px;color:var(--txt)}
+.pradio button i{width:18px;height:18px;border-radius:50%;border:2px solid #b8c1d4;flex:none}
+.pradio button span{flex:1}.pradio button b{font-size:13px;color:var(--sub)}
+.pradio button em{font-style:normal;font-size:11px;background:var(--green);color:#fff;border-radius:99px;padding:1px 7px;margin-left:4px}
+.pradio button.on{border-color:var(--blue);background:#eef3ff;font-weight:900}
+.pradio button.on i{border:6px solid var(--blue)}
+.pradio button.on b{color:var(--blue)}
+@media (min-width:1000px){ .scan .top select.pc-hide{display:none} }
