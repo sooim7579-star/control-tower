@@ -81,10 +81,16 @@
   function cleanup() {
     state.timers.forEach(clearInterval); state.timers = [];
     if (state.keyHandler) { document.removeEventListener('keydown', state.keyHandler, true); state.keyHandler = null; }
+    if (state.visHandler) { document.removeEventListener('visibilitychange', state.visHandler); state.visHandler = null; }
+    if (state.wake) { try { state.wake.release(); } catch (e) {} state.wake = null; }
+    stopScanner();
+  }
+  function stopScanner() {
     if (state.scanner) {
       var sc = state.scanner; state.scanner = null;
-      try { sc.stop().then(function () { sc.clear(); }).catch(function () {}); } catch (e) {}
+      try { state.stopP = sc.stop().then(function () { sc.clear(); }).catch(function () {}); } catch (e) {}
     }
+    return state.stopP || Promise.resolve();
   }
   // 현장 바코드 기기(USB·블루투스)는 키보드처럼 글자를 치고 Enter를 누름.
   // 한글 입력 상태여도 QR 주소가 깨지지 않게 '누른 자판 위치(e.code)'로 글자를 되살림.
@@ -198,7 +204,7 @@
           '<div id="pane"></div></div><div class="body side"><div class="big" id="big"></div><div class="card"><h2>방금 체크 <small id="rcnt">잘못 찍었으면 취소</small></h2><div id="recent"><p class="muted">아직 없어요.</p></div></div></div></div></div>';
         document.getElementById('psel').onchange = function (e) { pid = e.target.value; LS.set('pid', pid); LS.set('pidDay', b.today); toast('', prog().name, '이 프로그램으로 체크해요', 1500); };
         Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), function (btn) {
-          btn.onclick = function () { tab = btn.getAttribute('data-t'); LS.set(tabKey, tab); cleanup(); render(); };
+          btn.onclick = function () { tab = btn.getAttribute('data-t'); LS.set(tabKey, tab); offPane(); render(); };
         });
         renderPane();
         renderRecent();
@@ -273,11 +279,15 @@
         }
         doCheck(t, how || '봉사자 바코드');
       }
+      function offPane() {   // 탭을 바꿀 때: 카메라·스캐너 듣기만 끔(화면 켜두기·다시 켜기는 유지)
+        if (state.keyHandler) { document.removeEventListener('keydown', state.keyHandler, true); state.keyHandler = null; }
+        stopScanner();
+      }
       function renderPane() {
         var pane = document.getElementById('pane');
         if (tab === 'cam') {
           pane.innerHTML = '<div class="cam"><div id="reader"></div><p class="camhint" id="camhint">카메라를 켜는 중… 이름표 바코드를 네모 안에 맞춰 주세요</p></div>';
-          loadScript('vendor/html5-qrcode.min.js').then(function () {
+          (state.stopP || Promise.resolve()).then(function () { return loadScript('vendor/html5-qrcode.min.js'); }).then(function () {
             var H = window.Html5Qrcode, F = window.Html5QrcodeSupportedFormats;
             var sc = new H('reader', { formatsToSupport: [F.CODE_128, F.QR_CODE, F.CODE_39, F.CODE_93, F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E, F.ITF, F.CODABAR], useBarCodeDetectorIfSupported: true, verbose: false });
             state.scanner = sc;
@@ -290,9 +300,13 @@
             });
           }).catch(function (e) {
             var h = document.getElementById('camhint');
-            if (h && isPC) { h.innerHTML = '이 컴퓨터에서는 카메라를 켤 수 없어요.<br>바코드 기기는 "스캐너 기기" 탭에서 찍어 주세요.' + '<button class="btn" id="todev" style="margin-top:10px">스캐너 기기로 찍기</button>'; document.getElementById('todev').onclick = function () { tab = 'dev'; LS.set(tabKey, tab); cleanup(); render(); }; return; }
-            if (h) h.innerHTML = '카메라 화면을 켤 수 없어요. 아래 버튼으로 바코드를 사진으로 찍어도 돼요.<br>(또는 "이름 찾기"·"번호 입력")' +
-              '<label class="btn" style="margin-top:10px;display:block">📷 바코드 사진 찍기<input type="file" accept="image/*" capture="environment" id="snap" style="display:none"></label>';
+            if (h && !isPC) {
+              h.innerHTML = '카메라를 켜지 못했어요. 아래 버튼을 눌러 다시 켜 주세요.<br><span style="opacity:.75">(처음이면 "카메라 허용"을 눌러 주세요)</span>' +
+                '<button class="btn" id="camretry" style="margin-top:10px">📷 카메라 다시 켜기</button>' +
+                '<label style="display:inline-block;margin-top:12px;font-size:12px;opacity:.8;text-decoration:underline;cursor:pointer">그래도 안 되면 바코드를 사진으로 찍기<input type="file" accept="image/*" capture="environment" id="snap" style="display:none"></label>';
+              document.getElementById('camretry').onclick = function () { stopScanner(); renderPane(); };
+            }
+            if (h && isPC) { h.innerHTML = '이 컴퓨터에서는 카메라를 켤 수 없어요.<br>바코드 기기는 "스캐너 기기" 탭에서 찍어 주세요.' + '<button class="btn" id="todev" style="margin-top:10px">스캐너 기기로 찍기</button>'; document.getElementById('todev').onclick = function () { tab = 'dev'; LS.set(tabKey, tab); offPane(); render(); }; return; }
             var snap = document.getElementById('snap');
             if (snap) snap.onchange = function () {
               var f = snap.files && snap.files[0]; if (!f) return;
@@ -334,6 +348,19 @@
           num.focus();
         }
       }
+      // 화면이 저절로 꺼지지 않게 하고, 다른 앱에 갔다 오거나 화면을 껐다 켜면 카메라를 다시 켬
+      function keepAwake() {
+        if (!navigator.wakeLock || document.visibilityState !== 'visible') return;
+        navigator.wakeLock.request('screen').then(function (w) { state.wake = w; }).catch(function () {});
+      }
+      state.visHandler = function () {
+        if (location.hash.indexOf('#/scan') !== 0) return;
+        if (document.visibilityState === 'hidden') { if (tab === 'cam') stopScanner(); return; }
+        keepAwake();
+        if (tab === 'cam') { stopScanner(); renderPane(); }
+      };
+      document.addEventListener('visibilitychange', state.visHandler);
+      keepAwake();
       render();
     }, '#/scan');
   }
