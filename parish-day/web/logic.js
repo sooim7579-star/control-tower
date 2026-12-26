@@ -288,6 +288,7 @@ var PD = (function () {
     var inv = { add: ch.rm, rm: ch.add, drawAdd: ch.drawRm, drawRm: ch.drawAdd };
     if (ch.roster) { inv.roster = {}; Object.keys(ch.roster).forEach(function (id) { inv.roster[id] = rById[id] || null; }); }
     if (ch.rosterSet) inv.rosterSet = roster;
+    if (ch.progSet) { inv.progSet = db.rows('programs'); db.replaceAll('programs', ch.progSet); }
     var rmK = {}; ch.rm.forEach(function (r) { rmK[attKey(r)] = 1; });
     var att = db.rows('att').filter(function (r) { return !rmK[attKey(r)]; });
     var have = {}; att.forEach(function (r) { have[attKey(r)] = 1; });
@@ -540,7 +541,19 @@ var PD = (function () {
       });
       // 지운 프로그램은 기록 보존을 위해 '사용 안 함'으로 남김
       old.forEach(function (p) { if (!seen[p.id]) rows.push([p.id, p.name, p.points, p.token, 'N', p.date, p.repeat ? 'Y' : 'N', p.required ? 'Y' : 'N', p.note, p.coupon ? 'Y' : 'N', p.couponText]); });
-      db.replaceAll('programs', rows);
+      var dl = [], ob = {};
+      old.forEach(function (p) { ob[p.id] = p; });
+      rows.forEach(function (r) {
+        var q = ob[r[0]], on = r[4] !== 'N';
+        if (!q) { if (on) dl.push('추가 ' + r[1]); return; }
+        if (q.active && !on) { dl.push('뺌 ' + q.name); return; }
+        if (!q.active && on) dl.push('다시 켬 ' + r[1]);
+        if (q.name !== r[1]) dl.push(q.name + '→' + r[1]);
+        if (Number(q.points) !== Number(r[2])) dl.push(r[1] + ' ' + q.points + '→' + r[2] + '점');
+        if ((q.date || '') !== (r[5] || '')) dl.push(r[1] + ' 날짜 ' + (q.date || '없음') + '→' + (r[5] || '없음'));
+      });
+      var dtxt = dl.length ? dl.slice(0, 3).join(', ') + (dl.length > 3 ? ' 외 ' + (dl.length - 3) + '개' : '') : '';
+      demoCommit(db, { progSet: rows }, old.length && dtxt ? { kind: '행사', label: '행사 목록 고침: ' + dtxt, n: 1 } : null, now);
       return { programs: readPrograms(db) };
     }
 

@@ -248,7 +248,9 @@ var FBAPI = (function () {
     var inv = { add: ch.rm, rm: ch.add, drawAdd: ch.drawRm, drawRm: ch.drawAdd };
     if (ch.roster) { inv.roster = {}; Object.keys(ch.roster).forEach(function (id) { inv.roster[id] = people[id] || null; }); }
     if (ch.rosterSet) inv.rosterSet = people;
+    if (ch.cfgSet) { var cc = cache.cfg || {}; inv.cfgSet = { programs: cc.programs || [], active: cc.active || {}, repeat: cc.repeat || {} }; }
     var b = F.writeBatch(db), byShard = {};
+    if (ch.cfgSet) b.set(D('pub/config'), ch.cfgSet, { mergeFields: ['programs', 'active', 'repeat'] });
     ch.rm.forEach(function (r) { (byShard[r.s] = byShard[r.s] || {})[r.k] = null; });
     ch.add.forEach(function (r) { (byShard[r.s] = byShard[r.s] || {})[r.k] = cleanV(r.v); });
     Object.keys(byShard).forEach(function (sid) {
@@ -269,7 +271,7 @@ var FBAPI = (function () {
       tid = F.doc(F.collection(db, 'trash')).id;
       var parts = [], CH = 2000;
       for (var i = 0; i < inv.add.length; i += CH) parts.push({ add: inv.add.slice(i, i + CH) });
-      parts.push({ rm: inv.rm.map(function (r) { return { s: r.s, k: r.k }; }), roster: inv.roster || null, rosterSet: inv.rosterSet || null, drawAdd: inv.drawAdd, drawRm: inv.drawRm.map(function (x) { return { doc: x.doc }; }) });
+      parts.push({ rm: inv.rm.map(function (r) { return { s: r.s, k: r.k }; }), roster: inv.roster || null, rosterSet: inv.rosterSet || null, cfgSet: inv.cfgSet || null, drawAdd: inv.drawAdd, drawRm: inv.drawRm.map(function (x) { return { doc: x.doc }; }) });
       parts.forEach(function (pt, i) { b.set(D('trashp/' + tid + '_' + i), pt); });
       b.set(D('trash/' + tid), { at: F.serverTimestamp(), kind: meta.kind, label: meta.label, n: meta.n || 0, parts: parts.length });
     }
@@ -277,8 +279,23 @@ var FBAPI = (function () {
       if (!cache.roster) cache.roster = { people: {} };
       if (ch.rosterSet) cache.roster.people = ch.rosterSet;
       else if (ch.roster) Object.keys(ch.roster).forEach(function (id) { if (ch.roster[id] === null) delete cache.roster.people[id]; else cache.roster.people[id] = ch.roster[id]; });
+      if (ch.cfgSet) return loadCfg(true).then(function () { return { ok: true, trash: tid }; });
       return { ok: true, trash: tid };
     });
+  }
+  function progDiff(oldL, newL) {   // 휴지통에 보일 행사 목록 바뀐 내용
+    var o = {}, out = [];
+    oldL.forEach(function (p) { o[p.id] = p; });
+    newL.forEach(function (p) {
+      var q = o[p.id];
+      if (!q) { if (p.active !== false) out.push('추가 ' + p.name); return; }
+      if (q.active !== false && p.active === false) { out.push('뺌 ' + q.name); return; }
+      if (q.active === false && p.active !== false) out.push('다시 켬 ' + p.name);
+      if (q.name !== p.name) out.push(q.name + '→' + p.name);
+      if (Number(q.points) !== Number(p.points)) out.push(p.name + ' ' + q.points + '→' + p.points + '점');
+      if ((q.date || '') !== (p.date || '')) out.push(p.name + ' 날짜 ' + (q.date || '없음') + '→' + (p.date || '없음'));
+    });
+    return out.length ? out.slice(0, 3).join(', ') + (out.length > 3 ? ' 외 ' + (out.length - 3) + '개' : '') : '';
   }
   function trashList() {
     return F.getDocs(F.collection(db, 'trash')).then(function (qs) {
@@ -310,6 +327,7 @@ var FBAPI = (function () {
           if (x.rm) ch.rm = ch.rm.concat(x.rm);
           if (x.roster) ch.roster = x.roster;
           if (x.rosterSet) ch.rosterSet = x.rosterSet;
+          if (x.cfgSet) ch.cfgSet = x.cfgSet;
           if (x.drawAdd) ch.drawAdd = ch.drawAdd.concat(x.drawAdd);
           if (x.drawRm) ch.drawRm = ch.drawRm.concat(x.drawRm);
         });
@@ -610,13 +628,15 @@ var FBAPI = (function () {
             });
             old.forEach(function (p) { if (!seen[p.id]) { list.push({ id: p.id, name: p.name, points: p.points, active: false, date: p.date, repeat: p.repeat, required: p.required, note: p.note, coupon: p.coupon, couponText: p.couponText }); active[p.id] = false; repeat[p.id] = p.repeat; } });
             var b = F.writeBatch(db);
-            b.set(D('pub/config'), { programs: list, active: active, repeat: repeat }, { merge: true });
             b.set(D('priv/tokens'), tokens);
             Object.keys(tokens).forEach(function (id) { b.set(D('qr/' + tokens[id]), { prog: id }); });
+            var diff = progDiff(c.programs || [], list);
             return b.commit().then(function () {
               cache.tokens = tokens;
-              return loadCfg(true);
-            }).then(function (c2) { return { programs: programsOf(c2, tokens) }; });
+              cache.cfg = c;
+              // 행사 목록 바꾸기 전 모습은 휴지통에 남김(복원 가능). 처음 넣을 때(목록이 비었을 때)는 남기지 않음
+              return commitChange({ cfgSet: { programs: list, active: active, repeat: repeat } }, (c.programs || []).length && diff ? { kind: '행사', label: '행사 목록 고침: ' + diff, n: 1 } : null);
+            }).then(function () { return loadCfg(true); }).then(function (c2) { return { programs: programsOf(c2, tokens) }; });
           });
         }
         if (a === 'saveRoster') {
