@@ -435,7 +435,7 @@ var PD = (function () {
       return {
         attendance: readAtt(db).map(function (x) {
           var p = byId[x.id] || {}, pr = progs4[x.pid] || {};
-          return [x.ts, x.id, p.name || '', p.zone || '', pr.name || x.pid, pr.points || 0, x.method];
+          return [x.ts, x.id, p.name || '', p.zone || '', pr.name || x.pid, pr.points || 0, x.method, x.pid, x.date, p.ban || ''];
         })
       };
     }

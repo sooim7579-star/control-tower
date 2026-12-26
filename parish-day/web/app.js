@@ -417,38 +417,25 @@
   function shortName(n) { var a = String(n || '').replace(/\(.*?\)/g, '').replace(/\s+/g, ' ').trim(); var b = a.replace(/^50주년 기념음악회\s+/, '').replace(/\s*신청자$/, '').trim(); return b || a; }
   function datedOf(s) { return s.programs.filter(function (p) { return p.active && p.date && !p.repeat; }).sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; }); }
   function undatedOf(s) { return s.programs.filter(function (p) { return p.active && !(p.date && !p.repeat); }); }
-  function exportAll(s) {
-        api('export', codeReq()).then(function (r) {
-          var lines = [];
-          lines.push(['[개인 순위]']); lines.push(['순위', '개인번호', '이름', '구역', '점수', '참여 프로그램 수']);
-          s.people.forEach(function (p) { lines.push([p.rank, p.id, p.name, p.zone, p.points, p.count]); });
-          var dp = datedOf(s), up = undatedOf(s);
-          lines.push([]); lines.push(['[개인별 집계 — 날짜 있는 행사 ' + dp.length + '개 참여와 총점]']);
-          lines.push(['순위', '개인번호', '이름', '구역'].concat(dp.map(function (p) { return md(p.date) + ' ' + p.name; }), ['날짜 행사 참여 수'], up.map(function (p) { return p.name; }), ['총점']));
-          s.people.forEach(function (p) {
-            var d = {}; (p.done || []).forEach(function (x) { d[x] = 1; });
-            var n = dp.filter(function (x) { return d[x.id]; }).length;
-            lines.push([p.rank, p.id, p.name, p.zone].concat(dp.map(function (x) { return d[x.id] ? 'O' : ''; }), [n + '/' + dp.length], up.map(function (x) { return d[x.id] ? 'O' : ''; }), [p.points]));
-          });
-          lines.push([]); lines.push(['[구역 순위]']); lines.push(['순위', '구역', '점수', '참여 인원', '구역 인원']);
-          s.zones.forEach(function (z) { lines.push([z.rank, z.zone, z.points, z.participants, z.members]); });
-          lines.push([]); lines.push(['[프로그램별 인원]']); lines.push(['프로그램', '점수', '참여 인원']);
-          s.programs.forEach(function (p) { lines.push([pLabel(p), p.points, p.count]); });
-          lines.push([]); lines.push(['[경품 추첨 대상 (' + s.totals.drawRule + ')]']); lines.push(['개인번호', '이름', '구역', '추첨 당첨']);
-          s.completers.forEach(function (c) { lines.push([c.id, c.name, c.zone, c.drawn ? 'O' : '']); });
-          lines.push([]); lines.push(['[경품 추첨]']); lines.push(['시각', '등수', '개인번호', '이름', '구역']);
-          s.draws.forEach(function (d) { lines.push([d.ts, d.label, d.id, d.name, d.zone]); });
-          lines.push([]); lines.push(['[출석 기록 전체]']); lines.push(['시각', '개인번호', '이름', '구역', '프로그램', '점수', '방식']);
-          r.attendance.forEach(function (a) { lines.push(a); });
-          var csv = '\ufeff' + lines.map(function (l) {
-            return l.map(function (v) { v = String(v == null ? '' : v); if (/^[=+\-@]/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(',');
-          }).join('\r\n');
-          var a = document.createElement('a');
-          a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-          a.download = '50주년_출석통계_' + s.today + '.csv';
-          document.body.appendChild(a); a.click(); a.remove();
-        }).catch(function (e) { toast('bad', '내려받기 실패', e.message); });
-      }
+  function exportAll(s) {   // 진짜 엑셀(.xlsx): 요약 → 개인별 → 참여표 → 행사별 → 구역별 → 추첨 → 출석 기록
+    toast('', '엑셀 만드는 중…', '잠시만 기다려 주세요', 2500);
+    Promise.all([api('export', codeReq()), ensureBoot(), loadScript('vendor/exceljs.min.js'), loadScript('xlsxbook.js')]).then(function (res) {
+      var r = res[0], b = res[1], st = s.settings || {}, comp = {};
+      s.completers.forEach(function (c) { comp[c.id] = true; });
+      var wb = window.PDXLSX.workbook(window.ExcelJS, {
+        eventName: st.eventName, parishName: st.parishName, start: st.start, end: st.end, today: s.today,
+        drawRule: s.totals.drawRule, rosterCount: s.totals.rosterCount, roster: b.roster, programs: s.programs,
+        draws: s.draws || [], completerIds: comp, attendance: r.attendance,
+        appParticipants: s.totals.participants, appChecks: s.totals.totalChecks
+      });
+      return wb.xlsx.writeBuffer();
+    }).then(function (buf) {
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+      a.download = '50주년_출석통계_' + s.today + '.xlsx';
+      document.body.appendChild(a); a.click(); a.remove();
+    }).catch(function (e) { toast('bad', '내려받기 실패', e.message); });
+  }
 
   // ---------- 현황판 ----------
   function viewBoard() {

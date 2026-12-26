@@ -329,7 +329,7 @@ var FBAPI = (function () {
               return {
                 attendance: allAtt().sort(function (x, y) { return x.ts < y.ts ? -1 : 1; }).map(function (x) {
                   var p = people[x.id] || {}, pr = progs[x.pid] || {};
-                  return [x.ts, x.id, p.n || '', p.z || '', pr.name || x.pid, pr.points || 0, x.method];
+                  return [x.ts, x.id, p.n || '', p.z || '', pr.name || x.pid, pr.points || 0, x.method, x.pid, x.date, p.b || ''];
                 })
               };
             }
