@@ -76,12 +76,24 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // 휴지통: 지우거나 고친 것을 30일 보관(복원용). 관리자만.
+    match /trash/{id} {
+      allow read, write: if isAdmin();
+    }
+    match /trashp/{id} {
+      allow read, write: if isAdmin();
+    }
+
     // 출석 기록: 64개 묶음 문서. 칸 이름 '개인번호__프로그램ID', 값 {p,g,t,b}.
     // 한 번 들어간 칸은 다시 쓸 수 없음(중복 출석 방지). 지우기는 봉사자 취소만.
     match /sc/{s} {
       allow read: if isStaff() || qrOpen();
       allow create, delete: if isAdmin();
-      allow update: if addOk() || removeOk();
+      allow update: if adminFix() || addOk() || removeOk();
+    }
+    // 관리자 자료 고치기·지우기·복원: fx 칸에 지금 시각을 같이 써야 함(출석 찍기와 구분 → 관리자 폰도 중복 출석은 막힘)
+    function adminFix() {
+      return request.resource.data.get('fx', null) == request.time && isAdmin();
     }
     function addOk() {
       let d = request.resource.data;

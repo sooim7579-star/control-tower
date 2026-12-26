@@ -17,7 +17,7 @@
 var FBAPI = (function () {
   'use strict';
   var SHARDS = 64;
-  var KEYS_META = { last: 1, lh: 1, lt: 1 };
+  var KEYS_META = { last: 1, lh: 1, lt: 1, fx: 1 };
   var F = null, db = null, auth = null, ready = null;
   var cache = { cfg: null, roster: null, tokens: null, shards: {}, draws: [], subs: [], live: false, rankAt: 0 };
 
@@ -97,7 +97,7 @@ var FBAPI = (function () {
       var v = shardData[k];
       if (!v || !v.p) return;
       var t = v.t && v.t.toDate ? v.t.toDate() : new Date();
-      out.push({ ts: kstStamp(t), date: kstDate(t), id: v.p, pid: v.g, method: v.b || '' });
+      out.push({ ts: kstStamp(t), date: kstDate(t), id: v.p, pid: v.g, method: v.b || '', key: k });
     });
     return out;
   }
@@ -217,6 +217,208 @@ var FBAPI = (function () {
       done[a.pid][k] = true; points += pr.points;
     });
     return { points: points, stamps: PD.stampsOf(progs, done) };
+  }
+
+
+  // ---------- 자료 고치기·지우기·휴지통 (관리자) ----------
+  // 바꾸기 하나 = { add:[{s,k,v}] 넣을 출석, rm:[{s,k,v}] 뺄 출석, roster:{번호: 새값|null}, rosterSet: 명단 통째, drawAdd:[{doc,data}], drawRm:[{doc,data}] }
+  // 실행하면서 거꾸로 되돌리는 바꾸기를 휴지통(trash)에 같이 저장 → 복원은 그걸 그대로 실행
+  function findRecs(pred) {
+    var out = [];
+    Object.keys(cache.shards).forEach(function (sid) {
+      var d = cache.shards[sid] || {};
+      Object.keys(d).forEach(function (k) {
+        if (KEYS_META[k]) return;
+        var v = d[k];
+        if (v && v.p && pred(k, v)) out.push({ s: sid, k: k, v: v });
+      });
+    });
+    return out;
+  }
+  function newRec(id, prog, t, method) {
+    var v = { p: id, g: prog.id, t: t, b: method }, k = id + '__' + prog.id;
+    if (prog.repeat) { v.d = Number(kstDate(t.toDate()).replace(/-/g, '')); k += '__' + v.d; }
+    return { s: shardOf(id), k: k, v: v };
+  }
+  function hasKey(k, id) { var d = cache.shards[shardOf(id)] || {}; return !!d[k]; }
+  function cleanV(v) { var o = {}; Object.keys(v).forEach(function (x) { if (v[x] !== undefined) o[x] = v[x]; }); return o; }
+  function commitChange(ch, meta) {
+    ch.add = ch.add || []; ch.rm = ch.rm || []; ch.drawAdd = ch.drawAdd || []; ch.drawRm = ch.drawRm || [];
+    var people = (cache.roster && cache.roster.people) || {};
+    var inv = { add: ch.rm, rm: ch.add, drawAdd: ch.drawRm, drawRm: ch.drawAdd };
+    if (ch.roster) { inv.roster = {}; Object.keys(ch.roster).forEach(function (id) { inv.roster[id] = people[id] || null; }); }
+    if (ch.rosterSet) inv.rosterSet = people;
+    var b = F.writeBatch(db), byShard = {};
+    ch.rm.forEach(function (r) { (byShard[r.s] = byShard[r.s] || {})[r.k] = null; });
+    ch.add.forEach(function (r) { (byShard[r.s] = byShard[r.s] || {})[r.k] = cleanV(r.v); });
+    Object.keys(byShard).forEach(function (sid) {
+      var args = [D('sc/' + sid), 'fx', F.serverTimestamp()];   // fx = 관리자 고치기 표시(보안 규칙이 확인)
+      Object.keys(byShard[sid]).forEach(function (k) { args.push(new F.FieldPath(k), byShard[sid][k] === null ? F.deleteField() : byShard[sid][k]); });
+      b.update.apply(b, args);
+    });
+    if (ch.rosterSet) b.set(D('priv/roster'), { people: ch.rosterSet });
+    else if (ch.roster && Object.keys(ch.roster).length) {
+      var ra = [D('priv/roster')];
+      Object.keys(ch.roster).forEach(function (id) { ra.push(new F.FieldPath('people', id), ch.roster[id] === null ? F.deleteField() : ch.roster[id]); });
+      b.update.apply(b, ra);
+    }
+    ch.drawRm.forEach(function (x) { b.delete(D('draws/' + x.doc)); });
+    ch.drawAdd.forEach(function (x) { b.set(D('draws/' + x.doc), x.data); });
+    var tid = null;
+    if (meta) {
+      tid = F.doc(F.collection(db, 'trash')).id;
+      var parts = [], CH = 2000;
+      for (var i = 0; i < inv.add.length; i += CH) parts.push({ add: inv.add.slice(i, i + CH) });
+      parts.push({ rm: inv.rm.map(function (r) { return { s: r.s, k: r.k }; }), roster: inv.roster || null, rosterSet: inv.rosterSet || null, drawAdd: inv.drawAdd, drawRm: inv.drawRm.map(function (x) { return { doc: x.doc }; }) });
+      parts.forEach(function (pt, i) { b.set(D('trashp/' + tid + '_' + i), pt); });
+      b.set(D('trash/' + tid), { at: F.serverTimestamp(), kind: meta.kind, label: meta.label, n: meta.n || 0, parts: parts.length });
+    }
+    return b.commit().then(function () {
+      if (!cache.roster) cache.roster = { people: {} };
+      if (ch.rosterSet) cache.roster.people = ch.rosterSet;
+      else if (ch.roster) Object.keys(ch.roster).forEach(function (id) { if (ch.roster[id] === null) delete cache.roster.people[id]; else cache.roster.people[id] = ch.roster[id]; });
+      return { ok: true, trash: tid };
+    });
+  }
+  function trashList() {
+    return F.getDocs(F.collection(db, 'trash')).then(function (qs) {
+      var cut = Date.now() - 30 * 864e5, old = [], items = [];
+      qs.docs.forEach(function (d) {
+        var x = d.data({ serverTimestamps: 'estimate' }), t = x.at && x.at.toDate ? x.at.toDate() : new Date();
+        if (t.getTime() < cut) old.push({ id: d.id, parts: x.parts || 0 });
+        else items.push({ tid: d.id, ts: kstStamp(t), ms: t.getTime(), kind: x.kind, label: x.label, n: x.n || 0 });
+      });
+      if (old.length) {   // 30일 지난 것은 비움
+        var b = F.writeBatch(db);
+        old.slice(0, 40).forEach(function (o) { b.delete(D('trash/' + o.id)); for (var i = 0; i < o.parts; i++) b.delete(D('trashp/' + o.id + '_' + i)); });
+        b.commit().catch(function () {});
+      }
+      return items.sort(function (a, c) { return c.ms - a.ms; });
+    });
+  }
+  function restoreOne(tid) {
+    return F.getDoc(D('trash/' + tid)).then(function (t) {
+      if (!t.exists()) throw err('휴지통에 없는 항목이에요. 이미 복원했을 수 있어요.');
+      var n = t.data().parts || 0, ps = [];
+      for (var i = 0; i < n; i++) ps.push(F.getDoc(D('trashp/' + tid + '_' + i)));
+      return Promise.all(ps).then(function (docs) {
+        var ch = { add: [], rm: [], drawAdd: [], drawRm: [] };
+        docs.forEach(function (d) {
+          if (!d.exists()) return;
+          var x = d.data();
+          if (x.add) ch.add = ch.add.concat(x.add);
+          if (x.rm) ch.rm = ch.rm.concat(x.rm);
+          if (x.roster) ch.roster = x.roster;
+          if (x.rosterSet) ch.rosterSet = x.rosterSet;
+          if (x.drawAdd) ch.drawAdd = ch.drawAdd.concat(x.drawAdd);
+          if (x.drawRm) ch.drawRm = ch.drawRm.concat(x.drawRm);
+        });
+        return commitChange(ch, null).then(function () {
+          var b = F.writeBatch(db);
+          b.delete(D('trash/' + tid));
+          for (var i = 0; i < n; i++) b.delete(D('trashp/' + tid + '_' + i));
+          return b.commit();
+        });
+      });
+    });
+  }
+  function personName(id) { var p = ((cache.roster && cache.roster.people) || {})[id]; return p ? p.n : id; }
+  function fixAction(a, req) {
+    var progs = programsOf(cache.cfg), pById = {};
+    progs.forEach(function (p) { pById[p.id] = p; });
+    var people = (cache.roster && cache.roster.people) || {};
+    function recLabel(r) { var pr = pById[r.v.g]; return personName(r.v.p) + ' · ' + (pr ? (pr.date ? Number(pr.date.slice(5, 7)) + '/' + Number(pr.date.slice(8, 10)) + ' ' : '') + pr.name : r.v.g); }
+    if (a === 'records') {
+      return trashList().then(function (tr) {
+        return { attendance: allAtt().sort(function (x, y) { return x.ts < y.ts ? 1 : -1; }), draws: cache.draws.map(function (d) { return { ts: d.ts, label: d.label, id: d.id, name: d.name, zone: d.zone, key: d._doc }; }), trash: tr };
+      });
+    }
+    if (a === 'delAtt') {
+      var want = {}; (req.keys || []).forEach(function (k) { want[k] = 1; });
+      var rs = findRecs(function (k) { return want[k]; });
+      if (!rs.length) throw err('지울 출석 기록을 찾지 못했어요.');
+      return commitChange({ rm: rs }, { kind: '출석', label: rs.length === 1 ? recLabel(rs[0]) : recLabel(rs[0]) + ' 외 ' + (rs.length - 1) + '건', n: rs.length });
+    }
+    if (a === 'addAtt') {
+      var id = PD.personKey(req.personId), pr = pById[s(req.pid)], dt = s(req.date);
+      if (!people[id]) throw err('명단에 없는 번호예요: ' + id);
+      if (!pr) throw err('행사를 골라 주세요.');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dt)) throw err('날짜를 골라 주세요.');
+      var r = newRec(id, pr, F.Timestamp.fromDate(new Date(dt + 'T12:00:00+09:00')), '관리자 추가');
+      if (hasKey(r.k, id)) throw err('이미 이 행사 출석이 있어요.');
+      return commitChange({ add: [r] }, { kind: '출석', label: recLabel(r) + ' 추가', n: 1 });
+    }
+    if (a === 'moveAtt') {
+      var o = findRecs(function (k) { return k === s(req.key); })[0], np = pById[s(req.pid)];
+      if (!o) throw err('출석 기록을 찾지 못했어요.');
+      if (!np) throw err('행사를 골라 주세요.');
+      var nr = newRec(o.v.p, np, o.v.t, o.v.b || '관리자 추가');
+      if (nr.k === o.k) return { ok: true };
+      if (hasKey(nr.k, o.v.p)) throw err('이미 그 행사 출석이 있어요.');
+      return commitChange({ rm: [o], add: [nr] }, { kind: '출석', label: recLabel(o) + ' → ' + np.name, n: 1 });
+    }
+    if (a === 'wipeAtt') {
+      var uid = auth.currentUser.uid;
+      return F.setDoc(D('admins/' + uid), { pin: s(req.pin2), at: F.serverTimestamp() }).catch(function (e) {
+        if (denied(e)) throw err('관리자 비밀번호가 맞지 않아요.');
+        throw e;
+      }).then(function () {
+        var all = findRecs(function () { return true; });
+        var dr = req.alsoDraws ? cache.draws.map(function (d) { return { doc: d._doc, data: { at: F.Timestamp.fromDate(new Date(d.ts.replace(' ', 'T') + '+09:00')), label: d.label, id: d.id, name: d.name, zone: d.zone } }; }) : [];
+        if (!all.length && !dr.length) throw err('지울 기록이 없어요.');
+        return commitChange({ rm: all, drawRm: dr }, { kind: '출석', label: '출석 ' + all.length + '건 모두 지움' + (dr.length ? ' (추첨 ' + dr.length + '건 함께)' : ''), n: all.length });
+      });
+    }
+    if (a === 'delDraw') {
+      var d0 = cache.draws.filter(function (d) { return d._doc === s(req.key); })[0];
+      if (!d0) throw err('추첨 기록을 찾지 못했어요.');
+      return commitChange({ drawRm: [{ doc: d0._doc, data: { at: F.Timestamp.fromDate(new Date(d0.ts.replace(' ', 'T') + '+09:00')), label: d0.label, id: d0.id, name: d0.name, zone: d0.zone } }] }, { kind: '추첨', label: d0.label + ' ' + d0.name, n: 1 });
+    }
+    if (a === 'savePerson') {
+      var oldId = PD.personKey(req.oldId), nid = PD.personKey(req.id), nm = s(req.name);
+      if (!nid || !nm) throw err('이름과 개인번호를 넣어 주세요.');
+      if (/[\/.]|__/.test(nid)) throw err('개인번호에 / . __ 는 쓸 수 없어요.');
+      if (nid !== oldId && people[nid]) throw err('이미 명단에 있는 번호예요: ' + nid);
+      if (oldId && !people[oldId]) throw err('명단에서 찾을 수 없어요.');
+      return personHash(nid, nm).then(function (h) {
+        var e = { n: nm, z: s(req.zone), h: h }; if (s(req.ban)) e.b = s(req.ban);
+        var ch = { roster: {} }; ch.roster[nid] = e;
+        var label;
+        if (!oldId) label = nm + ' 명단에 추가';
+        else {
+          var before = people[oldId], diff = [];
+          if (before.n !== nm) diff.push(before.n + '→' + nm);
+          if (oldId !== nid) diff.push('번호 ' + oldId + '→' + nid);
+          if ((before.z || '') !== s(req.zone)) diff.push((before.z || '구역 없음') + '→' + (s(req.zone) || '구역 없음'));
+          if ((before.b || '') !== s(req.ban)) diff.push((before.b || '반 없음') + '→' + (s(req.ban) || '반 없음'));
+          label = before.n + ' 고침' + (diff.length ? ' (' + diff.join(', ') + ')' : '');
+          if (oldId !== nid) {
+            ch.roster[oldId] = null;
+            var mv = findRecs(function (k, v) { return v.p === oldId; });
+            ch.rm = mv;
+            ch.add = mv.map(function (r) { return newRec(nid, pById[r.v.g] || { id: r.v.g, repeat: !!r.v.d }, r.v.t, r.v.b); });
+          }
+        }
+        return commitChange(ch, { kind: '신자', label: label, n: 1 });
+      });
+    }
+    if (a === 'removePerson') {
+      var rid = PD.personKey(req.id);
+      if (!people[rid]) throw err('명단에서 찾을 수 없어요.');
+      var mine = findRecs(function (k, v) { return v.p === rid; });
+      var chr = { roster: {}, rm: mine }; chr.roster[rid] = null;
+      return commitChange(chr, { kind: '신자', label: people[rid].n + ' 명단에서 뺌' + (mine.length ? ' (출석 ' + mine.length + '건 함께)' : ''), n: 1 });
+    }
+    if (a === 'trashList') return trashList().then(function (t) { return { trash: t }; });
+    if (a === 'restore') {
+      var ids = (req.tids || []).slice(), done = 0;
+      function next() {
+        if (!ids.length) return Promise.resolve({ restored: done });
+        return restoreOne(ids.shift()).then(function () { done++; return next(); });
+      }
+      return next();
+    }
+    return null;
   }
 
   // ---------- 요청 처리 (Apps Script 서버와 같은 모양으로 돌려줌) ----------
@@ -346,6 +548,10 @@ var FBAPI = (function () {
           });
         }
         if (!isAdmin) throw err('관리자 비밀번호가 맞지 않아요.');
+        if (['records', 'delAtt', 'addAtt', 'moveAtt', 'wipeAtt', 'delDraw', 'savePerson', 'removePerson', 'trashList', 'restore'].indexOf(a) >= 0) {
+          var base2 = cache.roster ? Promise.resolve() : F.getDoc(D('priv/roster')).then(function (r) { cache.roster = r.exists() ? r.data() : { people: {} }; });
+          return Promise.all([base2, loadCfg(), live()]).then(function () { return fixAction(a, req); });
+        }
         if (a === 'resetDraws') {
           return F.getDocs(F.collection(db, 'draws')).then(function (qs) {
             var b = F.writeBatch(db);
@@ -427,10 +633,14 @@ var FBAPI = (function () {
           return Promise.all(rows.map(function (r) { return personHash(r[0], r[1]); })).then(function (hs) {
             var people = {};
             rows.forEach(function (r, i) { people[r[0]] = { n: r[1], z: r[2], h: hs[i] }; if (r[3]) people[r[0]].b = r[3]; });
-            var b = F.writeBatch(db);
-            b.set(D('priv/roster'), { people: people });
-            b.update(D('pub/config'), { zones: F.deleteField() });   // 개인번호→구역은 공개 문서에 두지 않음(명단은 봉사자만)
-            return b.commit().then(function () {
+            // 이전 명단은 휴지통에 남김(복원 가능)
+            return F.getDoc(D('priv/roster')).then(function (old) {
+              cache.roster = old.exists() ? old.data() : { people: {} };
+              var oldN = Object.keys(cache.roster.people || {}).length;
+              return commitChange({ rosterSet: people }, oldN ? { kind: '명단', label: '엑셀 다시 올리기 전 명단 ' + oldN + '명', n: oldN } : null);
+            }).then(function () {
+              return F.setDoc(D('pub/config'), { zones: F.deleteField() }, { merge: true }).catch(function () {});   // 개인번호→구역은 공개 문서에 두지 않음
+            }).then(function () {
               cache.roster = { people: people };
               return { count: rows.length, duplicates: dup };
             });

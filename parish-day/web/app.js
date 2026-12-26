@@ -436,7 +436,7 @@
   function undatedOf(s) { return s.programs.filter(function (p) { return p.active && !(p.date && !p.repeat); }); }
   function exportAll(s) {   // 진짜 엑셀(.xlsx): 요약 → 개인별 → 참여표 → 행사별 → 구역별 → 추첨 → 출석 기록
     toast('', '엑셀 만드는 중…', '잠시만 기다려 주세요', 2500);
-    Promise.all([api('export', codeReq()), ensureBoot(), loadScript('vendor/exceljs.min.js'), loadScript('xlsxbook.js')]).then(function (res) {
+    return Promise.all([api('export', codeReq()), ensureBoot(), loadScript('vendor/exceljs.min.js'), loadScript('xlsxbook.js')]).then(function (res) {
       var r = res[0], b = res[1], st = s.settings || {}, comp = {};
       s.completers.forEach(function (c) { comp[c.id] = true; });
       var wb = window.PDXLSX.workbook(window.ExcelJS, {
@@ -451,7 +451,8 @@
       a.href = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
       a.download = '50주년_출석통계_' + s.today + '.xlsx';
       document.body.appendChild(a); a.click(); a.remove();
-    }).catch(function (e) { toast('bad', '내려받기 실패', e.message); });
+      return true;
+    }).catch(function (e) { toast('bad', '내려받기 실패', e.message); return false; });
   }
 
   // ---------- 현황판 ----------
@@ -602,7 +603,7 @@
           '<th class="sep">날짜 행사</th>' + (up.length ? '<th>기타 ' + up.length + '개</th>' : '') + '<th class="tot">총점</th></tr>' +
           vis.map(function (r) {
             var fl = N && r.n === N;
-            return '<tr' + (fl ? ' class="hi"' : '') + '><td><span class="rkn' + (r.p.rank <= 3 ? ' g' : '') + '">' + r.p.rank + '</span></td><td class="l nm"><b>' + esc(r.p.name) + '</b><small>' + esc(r.p.zone) + '</small></td>' +
+            return '<tr' + (fl ? ' class="hi"' : '') + '><td><span class="rkn' + (r.p.rank <= 3 ? ' g' : '') + '">' + r.p.rank + '</span></td><td class="l nm"><a href="#/fix?id=' + encodeURIComponent(r.p.id) + '" title="고치기·지우기 (관리자)"><b>' + esc(r.p.name) + '</b></a><small>' + esc(r.p.zone) + '</small></td>' +
               dp.map(function (x) { return '<td><span class="d' + (r.d[x.id] ? ' y' : '') + '"></span></td>'; }).join('') +
               '<td class="sep"><span class="cnt' + (fl ? ' full' : '') + '">' + r.n + '/' + N + '</span></td>' + (up.length ? '<td class="ex">' + exOf(r) + '</td>' : '') + '<td class="tot">' + fmt(r.p.points) + '점</td></tr>';
           }).join('') + '</table></div>' +
@@ -650,6 +651,7 @@
       var progs = PD.sortPrograms(b.programs.filter(function (p) { return p.active; })).map(function (p) { return { id: p.id, name: p.name, points: p.points, date: p.date, repeat: p.repeat, required: p.required, note: p.note, coupon: p.coupon, couponText: p.couponText }; });
       var st = b.settings;
       $app.innerHTML = '<div class="wrap xl admin"><div class="top"><small>관리자</small><h1>' + esc(st.eventName) + ' 설정</h1><a class="back" href="#/">처음</a></div><div class="body">' + demoNote() +
+        '<div class="card fixcard"><h2>자료 고치기 · 지우기 · 복원</h2><p class="muted">신자 정보, 출석 기록, 추첨 기록을 고치거나 지우고, 휴지통에서 되돌려요.</p><a class="btn" href="#/fix">자료 고치기 열기</a></div>' +
         '<div class="card"><h2>행사 정보</h2><label class="l">행사 이름</label><input class="inp" id="ev" value="' + esc(st.eventName) + '">' +
         '<label class="l">본당 이름</label><input class="inp" id="pa" value="' + esc(st.parishName) + '" placeholder="예: ○○본당">' +
         '<div class="row"><div><label class="l">시작 날짜</label><input class="inp" type="date" id="sd" value="' + esc(st.start) + '"></div><div><label class="l">끝 날짜</label><input class="inp" type="date" id="ed" value="' + esc(st.end) + '"></div></div>' +
@@ -664,7 +666,7 @@
         '<button class="btn ghost" id="addP">＋ 프로그램 추가</button><button class="btn ghost" id="preset50">본당 50주년 목록 넣기 (' + PD.PRESET_50.length + '개)</button><button class="btn dark" id="saveP">프로그램 저장</button>' +
         '<p class="muted" style="margin-top:8px"><b>매번</b>: 참여할 때마다 점수(하루 1번). <b>완주</b>: 경품 추첨 대상이 되려면 꼭 참여해야 하는 행사. 점수를 바꾸면 이미 한 출석도 새 점수로 다시 계산돼요. 지운 프로그램의 기록은 지워지지 않고 남아요.</p></div>' +
         '<div class="card"><h2>신자 명단 <small>지금 ' + fmt(b.roster.length) + '명</small></h2>' +
-        '<div class="note">엑셀(.xlsx)이나 CSV 파일을 올리면 명단 전체가 바뀌어요. 첫 줄에 <b>개인번호 · 이름 · 구역</b> 제목이 있으면 자동으로 찾아요.</div>' +
+        '<div class="note">엑셀(.xlsx)이나 CSV 파일을 올리면 명단 전체가 바뀌어요. <b>자료 고치기에서 손으로 고친 이름·구역도 엑셀 내용으로 덮어써져요.</b> 이전 명단은 휴지통에 남아 되돌릴 수 있어요. 첫 줄에 <b>개인번호 · 이름 · 구역</b> 제목이 있으면 자동으로 찾아요.</div>' +
         '<input type="file" id="file" accept=".xlsx,.xls,.csv" class="inp"><div id="preview"></div></div>' +
         '<div class="card"><h2>행사 코드 · 관리자 비밀번호 바꾸기</h2><div class="note">둘 다 새로 넣어 주세요(지금 값은 보안상 볼 수 없어요). 이미 들어와 있는 봉사자 폰은 그대로 쓸 수 있고, 새로 들어오는 사람만 새 코드가 필요해요.</div>' +
         '<div class="row"><div><label class="l">새 행사 코드 (숫자 6자리)</label><input class="inp" id="nc" inputmode="numeric" maxlength="6" autocomplete="off"></div><div><label class="l">새 관리자 비밀번호 (숫자 4~8자리)</label><input class="inp" id="np" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"></div></div>' +
@@ -955,6 +957,261 @@
   }
 
   // ---------- 라우터 ----------
+
+  // ---------- 관리자 › 자료 고치기 (신자·출석·행사·추첨·휴지통) ----------
+  function modal(html, onClose) {
+    var m = document.createElement('div'); m.className = 'mdl';
+    m.innerHTML = '<div class="mbox"><button class="mx" aria-label="닫기">✕</button>' + html + '</div>';
+    document.body.appendChild(m);
+    function close() { m.remove(); if (onClose) onClose(); }
+    m.querySelector('.mx').onclick = close;
+    m.addEventListener('click', function (e) { if (e.target === m) close(); });
+    return { el: m, close: function () { m.remove(); } };
+  }
+  function closeModals() { Array.prototype.forEach.call(document.querySelectorAll('.mdl'), function (m) { m.remove(); }); }
+  function viewFix(params) {
+    if (!LS.get('code', '')) return needCodeScreen('#/fix');
+    var tab = LS.get('fixTab', 'att'), data = null, b = null, sel = {}, f = { q: '', pid: '', date: '', pq: '', tk: '' }, shown = 100;
+    function pinScreen(msg) {
+      $app.innerHTML = '<div class="wrap"><div class="top"><small>관리자</small><h1>관리자 비밀번호</h1><a class="back" href="#/">처음</a></div><div class="body"><div class="card"><p class="muted">자료를 고치거나 지우려면 관리자 비밀번호가 필요해요.</p>' + (msg ? '<div class="note warn">' + esc(msg) + '</div>' : '') +
+        '<input class="inp" id="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="관리자 비밀번호"><button class="btn" id="ok">확인</button></div></div></div>';
+      document.getElementById('ok').onclick = function () { LS.set('pin', document.getElementById('pin').value.trim()); state.boot = null; viewFix(params); };
+    }
+    function load(after) {
+      return Promise.all([ensureBoot(true), api('records', codeReq())]).then(function (xs) {
+        b = xs[0]; data = xs[1];
+        if (!b.isAdmin) return pinScreen();
+        render(); if (after) after();
+      }).catch(function (e) { if (/비밀번호/.test(e.message)) pinScreen(e.message); else toast('bad', '불러오지 못했어요', e.message, 4000); });
+    }
+    function P() { var o = {}; b.programs.forEach(function (p) { o[p.id] = p; }); return o; }
+    function R() { var o = {}; b.roster.forEach(function (p) { o[p.id] = p; }); return o; }
+    function zb(p) { return p ? esc(p.zone) + (p.ban ? ' ' + esc(p.ban) : '') : '<span class="muted">명단에 없음</span>'; }
+    function short(ts) { return ts ? ts.slice(5, 16).replace(' ', ' ') : ''; }
+    function progOpts(cur) { return PD.sortPrograms(b.programs.filter(function (p) { return p.active || p.id === cur; })).map(function (p) { return '<option value="' + esc(p.id) + '"' + (p.id === cur ? ' selected' : '') + '>' + esc(pLabel(p)) + ' · ' + p.points + '점</option>'; }).join(''); }
+    function run(action, req, okMsg, after) {
+      return api(action, codeReq(req)).then(function (r) {
+        toast('', okMsg, '휴지통에서 30일 동안 되돌릴 수 있어요', 3000);
+        sel = {}; state.boot = null; return load(after).then(function () { return r; });
+      }).catch(function (e) { toast('bad', '안 됐어요', e.message, 4000); throw e; });
+    }
+    function render() {
+      var pr = P(), ro = R();
+      var tabs = [['person', '신자 명단 ' + fmt(b.roster.length)], ['att', '출석 기록 ' + fmt(data.attendance.length)], ['prog', '행사 ' + b.programs.filter(function (p) { return p.active; }).length], ['draw', '추첨 ' + data.draws.length], ['trash', '휴지통 ' + data.trash.length]];
+      var html = '<div class="wrap xl fix"><div class="top"><small>관리자</small><h1>자료 고치기</h1><a class="back" href="#/admin">관리자</a></div><div class="body">' + demoNote() +
+        '<div class="ftabs">' + tabs.map(function (t) { return '<button class="chip' + (tab === t[0] ? ' on' : '') + '" data-t="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div><div class="card" id="fbody"></div>' +
+        '<p class="muted">지우거나 고친 것은 휴지통에 30일 동안 남아요. 복원하면 점수·순위·구역 점수도 원래대로 돌아와요.</p></div></div>';
+      $app.innerHTML = html;
+      Array.prototype.forEach.call(document.querySelectorAll('.ftabs [data-t]'), function (el) { el.onclick = function () { tab = el.getAttribute('data-t'); LS.set('fixTab', tab); sel = {}; shown = 100; render(); }; });
+      var body = document.getElementById('fbody');
+      if (tab === 'att') attTab(body, pr, ro);
+      else if (tab === 'person') personTab(body, ro);
+      else if (tab === 'prog') progTab(body);
+      else if (tab === 'draw') drawTab(body);
+      else trashTab(body);
+    }
+    function attTab(body, pr, ro) {
+      var dates = {}; data.attendance.forEach(function (a) { dates[a.date] = 1; });
+      body.innerHTML = '<div class="frow"><input class="inp" id="fq" placeholder="이름·번호 찾기" value="' + esc(f.q) + '"><select class="inp" id="fp"><option value="">모든 행사</option>' + progOpts(f.pid) + '</select>' +
+        '<select class="inp" id="fd"><option value="">모든 날짜</option>' + Object.keys(dates).sort().reverse().map(function (d) { return '<option' + (d === f.date ? ' selected' : '') + '>' + d + '</option>'; }).join('') + '</select></div><div id="alist"></div>' +
+        '<div class="fbtns"><button class="btn dark" id="delSel" disabled>고른 기록 지우기</button><button class="btn ghost" id="addA">＋ 출석 추가</button><button class="btn ghost red" id="wipe">출석 모두 지우기</button></div>';
+      document.getElementById('fq').oninput = function () { f.q = this.value.trim(); shown = 100; list(); };
+      document.getElementById('fp').onchange = function () { f.pid = this.value; shown = 100; list(); };
+      document.getElementById('fd').onchange = function () { f.date = this.value; shown = 100; list(); };
+      function rows() {
+        var q = f.q.replace(/\s+/g, '');
+        return data.attendance.filter(function (a) {
+          if (f.pid && a.pid !== f.pid) return false;
+          if (f.date && a.date !== f.date) return false;
+          if (q) { var p = ro[a.id]; if (((p ? p.name : '') + a.id).replace(/\s+/g, '').indexOf(q) < 0) return false; }
+          return true;
+        });
+      }
+      function list() {
+        var l = rows(), vis = l.slice(0, shown);
+        var n = Object.keys(sel).length;
+        document.getElementById('alist').innerHTML = !l.length ? '<p class="muted" style="padding:14px 0">출석 기록이 없어요.</p>' :
+          '<div class="tw"><table class="ft"><tr><th><input type="checkbox" id="all"' + (n && n >= l.length ? ' checked' : '') + ' aria-label="모두 고르기"></th><th>시각</th><th class="l">이름</th><th>구역</th><th class="l">행사</th><th>점수</th><th>방식</th><th></th></tr>' +
+          vis.map(function (a, i) { var p = ro[a.id], g = pr[a.pid]; return '<tr><td><input type="checkbox" data-k="' + esc(a.key) + '"' + (sel[a.key] ? ' checked' : '') + '></td><td>' + esc(short(a.ts)) + '</td><td class="l"><a href="#" data-pe="' + esc(a.id) + '"><b>' + esc(p ? p.name : a.id) + '</b></a></td><td>' + zb(p) + '</td><td class="l">' + esc(g ? pLabel(g) : a.pid) + '</td><td>' + (g ? g.points : '') + '</td><td><span class="tag">' + esc(a.method || '') + '</span></td><td><button class="btn sm ghost red" data-del="' + i + '">삭제</button></td></tr>'; }).join('') + '</table></div>' +
+          '<p class="muted">' + fmt(l.length) + '건' + (l.length > vis.length ? ' 중 ' + fmt(vis.length) + '건 · <a href="#" id="more">더 보기</a>' : '') + '</p>';
+        var ds = document.getElementById('delSel'); ds.disabled = !n; ds.textContent = n ? '고른 ' + n + '건 지우기' : '고른 기록 지우기';
+        var all = document.getElementById('all');
+        if (all) all.onchange = function () { sel = {}; if (all.checked) l.forEach(function (a) { sel[a.key] = 1; }); list(); };
+        Array.prototype.forEach.call(document.querySelectorAll('#alist [data-k]'), function (c) { c.onchange = function () { var k = c.getAttribute('data-k'); if (c.checked) sel[k] = 1; else delete sel[k]; list(); }; });
+        Array.prototype.forEach.call(document.querySelectorAll('#alist [data-del]'), function (btn) {
+          btn.onclick = function () {
+            var a = vis[Number(btn.getAttribute('data-del'))], p = ro[a.id], g = pr[a.pid];
+            if (!confirm((p ? p.name : a.id) + ' · ' + (g ? pLabel(g) : a.pid) + ' 출석을 지울까요?\n휴지통에서 복원할 수 있어요.')) return;
+            btn.disabled = true;
+            run('delAtt', { keys: [a.key] }, '출석 1건을 지웠어요').catch(function () { btn.disabled = false; });
+          };
+        });
+        Array.prototype.forEach.call(document.querySelectorAll('#alist [data-pe]'), function (el) { el.onclick = function (e) { e.preventDefault(); personModal(el.getAttribute('data-pe')); }; });
+        var more = document.getElementById('more'); if (more) more.onclick = function (e) { e.preventDefault(); shown += 200; list(); };
+      }
+      list();
+      document.getElementById('delSel').onclick = function () {
+        var ks = Object.keys(sel); if (!ks.length) return;
+        if (!confirm('고른 출석 ' + ks.length + '건을 지울까요?\n휴지통에서 한 번에 복원할 수 있어요.')) return;
+        this.disabled = true;
+        run('delAtt', { keys: ks }, '출석 ' + ks.length + '건을 지웠어요');
+      };
+      document.getElementById('addA').onclick = function () { addAttModal(''); };
+      document.getElementById('wipe').onclick = wipeModal;
+    }
+    function addAttModal(personId, after) {
+      var today = b.today;
+      var m = modal('<h2>출석 추가</h2><p class="muted">빠진 출석을 넣어요. 점수·순위에 바로 반영돼요.</p>' +
+        (personId ? '<input type="hidden" id="mid" value="' + esc(personId) + '"><p><b>' + esc((R()[personId] || {}).name || personId) + '</b></p>' :
+          '<label class="l">이름이나 번호</label><input class="inp" id="mq" placeholder="이름·번호로 찾기"><div id="mres" class="mres"></div><input type="hidden" id="mid">') +
+        '<label class="l">행사</label><select class="inp" id="mp">' + progOpts('') + '</select><label class="l">날짜</label><input class="inp" type="date" id="md" value="' + esc(today) + '">' +
+        '<button class="btn" id="mok">출석 넣기</button>');
+      var mq = document.getElementById('mq');
+      if (mq) mq.oninput = function () {
+        var v = mq.value.replace(/\s+/g, ''), res = document.getElementById('mres');
+        if (!v) { res.innerHTML = ''; return; }
+        var l = b.roster.filter(function (p) { return (p.name + p.id).replace(/\s+/g, '').indexOf(v) >= 0; }).slice(0, 8);
+        res.innerHTML = l.map(function (p) { return '<button class="btn sm ghost" data-id="' + esc(p.id) + '">' + esc(p.name) + ' <span class="muted">' + zb(p) + '</span></button>'; }).join('') || '<p class="muted">없어요</p>';
+        Array.prototype.forEach.call(res.querySelectorAll('[data-id]'), function (x) { x.onclick = function () { document.getElementById('mid').value = x.getAttribute('data-id'); mq.value = x.textContent; res.innerHTML = ''; }; });
+      };
+      document.getElementById('mok').onclick = function () {
+        var id = document.getElementById('mid').value; if (!id) return toast('bad', '사람을 골라 주세요', '이름을 넣고 목록에서 눌러 주세요');
+        var btn = this; btn.disabled = true;
+        run('addAtt', { personId: id, pid: document.getElementById('mp').value, date: document.getElementById('md').value }, '출석을 넣었어요', after).then(function () { m.close(); }).catch(function () { btn.disabled = false; });
+      };
+    }
+    function wipeModal() {
+      var n = data.attendance.length, nd = data.draws.length, backed = false;
+      var m = modal('<h2>출석 기록을 모두 지울까요?</h2><div class="note warn">출석 <b>' + fmt(n) + '건</b>이 지워지고 총점·순위·구역 점수가 0이 돼요. 신자 명단, 행사 목록, 설정은 그대로 남아요.</div>' +
+        (nd ? '<label class="chk"><input type="checkbox" id="wd"><span>추첨 기록 ' + nd + '건도 지우기</span></label>' : '') +
+        '<button class="btn ghost" id="wb">① 지우기 전에 엑셀 백업 받기</button><label class="l">② 관리자 비밀번호 한 번 더</label><input class="inp" id="wp" type="password" inputmode="numeric" autocomplete="off">' +
+        '<button class="btn red" id="wgo" disabled>' + fmt(n) + '건 지우기</button><p class="muted" style="text-align:center">백업을 받고 비밀번호를 넣어야 지우기 버튼이 눌려요. 휴지통에서 복원할 수 있어요.</p>');
+      function upd() { document.getElementById('wgo').disabled = !(backed && document.getElementById('wp').value.trim().length >= 4); }
+      document.getElementById('wp').oninput = upd;
+      document.getElementById('wb').onclick = function () {
+        var btn = this; btn.disabled = true;
+        api('stats', codeReq()).then(function (st) { return exportAll(st); }).then(function (ok) {
+          btn.disabled = false; if (ok) { backed = true; btn.textContent = '✓ 엑셀 백업 받음'; upd(); }
+        }).catch(function (e) { btn.disabled = false; toast('bad', '백업 실패', e.message); });
+      };
+      document.getElementById('wgo').onclick = function () {
+        var btn = this; btn.disabled = true;
+        var wd = document.getElementById('wd');
+        run('wipeAtt', { pin2: document.getElementById('wp').value.trim(), alsoDraws: !!(wd && wd.checked) }, '출석 기록을 모두 지웠어요').then(function () { m.close(); }).catch(function () { btn.disabled = false; });
+      };
+    }
+    function personTab(body, ro) {
+      var cnt = {}; data.attendance.forEach(function (a) { cnt[a.id] = (cnt[a.id] || 0) + 1; });
+      body.innerHTML = '<div class="frow"><input class="inp" id="pq" placeholder="이름·번호·구역 찾기" value="' + esc(f.pq) + '"><button class="btn ghost" id="addPe" style="width:auto">＋ 신자 추가</button></div><div id="plist2"></div>';
+      function list() {
+        var q = f.pq.replace(/\s+/g, '');
+        var l = b.roster.filter(function (p) { return !q || (p.name + p.id + p.zone + p.ban).replace(/\s+/g, '').indexOf(q) >= 0; });
+        var vis = l.slice(0, shown);
+        document.getElementById('plist2').innerHTML = '<div class="tw"><table class="ft"><tr><th class="l">이름</th><th>개인번호</th><th>구역 반</th><th>출석</th><th></th></tr>' +
+          vis.map(function (p) { return '<tr><td class="l"><b>' + esc(p.name) + '</b></td><td>' + esc(p.id) + '</td><td>' + zb(p) + '</td><td>' + (cnt[p.id] || 0) + '건</td><td><button class="btn sm ghost" data-pe="' + esc(p.id) + '">고치기</button></td></tr>'; }).join('') + '</table></div>' +
+          '<p class="muted">' + fmt(l.length) + '명' + (l.length > vis.length ? ' 중 ' + fmt(vis.length) + '명 · <a href="#" id="more">더 보기</a>' : '') + '</p>';
+        Array.prototype.forEach.call(document.querySelectorAll('#plist2 [data-pe]'), function (el) { el.onclick = function () { personModal(el.getAttribute('data-pe')); }; });
+        var more = document.getElementById('more'); if (more) more.onclick = function (e) { e.preventDefault(); shown += 200; list(); };
+      }
+      document.getElementById('pq').oninput = function () { f.pq = this.value.trim(); shown = 100; list(); };
+      document.getElementById('addPe').onclick = function () { personModal(''); };
+      list();
+    }
+    function personModal(id) {
+      closeModals();
+      var p = id ? R()[id] : null, pr = P();
+      if (id && !p) return toast('bad', '명단에 없는 번호예요', id);
+      var recs = id ? data.attendance.filter(function (a) { return a.id === id; }) : [];
+      var pts = 0; recs.forEach(function (a) { pts += (pr[a.pid] || {}).points || 0; });
+      var m = modal('<div class="mh"><div><h2>' + (p ? esc(p.name) : '신자 추가') + '</h2>' + (p ? '<small class="muted">' + esc(p.id) + ' · ' + zb(p) + '</small>' : '') + '</div>' + (p ? '<b class="pts">' + fmt(pts) + '점</b>' : '') + '</div>' +
+        '<h3>신자 정보 ' + (p ? '고치기' : '') + '</h3><div class="row"><div><label class="l">이름</label><input class="inp" id="en" value="' + esc(p ? p.name : '') + '"></div><div><label class="l">개인번호 (바코드)</label><input class="inp" id="ei" value="' + esc(p ? p.id : '') + '"></div></div>' +
+        '<div class="row"><div><label class="l">구역</label><input class="inp" id="ez" value="' + esc(p ? p.zone : '') + '" placeholder="예: 3구역"></div><div><label class="l">반</label><input class="inp" id="eb" value="' + esc(p ? p.ban : '') + '" placeholder="예: 2반"></div></div>' +
+        (p ? '<div class="note">개인번호를 바꾸면 이분의 출석 ' + recs.length + '건과 점수가 새 번호로 함께 옮겨가요.</div>' : '') +
+        (p ? '<div class="mh"><h3>출석 기록 ' + recs.length + '건</h3><button class="btn sm ghost" id="addR" style="width:auto">＋ 빠진 출석 추가</button></div><div class="mrecs">' + (recs.length ? recs.map(function (a, i) {
+          var g = pr[a.pid];
+          return '<div class="mrec"><small>' + esc(a.ts.slice(0, 16)) + '</small><select class="inp" data-mv="' + i + '">' + progOpts(a.pid) + '</select><span>' + (g ? g.points : 0) + '점</span><button class="btn sm ghost red" data-rd="' + i + '">삭제</button></div>';
+        }).join('') : '<p class="muted">아직 출석이 없어요.</p>') + '</div><p class="muted">행사를 잘못 찍었으면 행사 칸을 바꾸면 바로 옮겨져요.</p>' : '') +
+        '<div class="fbtns"><button class="btn" id="esave">저장</button>' + (p ? '<button class="btn ghost red" id="edel">명단에서 빼기</button>' : '') + '</div>');
+      function reopen(nid) { return function () { if (nid) personModal(nid); }; }
+      document.getElementById('esave').onclick = function () {
+        var btn = this, nid = PD.personKey(document.getElementById('ei').value);
+        if (p && nid !== p.id && !confirm('개인번호를 ' + p.id + ' → ' + nid + ' 로 바꿀까요?\n출석 ' + recs.length + '건도 함께 옮겨가요. 실제 이름표 바코드 번호와 같아야 출석이 찍혀요.')) return;
+        btn.disabled = true;
+        run('savePerson', { oldId: id, id: nid, name: document.getElementById('en').value, zone: document.getElementById('ez').value, ban: document.getElementById('eb').value }, p ? '신자 정보를 고쳤어요' : '명단에 넣었어요', reopen(nid)).then(function () { m.close(); }).catch(function () { btn.disabled = false; });
+      };
+      if (!p) return;
+      document.getElementById('edel').onclick = function () {
+        if (!confirm(p.name + ' 님을 명단에서 뺄까요?\n출석 ' + recs.length + '건도 함께 빠지고, 휴지통에서 복원할 수 있어요.')) return;
+        this.disabled = true;
+        run('removePerson', { id: id }, p.name + ' 님을 명단에서 뺐어요').then(function () { m.close(); });
+      };
+      document.getElementById('addR').onclick = function () { m.close(); addAttModal(id, reopen(id)); };
+      Array.prototype.forEach.call(m.el.querySelectorAll('[data-rd]'), function (btn) {
+        btn.onclick = function () {
+          var a = recs[Number(btn.getAttribute('data-rd'))], g = pr[a.pid];
+          if (!confirm((g ? pLabel(g) : a.pid) + ' 출석을 지울까요?\n휴지통에서 복원할 수 있어요.')) return;
+          btn.disabled = true;
+          run('delAtt', { keys: [a.key] }, '출석 1건을 지웠어요', reopen(id)).then(function () { m.close(); }).catch(function () { btn.disabled = false; });
+        };
+      });
+      Array.prototype.forEach.call(m.el.querySelectorAll('[data-mv]'), function (sl) {
+        sl.onchange = function () {
+          var a = recs[Number(sl.getAttribute('data-mv'))];
+          sl.disabled = true;
+          run('moveAtt', { key: a.key, pid: sl.value }, '행사를 바꿨어요', reopen(id)).then(function () { m.close(); }).catch(function () { sl.disabled = false; sl.value = a.pid; });
+        };
+      });
+    }
+    function progTab(body) {
+      var cnt = {}; data.attendance.forEach(function (a) { cnt[a.pid] = (cnt[a.pid] || 0) + 1; });
+      body.innerHTML = '<div class="tw"><table class="ft"><tr><th class="l">행사</th><th>날짜</th><th>점수</th><th>출석</th><th>사용</th></tr>' + PD.sortPrograms(b.programs.slice()).map(function (p) {
+        return '<tr><td class="l"><b>' + esc(p.name) + '</b></td><td>' + esc(p.date || '-') + '</td><td>' + p.points + '</td><td>' + (cnt[p.id] || 0) + '건</td><td>' + (p.active ? '사용' : '<span class="muted">안 씀</span>') + '</td></tr>';
+      }).join('') + '</table></div><a class="btn dark" href="#/admin">행사 이름·날짜·점수 고치기 · 추가 · 빼기</a><p class="muted">관리자 화면 ‘프로그램 · 점수’에서 고치고 저장해요. 뺀 행사도 출석 기록은 지워지지 않고 남아, 다시 켜면 그대로 살아나요.</p>';
+    }
+    function drawTab(body) {
+      body.innerHTML = !data.draws.length ? '<p class="muted">추첨 기록이 없어요.</p>' : '<div class="tw"><table class="ft"><tr><th>시각</th><th>등수</th><th class="l">이름</th><th>구역</th><th></th></tr>' + data.draws.map(function (d, i) {
+        return '<tr><td>' + esc(short(d.ts)) + '</td><td>' + esc(d.label) + '</td><td class="l"><b>' + esc(d.name) + '</b></td><td>' + esc(d.zone) + '</td><td><button class="btn sm ghost red" data-dd="' + i + '">삭제</button></td></tr>';
+      }).join('') + '</table></div><p class="muted">지운 당첨자는 다시 추첨 대상에 들어가요.</p>';
+      Array.prototype.forEach.call(body.querySelectorAll('[data-dd]'), function (btn) {
+        btn.onclick = function () {
+          var d = data.draws[Number(btn.getAttribute('data-dd'))];
+          if (!confirm(d.label + ' ' + d.name + ' 추첨 기록을 지울까요?\n휴지통에서 복원할 수 있어요.')) return;
+          btn.disabled = true;
+          run('delDraw', { key: d.key }, '추첨 기록을 지웠어요').catch(function () { btn.disabled = false; });
+        };
+      });
+    }
+    function trashTab(body) {
+      var kinds = ['', '신자', '출석', '추첨', '명단'];
+      var l = data.trash.filter(function (t) { return !f.tk || t.kind === f.tk; });
+      var n = Object.keys(sel).length;
+      body.innerHTML = '<div class="ftabs">' + kinds.map(function (k) { var c = k ? data.trash.filter(function (t) { return t.kind === k; }).length : data.trash.length; return (k && !c) ? '' : '<button class="chip' + (f.tk === k ? ' on' : '') + '" data-k="' + k + '">' + (k || '전체') + ' ' + c + '</button>'; }).join('') + '</div>' +
+        (!l.length ? '<p class="muted" style="padding:14px 0">휴지통이 비어 있어요.</p>' : '<div class="tw"><table class="ft"><tr><th></th><th>시각</th><th>종류</th><th class="l">내용</th><th></th></tr>' + l.map(function (t, i) {
+          return '<tr><td><input type="checkbox" data-s="' + esc(t.tid) + '"' + (sel[t.tid] ? ' checked' : '') + '></td><td>' + esc(short(t.ts)) + '</td><td><span class="tag">' + esc(t.kind) + '</span></td><td class="l">' + esc(t.label) + '</td><td><button class="btn sm ghost" data-r="' + i + '">복원</button></td></tr>';
+        }).join('') + '</table></div>') +
+        '<div class="fbtns"><button class="btn dark" id="rsel"' + (n ? '' : ' disabled') + '>' + (n ? '고른 ' + n + '개 모두 복원' : '고른 것 모두 복원') + '</button></div><p class="muted">최근에 한 것부터 복원하는 게 안전해요. 30일이 지난 것은 저절로 비워져요.</p>';
+      Array.prototype.forEach.call(body.querySelectorAll('.ftabs [data-k]'), function (el) { el.onclick = function () { f.tk = el.getAttribute('data-k'); sel = {}; trashTab(body); }; });
+      Array.prototype.forEach.call(body.querySelectorAll('[data-s]'), function (c) { c.onchange = function () { var k = c.getAttribute('data-s'); if (c.checked) sel[k] = 1; else delete sel[k]; trashTab(body); }; });
+      Array.prototype.forEach.call(body.querySelectorAll('[data-r]'), function (btn) {
+        btn.onclick = function () {
+          var t = l[Number(btn.getAttribute('data-r'))];
+          if (!confirm('"' + t.label + '" 를 되돌릴까요?')) return;
+          btn.disabled = true;
+          api('restore', codeReq({ tids: [t.tid] })).then(function () { toast('', '복원했어요', t.label, 3000); sel = {}; state.boot = null; load(); }).catch(function (e) { btn.disabled = false; toast('bad', '복원 안 됨', e.message, 4000); });
+        };
+      });
+      var rs = document.getElementById('rsel');
+      rs.onclick = function () {
+        var order = data.trash.filter(function (t) { return sel[t.tid]; }).map(function (t) { return t.tid; });   // 최근 것부터
+        if (!order.length || !confirm('고른 ' + order.length + '개를 되돌릴까요?')) return;
+        rs.disabled = true;
+        api('restore', codeReq({ tids: order })).then(function (r) { toast('', r.restored + '개를 복원했어요', '', 3000); sel = {}; state.boot = null; load(); }).catch(function (e) { rs.disabled = false; toast('bad', '복원 안 됨', e.message, 4000); load(); });
+      };
+    }
+    $app.innerHTML = '<div class="wrap"><div class="body"><p class="muted" style="padding:30px;text-align:center">불러오는 중…</p></div></div>';
+    load(function () { if (params && params.id) personModal(params.id); });
+  }
+
   function parseHash(h) {
     h = h || location.hash || '#/';
     var q = h.indexOf('?'), path = q >= 0 ? h.slice(1, q) : h.slice(1), params = {};
@@ -964,6 +1221,7 @@
   function route(h) {
     if (h && h !== location.hash) { location.hash = h; return; }
     cleanup();
+    closeModals();
     document.body.classList.remove('tvmode');
     window.scrollTo(0, 0);
     var r = parseHash(h);
@@ -975,6 +1233,7 @@
       case '/tv': return viewTv();
       case '/setup': return viewSetup();
       case '/admin': return viewAdmin();
+      case '/fix': return viewFix(r.params);
       case '/print/qr': return viewPrintQr();
       case '/print/tags': return viewPrintTags();
       default: return viewHome();

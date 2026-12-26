@@ -277,6 +277,131 @@ var PD = (function () {
     if (!st.adminPin || s(req.pin) !== st.adminPin) throw err('관리자 비밀번호가 맞지 않아요.');
   }
 
+
+  // 체험 모드 자료 고치기: 출석 줄 [시각,날짜,번호,행사,방식], 명단 줄 [번호,이름,구역,반], 추첨 줄 [시각,등수,번호,이름,구역]
+  function attKey(r) { return [r[0], personKey(r[2]), s(r[3])].join('|'); }
+  function drawKey(r) { return r.join('|'); }
+  function demoCommit(db, ch, meta, now) {
+    ch.add = ch.add || []; ch.rm = ch.rm || []; ch.drawAdd = ch.drawAdd || []; ch.drawRm = ch.drawRm || [];
+    var roster = db.rows('roster'), rById = {};
+    roster.forEach(function (r) { rById[personKey(r[0])] = r; });
+    var inv = { add: ch.rm, rm: ch.add, drawAdd: ch.drawRm, drawRm: ch.drawAdd };
+    if (ch.roster) { inv.roster = {}; Object.keys(ch.roster).forEach(function (id) { inv.roster[id] = rById[id] || null; }); }
+    if (ch.rosterSet) inv.rosterSet = roster;
+    var rmK = {}; ch.rm.forEach(function (r) { rmK[attKey(r)] = 1; });
+    var att = db.rows('att').filter(function (r) { return !rmK[attKey(r)]; });
+    var have = {}; att.forEach(function (r) { have[attKey(r)] = 1; });
+    ch.add.forEach(function (r) { if (!have[attKey(r)]) att.push(r); });
+    db.replaceAll('att', att);
+    if (ch.rosterSet) db.replaceAll('roster', ch.rosterSet);
+    else if (ch.roster) {
+      Object.keys(ch.roster).forEach(function (id) { if (ch.roster[id] === null) delete rById[id]; else rById[id] = ch.roster[id]; });
+      db.replaceAll('roster', Object.keys(rById).map(function (k) { return rById[k]; }));
+    }
+    if (ch.drawRm.length || ch.drawAdd.length) {
+      var dk = {}; ch.drawRm.forEach(function (r) { dk[drawKey(r)] = 1; });
+      db.replaceAll('draws', db.rows('draws').filter(function (r) { return !dk[drawKey(r)]; }).concat(ch.drawAdd));
+    }
+    var tid = null;
+    if (meta) { tid = 'T' + now.getTime() + token(4); db.append('trash', [tid, kstStamp(now), meta.kind, meta.label, meta.n || 0, JSON.stringify(inv)]); }
+    return { ok: true, trash: tid };
+  }
+  function fixDemo(db, st, req, a, now) {
+    var progs = readPrograms(db), pById = {};
+    progs.forEach(function (p) { pById[p.id] = p; });
+    var roster = readRoster(db), people = {};
+    roster.forEach(function (p) { people[p.id] = p; });
+    function nameOf(id) { return people[id] ? people[id].name : id; }
+    function lab(r) { var pr = pById[s(r[3])]; return nameOf(personKey(r[2])) + ' · ' + (pr ? (pr.date ? Number(pr.date.slice(5, 7)) + '/' + Number(pr.date.slice(8, 10)) + ' ' : '') + pr.name : r[3]); }
+    function sameSlot(r, id, pr, date) { return personKey(r[2]) === id && s(r[3]) === pr.id && (!pr.repeat || dateStr(r[1]) === date); }
+    var cut = kstStamp(new Date(now.getTime() - 30 * 864e5));
+    if (a === 'records' || a === 'trashList') {
+      db.replaceAll('trash', db.rows('trash').filter(function (r) { return r[1] >= cut; }));
+      var tr = db.rows('trash').map(function (r) { return { tid: r[0], ts: r[1], kind: r[2], label: r[3], n: Number(r[4]) || 0 }; }).reverse();
+      if (a === 'trashList') return { trash: tr };
+      return {
+        attendance: db.rows('att').map(function (r) { return { ts: s(r[0]), date: dateStr(r[1]), id: personKey(r[2]), pid: s(r[3]), method: s(r[4]), key: attKey(r) }; }).sort(function (x, y) { return x.ts < y.ts ? 1 : -1; }),
+        draws: db.rows('draws').map(function (r) { return { ts: r[0], label: r[1], id: personKey(r[2]), name: r[3], zone: r[4], key: drawKey(r) }; }),
+        trash: tr
+      };
+    }
+    if (a === 'delAtt') {
+      var want = {}; (req.keys || []).forEach(function (k) { want[k] = 1; });
+      var rs = db.rows('att').filter(function (r) { return want[attKey(r)]; });
+      if (!rs.length) throw err('지울 출석 기록을 찾지 못했어요.');
+      return demoCommit(db, { rm: rs }, { kind: '출석', label: lab(rs[0]) + (rs.length > 1 ? ' 외 ' + (rs.length - 1) + '건' : ''), n: rs.length }, now);
+    }
+    if (a === 'addAtt') {
+      var id = personKey(req.personId), pr = pById[s(req.pid)], dt = s(req.date);
+      if (!people[id]) throw err('명단에 없는 번호예요: ' + id);
+      if (!pr) throw err('행사를 골라 주세요.');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dt)) throw err('날짜를 골라 주세요.');
+      if (db.rows('att').some(function (r) { return sameSlot(r, id, pr, dt); })) throw err('이미 이 행사 출석이 있어요.');
+      var row = [dt + ' 12:00:00', dt, id, pr.id, '관리자 추가'];
+      return demoCommit(db, { add: [row] }, { kind: '출석', label: lab(row) + ' 추가', n: 1 }, now);
+    }
+    if (a === 'moveAtt') {
+      var o = db.rows('att').filter(function (r) { return attKey(r) === s(req.key); })[0], np = pById[s(req.pid)];
+      if (!o) throw err('출석 기록을 찾지 못했어요.');
+      if (!np) throw err('행사를 골라 주세요.');
+      if (s(o[3]) === np.id) return { ok: true };
+      if (db.rows('att').some(function (r) { return sameSlot(r, personKey(o[2]), np, dateStr(o[1])); })) throw err('이미 그 행사 출석이 있어요.');
+      var nr = [o[0], o[1], o[2], np.id, o[4]];
+      return demoCommit(db, { rm: [o], add: [nr] }, { kind: '출석', label: lab(o) + ' → ' + np.name, n: 1 }, now);
+    }
+    if (a === 'wipeAtt') {
+      if (s(req.pin2) !== st.adminPin) throw err('관리자 비밀번호가 맞지 않아요.');
+      var all = db.rows('att'), dr = req.alsoDraws ? db.rows('draws') : [];
+      if (!all.length && !dr.length) throw err('지울 기록이 없어요.');
+      return demoCommit(db, { rm: all, drawRm: dr }, { kind: '출석', label: '출석 ' + all.length + '건 모두 지움' + (dr.length ? ' (추첨 ' + dr.length + '건 함께)' : ''), n: all.length }, now);
+    }
+    if (a === 'delDraw') {
+      var d0 = db.rows('draws').filter(function (r) { return drawKey(r) === s(req.key); })[0];
+      if (!d0) throw err('추첨 기록을 찾지 못했어요.');
+      return demoCommit(db, { drawRm: [d0] }, { kind: '추첨', label: d0[1] + ' ' + d0[3], n: 1 }, now);
+    }
+    if (a === 'savePerson') {
+      var oldId = personKey(req.oldId), nid = personKey(req.id), nm = s(req.name);
+      if (!nid || !nm) throw err('이름과 개인번호를 넣어 주세요.');
+      if (nid !== oldId && people[nid]) throw err('이미 명단에 있는 번호예요: ' + nid);
+      if (oldId && !people[oldId]) throw err('명단에서 찾을 수 없어요.');
+      var ch = { roster: {} }; ch.roster[nid] = [nid, nm, s(req.zone), s(req.ban)];
+      var label = nm + ' 명단에 추가';
+      if (oldId) {
+        var b0 = people[oldId], diff = [];
+        if (b0.name !== nm) diff.push(b0.name + '→' + nm);
+        if (oldId !== nid) diff.push('번호 ' + oldId + '→' + nid);
+        if (b0.zone !== s(req.zone)) diff.push((b0.zone || '구역 없음') + '→' + (s(req.zone) || '구역 없음'));
+        if (b0.ban !== s(req.ban)) diff.push((b0.ban || '반 없음') + '→' + (s(req.ban) || '반 없음'));
+        label = b0.name + ' 고침' + (diff.length ? ' (' + diff.join(', ') + ')' : '');
+        if (oldId !== nid) {
+          ch.roster[oldId] = null;
+          ch.rm = db.rows('att').filter(function (r) { return personKey(r[2]) === oldId; });
+          ch.add = ch.rm.map(function (r) { return [r[0], r[1], nid, r[3], r[4]]; });
+        }
+      }
+      return demoCommit(db, ch, { kind: '신자', label: label, n: 1 }, now);
+    }
+    if (a === 'removePerson') {
+      var rid = personKey(req.id);
+      if (!people[rid]) throw err('명단에서 찾을 수 없어요.');
+      var mine = db.rows('att').filter(function (r) { return personKey(r[2]) === rid; });
+      var chr = { roster: {}, rm: mine }; chr.roster[rid] = null;
+      return demoCommit(db, chr, { kind: '신자', label: people[rid].name + ' 명단에서 뺌' + (mine.length ? ' (출석 ' + mine.length + '건 함께)' : ''), n: 1 }, now);
+    }
+    if (a === 'restore') {
+      var done = 0;
+      (req.tids || []).forEach(function (tid) {
+        var t = db.rows('trash').filter(function (r) { return r[0] === tid; })[0];
+        if (!t) throw err('휴지통에 없는 항목이에요. 이미 복원했을 수 있어요.');
+        demoCommit(db, JSON.parse(t[5]), null, now);
+        db.deleteWhere('trash', function (r) { return r[0] === tid; });
+        done++;
+      });
+      return { restored: done };
+    }
+  }
+
   function handle(db, req, now) {
     now = now || new Date();
     var today = kstDate(now);
@@ -355,6 +480,13 @@ var PD = (function () {
       return { winner: { id: w.id, name: w.name, zone: w.zone, label: label }, poolSize: pool.length };
     }
 
+
+    // ---------- 자료 고치기·지우기·휴지통 (체험 모드) ----------
+    if (['records', 'delAtt', 'addAtt', 'moveAtt', 'wipeAtt', 'delDraw', 'savePerson', 'removePerson', 'trashList', 'restore'].indexOf(a) >= 0) {
+      needAdmin(st, req);
+      return fixDemo(db, st, req, a, now);
+    }
+
     if (a === 'resetDraws') {
       needAdmin(st, req);
       db.replaceAll('draws', []);
@@ -423,7 +555,8 @@ var PD = (function () {
         out.push([id, name, zone, s(r.ban)]);
       });
       if (!out.length) throw err('명단에 개인번호·이름이 있는 줄이 없어요.');
-      db.replaceAll('roster', out);
+      var oldR = db.rows('roster');
+      demoCommit(db, { rosterSet: out }, oldR.length ? { kind: '명단', label: '엑셀 다시 올리기 전 명단 ' + oldR.length + '명', n: oldR.length } : null, now);
       return { count: out.length, duplicates: dup };
     }
 

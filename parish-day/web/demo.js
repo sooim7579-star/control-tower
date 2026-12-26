@@ -11,13 +11,14 @@ var DemoDB = (function () {
     if (data) return data;
     try { data = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { data = null; }
     if (!data) { data = seed(); save(); }
+    if (!data.trash) data.trash = [];
     return data;
   }
   function save() { localStorage.setItem(KEY, JSON.stringify(data)); }
 
   function seed() {
     var now = new Date();
-    var d = { settings: [], roster: [], programs: [], att: [], draws: [] };
+    var d = { settings: [], roster: [], programs: [], att: [], draws: [], trash: [] };
     var start = new Date(now.getTime() - 40 * 864e5);
     var end = new Date(start.getTime() + 364 * 864e5);
     d.settings = [['eventName', '본당설립 50주년 기념행사'], ['parishName', '체험용 본당'], ['start', PD.kstDate(start)], ['end', PD.kstDate(end)],
