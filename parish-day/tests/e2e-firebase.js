@@ -15,9 +15,9 @@ r0=await p.evaluate(()=>FBAPI.call('boot',{code:'246810',pin:'1357'}).then(x=>x.
 ok((await p.evaluate(()=>FBAPI.setup('111111','2222').then(()=>'ok',e=>e.message))).includes('이미'),'second setup blocked');
 const progs=Array.from({length:20},(_,i)=>({name:'프로그램'+(i+1),points:(i%5)+1}));
 let r=await call('savePrograms',{programs:progs}); ok(r.ok && r.x.programs.filter(x=>x.active).length===20,'save programs '+(r.ok?r.x.programs.length:r.e));
-const rows=Array.from({length:120},(_,i)=>({id:String(20260001+i),name:['김마리아','이바오로','박요셉','최안나'][i%4]+(i>3?i:''),zone:((i%12)+1)+'구역'}));
+const rows=Array.from({length:120},(_,i)=>({id:String(20260001+i),name:['김마리아','이바오로','박요셉','최안나'][i%4]+(i>3?i:''),zone:((i%12)+1)+'구역',ban:((i%3)+1)+'반'}));
 r=await call('saveRoster',{rows}); ok(r.ok && r.x.count===120,'save roster '+JSON.stringify(r).slice(0,100));
-r=await call('boot',{}); ok(r.ok && r.x.isAdmin && r.x.roster.length===120 && r.x.programs[0].token,'boot admin');
+r=await call('boot',{}); ok(r.ok && r.x.isAdmin && r.x.roster.length===120 && r.x.roster[0].ban==='1반' && r.x.programs[0].token,'boot admin (ban '+(r.ok&&r.x.roster[0].ban)+')');
 const P=r.x.programs;
 r=await call('check',{pid:P[0].id,personId:'20260005',method:'번호 입력'}); ok(r.ok && !r.x.already && r.x.progress && r.x.progress.points===1,'staff check '+JSON.stringify(r).slice(0,200));
 r=await call('check',{pid:P[0].id,personId:'20260005',method:'번호 입력'}); ok(r.ok && r.x.already,'duplicate detected');

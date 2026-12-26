@@ -87,7 +87,7 @@ var FBAPI = (function () {
   }
   function rosterOf(r) {
     var people = (r && r.people) || {};
-    return Object.keys(people).map(function (id) { return { id: id, name: people[id].n || '', zone: people[id].z || '' }; })
+    return Object.keys(people).map(function (id) { return { id: id, name: people[id].n || '', zone: people[id].z || '', ban: people[id].b || '' }; })
       .sort(function (a, b) { return a.id.localeCompare(b.id, 'ko', { numeric: true }); });
   }
   function attOf(shardData) {
@@ -415,17 +415,17 @@ var FBAPI = (function () {
         if (a === 'saveRoster') {
           var ids = {}, dup = [], rows = [];
           (req.rows || []).forEach(function (r) {
-            var id = PD.personKey(r.id), name = s(r.name), zone = s(r.zone);
+            var id = PD.personKey(r.id), name = s(r.name), zone = s(r.zone), ban = s(r.ban);
             if (!id || !name) return;
             if (/[\/.]|__/.test(id)) throw err('개인번호에 / . __ 는 쓸 수 없어요: ' + id);
             if (ids[id]) { dup.push(id); return; }
             ids[id] = true;
-            rows.push([id, name, zone]);
+            rows.push([id, name, zone, ban]);
           });
           if (!rows.length) throw err('명단에 개인번호·이름이 있는 줄이 없어요.');
           return Promise.all(rows.map(function (r) { return personHash(r[0], r[1]); })).then(function (hs) {
             var people = {}, zones = {};
-            rows.forEach(function (r, i) { people[r[0]] = { n: r[1], z: r[2], h: hs[i] }; zones[r[0]] = r[2]; });
+            rows.forEach(function (r, i) { people[r[0]] = { n: r[1], z: r[2], h: hs[i] }; if (r[3]) people[r[0]].b = r[3]; zones[r[0]] = r[2]; });
             var b = F.writeBatch(db);
             b.set(D('priv/roster'), { people: people });
             b.update(D('pub/config'), { zones: zones });

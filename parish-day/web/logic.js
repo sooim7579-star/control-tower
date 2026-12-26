@@ -65,7 +65,7 @@ var PD = (function () {
   }
   function readRoster(db) {
     return db.rows('roster').map(function (r) {
-      return { id: personKey(r[0]), name: s(r[1]), zone: s(r[2]) };
+      return { id: personKey(r[0]), name: s(r[1]), zone: s(r[2]), ban: s(r[3]) };
     }).filter(function (p) { return p.id; });
   }
   function readPrograms(db) {
@@ -420,7 +420,7 @@ var PD = (function () {
         if (!id || !name) return;
         if (ids[id]) { dup.push(id); return; }
         ids[id] = true;
-        out.push([id, name, zone]);
+        out.push([id, name, zone, s(r.ban)]);
       });
       if (!out.length) throw err('명단에 개인번호·이름이 있는 줄이 없어요.');
       db.replaceAll('roster', out);

@@ -709,7 +709,7 @@
           var parsed = parseRoster(rows);
           if (!parsed.rows.length) { pv.innerHTML = '<div class="note warn">개인번호·이름 칸을 찾지 못했어요. 첫 줄 제목을 "개인번호, 이름, 구역"으로 해 주세요.</div>'; return; }
           pv.innerHTML = '<div class="note">' + parsed.rows.length + '명을 찾았어요 (칸: ' + esc(parsed.cols) + '). 미리보기:</div>' +
-            parsed.rows.slice(0, 5).map(function (r) { return '<div class="it"><b>' + esc(r.name) + '</b><span class="muted">' + esc(r.zone) + ' · ' + esc(r.id) + '</span></div>'; }).join('') +
+            parsed.rows.slice(0, 5).map(function (r) { return '<div class="it"><b>' + esc(r.name) + '</b><span class="muted">' + esc(r.zone) + (r.ban ? ' ' + esc(r.ban) : '') + ' · ' + esc(r.id) + '</span></div>'; }).join('') +
             '<button class="btn" id="up">이 명단으로 바꾸기</button>';
           document.getElementById('up').onclick = function () {
             var btn = this; btn.disabled = true;
@@ -727,7 +727,7 @@
     // 제목 줄을 찾아 개인번호(바코드)·이름·구역 칸을 고름. 구역 칸이 없고 교적번호(0101-01-001)가 있으면
     // 교적번호 앞 네 자리(지역 2자리 + 구역 2자리)로 구역을 만듦. 지역이 하나뿐이면 'N구역', 여럿이면 'N지역 N구역'.
     var hi = -1, ci = null;
-    function blank() { return { id: -1, name: -1, zone: -1, gj: -1 }; }
+    function blank() { return { id: -1, name: -1, zone: -1, gj: -1, ban: -1 }; }
     for (var r = 0; r < Math.min(rows.length, 10) && hi < 0; r++) {
       var row = (rows[r] || []).map(function (x) { return String(x == null ? '' : x).replace(/\s+/g, ''); });
       ci = blank();
@@ -736,11 +736,12 @@
         else if (ci.id < 0 && /(개인번호|바코드|번호|ID|아이디)/i.test(h)) ci.id = i;
         else if (ci.name < 0 && /^(이름|성명|성함)/.test(h)) ci.name = i;
         else if (ci.zone < 0 && /(구역|지역)/.test(h)) ci.zone = i;
+        else if (ci.ban < 0 && /^반$/.test(h)) ci.ban = i;
       });
       if (ci.id < 0 && ci.gj >= 0) { ci.id = ci.gj; ci.gj = -1; }
       if (ci.id >= 0 && ci.name >= 0) hi = r;
     }
-    if (hi < 0) { ci = { id: 0, name: 1, zone: 2, gj: -1 }; }
+    if (hi < 0) { ci = { id: 0, name: 1, zone: 2, gj: -1, ban: -1 }; }
     function cell(rr, k) { return k >= 0 && rr[k] != null ? String(rr[k]).trim() : ''; }
     var out = [], regions = {};
     for (var j = hi + 1; j < rows.length; j++) {
@@ -748,18 +749,21 @@
       var id = cell(rr, ci.id), nm = cell(rr, ci.name);
       if (!id || !nm) continue;
       if (hi < 0 && !/\d/.test(id)) continue;
-      var zone = cell(rr, ci.zone), m = null;
-      if (!zone && ci.gj >= 0 && (m = cell(rr, ci.gj).match(/^(\d{2})(\d{2})/))) {
+      var zone = cell(rr, ci.zone), ban = cell(rr, ci.ban), m = null, g = ci.gj >= 0 ? cell(rr, ci.gj) : '';
+      if (!zone && g && (m = g.match(/^(\d{2})(\d{2})/))) {
         regions[m[1]] = 1;
         zone = { r: Number(m[1]), z: Number(m[2]) };
       }
-      out.push({ id: id, name: nm, zone: zone });
+      if (ban && /^\d+$/.test(ban)) ban = Number(ban) + '반';
+      if (!ban && g && (m = g.match(/^\d{4}-?(\d{1,3})-/))) ban = Number(m[1]) + '반';   // 교적번호 0101-03-001 → 3반
+      out.push({ id: id, name: nm, zone: zone, ban: ban });
     }
     var many = Object.keys(regions).length > 1;
     out.forEach(function (o) { if (o.zone && typeof o.zone === 'object') o.zone = (many ? o.zone.r + '지역 ' : '') + o.zone.z + '구역'; });
     var hdr = hi >= 0 ? rows[hi] : ['1열', '2열', '3열'];
     var zl = ci.zone >= 0 ? hdr[ci.zone] : ci.gj >= 0 ? '구역(교적번호 앞자리에서)' : '(구역 없음)';
-    return { rows: out, cols: [hdr[ci.id], hdr[ci.name], zl].join(' · ') };
+    var bl = ci.ban >= 0 ? hdr[ci.ban] : ci.gj >= 0 ? '반(교적번호 가운데)' : '';
+    return { rows: out, cols: [hdr[ci.id], hdr[ci.name], zl].concat(bl ? [bl] : []).join(' · ') };
   }
 
   // ---------- 인쇄 ----------
@@ -784,25 +788,32 @@
       var zones = [];
       b.roster.forEach(function (p) { if (zones.indexOf(p.zone) < 0) zones.push(p.zone); });
       zones.sort(function (a, c) { return a.localeCompare(c, 'ko', { numeric: true }); });
-      var zone = LS.get('tagZone', ''), kind = b.settings.qrOn ? LS.get('tagKind', 'bar') : 'bar';
+      var zone = LS.get('tagZone', ''), ban = LS.get('tagBan', ''), kind = b.settings.qrOn ? LS.get('tagKind', 'bar') : 'bar';
       function render() {
-        var list = b.roster.filter(function (p) { return !zone || p.zone === zone; });
+        var bans = [];
+        b.roster.forEach(function (p) { if (p.ban && (!zone || p.zone === zone) && bans.indexOf(p.ban) < 0) bans.push(p.ban); });
+        bans.sort(function (a, c) { return a.localeCompare(c, 'ko', { numeric: true }); });
+        if (ban && bans.indexOf(ban) < 0) ban = '';
+        var list = b.roster.filter(function (p) { return (!zone || p.zone === zone) && (!ban || p.ban === ban); });
+        function zb(p) { return esc(p.zone) + (p.ban ? ' ' + esc(p.ban) : ''); }
         $app.innerHTML = '<div class="print-bar"><a class="btn sm ghost" href="#/">← 처음</a><b>이름표 ' + fmt(list.length) + '장</b>' +
           '<select id="z" class="inp" style="width:auto;margin:0;padding:8px"><option value="">전체 구역</option>' + zones.map(function (z) { return '<option' + (z === zone ? ' selected' : '') + '>' + esc(z) + '</option>'; }).join('') + '</select>' +
+          (bans.length ? '<select id="bn" class="inp" style="width:auto;margin:0;padding:8px"><option value="">' + (zone ? '전체 반' : '전체 반 (구역 먼저)') + '</option>' + bans.map(function (x) { return '<option' + (x === ban ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select>' : '') +
           (!b.settings.qrOn ? '' : '<select id="k" class="inp" style="width:auto;margin:0;padding:8px"><option value="bar"' + (kind === 'bar' ? ' selected' : '') + '>바코드</option><option value="qr"' + (kind === 'qr' ? ' selected' : '') + '>QR</option><option value="both"' + (kind === 'both' ? ' selected' : '') + '>바코드+QR</option></select>') +
           '<span class="muted">A4 한 장에 10개 (명함 크기)</span><button class="btn sm" id="pr">인쇄하기</button></div>' +
           (list.length ? '' : '<div class="body"><div class="note">명단이 없어요. 관리자 화면에서 명단을 먼저 올려 주세요.</div></div>') +
           '<div class="sheet tags" style="width:178mm;gap:3mm 6mm">' + list.map(function (p, i) {
             return '<div class="tagcard"><div class="ev"><span>' + esc(b.settings.eventName) + '</span><span>' + esc(b.settings.parishName) + '</span></div>' +
-              (kind === 'bar' ? '<div><div class="nm">' + esc(p.name) + '</div><div class="zn">' + esc(p.zone) + '</div></div><svg id="bc' + i + '"></svg>'
-                : '<div class="tagrow"><div><div class="nm">' + esc(p.name) + '</div><div class="zn">' + esc(p.zone) + '</div>' + (kind === 'qr' ? '<div class="zn" style="font-weight:400">' + esc(p.id) + '</div>' : '') + '</div><div class="tagqr">' + qrSvg(p.id) + '</div></div>' +
+              (kind === 'bar' ? '<div><div class="nm">' + esc(p.name) + '</div><div class="zn">' + zb(p) + '</div></div><svg id="bc' + i + '"></svg>'
+                : '<div class="tagrow"><div><div class="nm">' + esc(p.name) + '</div><div class="zn">' + zb(p) + '</div>' + (kind === 'qr' ? '<div class="zn" style="font-weight:400">' + esc(p.id) + '</div>' : '') + '</div><div class="tagqr">' + qrSvg(p.id) + '</div></div>' +
                   (kind === 'both' ? '<svg id="bc' + i + '"></svg>' : '')) + '</div>';
           }).join('') + '</div>';
         list.forEach(function (p, i) {
           if (kind === 'qr') return;
           try { window.JsBarcode('#bc' + i, p.id, { format: 'CODE128', width: 2, height: 46, margin: 0, fontSize: 15, textMargin: 2 }); } catch (e) {}
         });
-        document.getElementById('z').onchange = function (e) { zone = e.target.value; LS.set('tagZone', zone); render(); };
+        document.getElementById('z').onchange = function (e) { zone = e.target.value; ban = ''; LS.set('tagZone', zone); LS.set('tagBan', ''); render(); };
+        if (document.getElementById('bn')) document.getElementById('bn').onchange = function (e) { ban = e.target.value; LS.set('tagBan', ban); render(); };
         if (document.getElementById('k')) document.getElementById('k').onchange = function (e) { kind = e.target.value; LS.set('tagKind', kind); render(); };
         document.getElementById('pr').onclick = function () { window.print(); };
       }

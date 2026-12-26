@@ -29,7 +29,7 @@ var DemoDB = (function () {
     var given = ['마리아', '요셉', '베드로', '안나', '요한', '루치아', '스테파노', '바오로', '데레사', '미카엘',
       '아녜스', '안드레아', '모니카', '프란치스코', '세실리아', '토마스', '엘리사벳', '야고보', '클라라', '라파엘'];
     for (var i = 1; i <= 120; i++) {
-      d.roster.push([String(20260000 + i), fam[i % fam.length] + given[(i * 7) % given.length], ((i * 5) % 8 + 1) + '구역']);
+      d.roster.push([String(20260000 + i), fam[i % fam.length] + given[(i * 7) % given.length], ((i * 5) % 8 + 1) + '구역', (Math.floor(i / 8) % 5 + 1) + '반']);
     }
     // 예시 출석
     var r = 7;
