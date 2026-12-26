@@ -152,7 +152,7 @@
   // ---------- 첫 화면 ----------
   function viewHome() {
     withBoot(function (b) {
-      $app.innerHTML = '<div class="wrap"><div class="top"><small>' + esc(b.settings.parishName || '본당 행사') + ' · ' + esc(b.settings.start) + ' ~ ' + esc(b.settings.end) + '</small><h1>' + esc(b.settings.eventName) + ' 출석체크</h1></div>' +
+      $app.innerHTML = '<div class="wrap xl home"><div class="top"><small>' + esc(b.settings.parishName || '본당 행사') + ' · ' + esc(b.settings.start) + ' ~ ' + esc(b.settings.end) + '</small><h1>' + esc(b.settings.eventName) + ' 출석체크</h1></div>' +
         '<div class="body">' + demoNote() + '<div class="menu">' +
         '<a href="#/scan"><div class="ic">▦</div><div><b>출석 찍기 (봉사자)</b><p>이름표 바코드 찍기 · 이름으로 찾기</p></div></a>' +
         '<a href="#/board"><div class="ic">▤</div><div><b>현황판</b><p>순위 · 프로그램별 인원 · 경품 추첨</p></div></a>' +
@@ -187,25 +187,40 @@
       function prog() { var o = null; progs.forEach(function (p) { if (p.id === pid) o = p; }); return o; }
       function render() {
         var p = prog();
-        $app.innerHTML = '<div class="wrap"><div class="top"><small>지금 체크하는 프로그램</small>' +
+        $app.innerHTML = '<div class="wrap xl scan"><div class="top"><small>지금 체크하는 프로그램</small>' +
           '<select id="psel" class="inp" style="margin:6px 0 0;width:calc(100% - 64px);background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.25);font-weight:700">' +
           progs.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === pid ? ' selected' : '') + ' style="color:#000">' + esc(pLabel(x)) + ' (' + x.points + '점' + (x.repeat ? '·매번' : '') + ')</option>'; }).join('') +
           '</select><a class="back" href="#/">처음</a></div>' +
-          '<div class="tabs"><button data-t="cam" class="' + (tab === 'cam' ? 'on' : '') + '">폰 카메라</button><button data-t="dev" class="' + (tab === 'dev' ? 'on' : '') + '">스캐너 기기</button><button data-t="name" class="' + (tab === 'name' ? 'on' : '') + '">이름 찾기</button><button data-t="num" class="' + (tab === 'num' ? 'on' : '') + '">번호 입력</button></div>' +
-          '<div id="pane"></div><div class="body"><div class="card"><h2>방금 체크 <small>잘못 찍었으면 취소</small></h2><div id="recent"><p class="muted">아직 없어요.</p></div></div></div></div>';
+          '<div class="scanlay"><div class="scol"><div class="tabs"><button data-t="cam" class="' + (tab === 'cam' ? 'on' : '') + '">폰 카메라</button><button data-t="dev" class="' + (tab === 'dev' ? 'on' : '') + '">스캐너 기기</button><button data-t="name" class="' + (tab === 'name' ? 'on' : '') + '">이름 찾기</button><button data-t="num" class="' + (tab === 'num' ? 'on' : '') + '">번호 입력</button></div>' +
+          '<div id="pane"></div></div><div class="body side"><div class="big" id="big"></div><div class="card"><h2>방금 체크 <small id="rcnt">잘못 찍었으면 취소</small></h2><div id="recent"><p class="muted">아직 없어요.</p></div></div></div></div></div>';
         document.getElementById('psel').onchange = function (e) { pid = e.target.value; LS.set('pid', pid); LS.set('pidDay', b.today); toast('', prog().name, '이 프로그램으로 체크해요', 1500); };
         Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), function (btn) {
           btn.onclick = function () { tab = btn.getAttribute('data-t'); LS.set('scanTab', tab); cleanup(); render(); };
         });
         renderPane();
         renderRecent();
+        renderBig();
+      }
+      var last = null;   // 넓은 화면(노트북)에서 크게 보여 줄 마지막 결과
+      function renderBig() {
+        var el = document.getElementById('big');
+        if (!el) return;
+        var p = prog();
+        if (!last) { el.className = 'big wait'; el.innerHTML = '<div class="bk">기다리는 중</div><div class="bn">이름표 바코드를 찍어 주세요</div><div class="bs">' + esc(pLabel(p)) + ' · ' + p.points + '점</div>'; return; }
+        el.className = 'big ' + last.kind;
+        el.innerHTML = '<div class="bk">' + esc(last.head) + '</div><div class="bn">' + esc(last.name) + '</div>' +
+          (last.zone ? '<div class="bz">' + esc(last.zone) + '</div>' : '') + '<div class="bs">' + esc(last.sub) + '</div>' +
+          (last.pts ? '<div class="bp">' + esc(last.pts) + '</div>' : '');
       }
       function renderRecent() {
         var el = document.getElementById('recent');
         if (!el) return;
         if (!recent.length) { el.innerHTML = '<p class="muted">아직 없어요.</p>'; return; }
-        el.innerHTML = recent.slice(0, 8).map(function (r, i) {
-          return '<div class="it"><div><b>' + esc(r.name) + ' <span class="muted">' + esc(r.zone) + '</span></b><p>' + esc(r.prog) + (r.already ? ' · 이미 체크됨' : ' · +' + r.points + '점') + '</p></div>' +
+        var wide = window.matchMedia && window.matchMedia('(min-width:1000px)').matches;
+        var ok = recent.filter(function (r) { return !r.already; }).length, rc = document.getElementById('rcnt');
+        if (rc) rc.textContent = '이 기기에서 ' + ok + '명 · 잘못 찍었으면 취소';
+        el.innerHTML = recent.slice(0, wide ? 14 : 8).map(function (r, i) {
+          return '<div class="it"><div><b>' + (r.at ? '<span class="tm">' + esc(r.at) + '</span>' : '') + esc(r.name) + ' <span class="muted">' + esc(r.zone) + '</span></b><p>' + esc(r.prog) + (r.already ? ' · 이미 체크됨' : ' · +' + r.points + '점') + '</p></div>' +
             (r.already ? '<span class="tag gray">중복</span>' : '<button class="btn sm ghost" data-i="' + i + '">취소</button>') + '</div>';
         }).join('');
         Array.prototype.forEach.call(el.querySelectorAll('button[data-i]'), function (btn) {
@@ -232,9 +247,13 @@
             : '+' + r.program.points + '점' + (r.progress ? ' · 누적 ' + r.progress.points + '점 · 프로그램 ' + r.progress.done + '/' + r.progress.total : '');
           if (!r.already && r.program.coupon) sub += ' · 🎟 ' + (r.program.couponText || '쿠폰') + ' 드려 주세요';
           toast(r.already ? 'dup' : (r.program.coupon ? 'cpn' : ''), r.person.name + ' · ' + r.person.zone, sub, r.program.coupon && !r.already ? 4500 : undefined);
-          recent.unshift({ id: r.person.id, name: r.person.name, zone: r.person.zone, pid: p.id, prog: p.name, points: r.program.points, already: r.already });
-          renderRecent();
-        }).catch(function (e) { busy = false; beep(false); toast('bad', '체크 안 됨', e.message, 3500); });
+          var pz = byId[r.person.id] || {}, zb = (r.person.zone || pz.zone || '') + (pz.ban ? ' ' + pz.ban : ''), d = new Date();
+          var at = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+          recent.unshift({ id: r.person.id, name: r.person.name, zone: zb, pid: p.id, prog: p.name, points: r.program.points, already: r.already, at: at });
+          last = r.already ? { kind: 'dup', head: '이미 출석했어요', name: r.person.name, zone: zb, sub: sub }
+            : { kind: r.program.coupon ? 'cpn' : 'ok', head: '출석 완료', name: r.person.name, zone: zb, sub: r.progress ? '누적 ' + r.progress.points + '점 · 프로그램 ' + r.progress.done + '/' + r.progress.total + (r.program.coupon ? ' · 🎟 ' + (r.program.couponText || '쿠폰') : '') : (r.queued ? '접수됨 · 신호가 잡히면 저장돼요' : ''), pts: '+' + r.program.points + '점' };
+          renderRecent(); renderBig();
+        }).catch(function (e) { busy = false; beep(false); toast('bad', '체크 안 됨', e.message, 3500); last = { kind: 'bad', head: '체크 안 됨', name: personId, zone: '', sub: e.message }; renderBig(); });
       }
       function onCode(text, how) {
         var t = String(text || '').trim();
@@ -595,7 +614,7 @@
     function render(b) {
       var progs = PD.sortPrograms(b.programs.filter(function (p) { return p.active; })).map(function (p) { return { id: p.id, name: p.name, points: p.points, date: p.date, repeat: p.repeat, required: p.required, note: p.note, coupon: p.coupon, couponText: p.couponText }; });
       var st = b.settings;
-      $app.innerHTML = '<div class="wrap"><div class="top"><small>관리자</small><h1>' + esc(st.eventName) + ' 설정</h1><a class="back" href="#/">처음</a></div><div class="body">' + demoNote() +
+      $app.innerHTML = '<div class="wrap xl admin"><div class="top"><small>관리자</small><h1>' + esc(st.eventName) + ' 설정</h1><a class="back" href="#/">처음</a></div><div class="body">' + demoNote() +
         '<div class="card"><h2>행사 정보</h2><label class="l">행사 이름</label><input class="inp" id="ev" value="' + esc(st.eventName) + '">' +
         '<label class="l">본당 이름</label><input class="inp" id="pa" value="' + esc(st.parishName) + '" placeholder="예: ○○본당">' +
         '<div class="row"><div><label class="l">시작 날짜</label><input class="inp" type="date" id="sd" value="' + esc(st.start) + '"></div><div><label class="l">끝 날짜</label><input class="inp" type="date" id="ed" value="' + esc(st.end) + '"></div></div>' +
