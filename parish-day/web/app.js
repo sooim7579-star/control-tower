@@ -179,7 +179,10 @@
       var pid = LS.get('pid', progs[0].id);
       if (todayP && LS.get('pidDay', '') !== b.today) pid = todayP.id;
       if (!progs.some(function (p) { return p.id === pid; })) pid = progs[0].id;
-      var tab = LS.get('scanTab', 'cam');
+      // PC·노트북(마우스, 넓은 화면)은 바코드 기기로 찍으니 '스캐너 기기'가 먼저. 휴대폰은 카메라가 먼저.
+      var isPC = !!(window.matchMedia && window.matchMedia('(min-width:1000px)').matches && !window.matchMedia('(pointer:coarse)').matches);
+      var tabKey = isPC ? 'scanTabPC' : 'scanTab';
+      var tab = LS.get(tabKey, isPC ? 'dev' : 'cam');
       var recent = [];
       var byId = {};
       b.roster.forEach(function (p) { byId[p.id] = p; });
@@ -195,7 +198,7 @@
           '<div id="pane"></div></div><div class="body side"><div class="big" id="big"></div><div class="card"><h2>방금 체크 <small id="rcnt">잘못 찍었으면 취소</small></h2><div id="recent"><p class="muted">아직 없어요.</p></div></div></div></div></div>';
         document.getElementById('psel').onchange = function (e) { pid = e.target.value; LS.set('pid', pid); LS.set('pidDay', b.today); toast('', prog().name, '이 프로그램으로 체크해요', 1500); };
         Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), function (btn) {
-          btn.onclick = function () { tab = btn.getAttribute('data-t'); LS.set('scanTab', tab); cleanup(); render(); };
+          btn.onclick = function () { tab = btn.getAttribute('data-t'); LS.set(tabKey, tab); cleanup(); render(); };
         });
         renderPane();
         renderRecent();
@@ -287,6 +290,7 @@
             });
           }).catch(function (e) {
             var h = document.getElementById('camhint');
+            if (h && isPC) { h.innerHTML = '이 컴퓨터에서는 카메라를 켤 수 없어요.<br>바코드 기기는 "스캐너 기기" 탭에서 찍어 주세요.' + '<button class="btn" id="todev" style="margin-top:10px">스캐너 기기로 찍기</button>'; document.getElementById('todev').onclick = function () { tab = 'dev'; LS.set(tabKey, tab); cleanup(); render(); }; return; }
             if (h) h.innerHTML = '카메라 화면을 켤 수 없어요. 아래 버튼으로 바코드를 사진으로 찍어도 돼요.<br>(또는 "이름 찾기"·"번호 입력")' +
               '<label class="btn" style="margin-top:10px;display:block">📷 바코드 사진 찍기<input type="file" accept="image/*" capture="environment" id="snap" style="display:none"></label>';
             var snap = document.getElementById('snap');
