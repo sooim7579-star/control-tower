@@ -353,7 +353,7 @@
           (!r.check.already && r.check.program.coupon ? couponCard(r.check.program, me) : '') +
           '<div class="card hero">' + (r.check.already ? '' : '<div class="big-ok">✓</div>') + '<p class="muted">' + esc(me.name) + ' · ' + esc(me.zone) + '</p>' +
           '<div class="n">' + done + ' / ' + req.length + ' 행사</div><p class="muted">' +
-          (r.settings.drawMode === 'points' ? (r.settings.drawMin > 0 ? (me.points >= r.settings.drawMin ? r.settings.drawMin + '점을 넘었어요! 경품 추첨 대상이에요 🎉' : (r.settings.drawMin - me.points) + '점 더 모으면 경품 추첨 대상이에요') : '')
+          (r.settings.drawPts && !r.settings.drawAll ? (r.settings.drawMin > 0 ? (me.points >= r.settings.drawMin ? r.settings.drawMin + '점을 넘었어요! 경품 추첨 대상이에요 🎉' : (r.settings.drawMin - me.points) + '점 더 모으면 경품 추첨 대상이에요') : '')
             : !req.length ? '' : left > 0 ? left + '개만 더 참여하면 경품 추첨 대상이에요' : '모든 행사에 참여했어요! 경품 추첨 대상이에요 🎉') + '</p>' +
           '<div class="stamps">' + req.map(function (s, i) { return '<span class="' + (s.done ? 'y' : '') + '" title="' + esc(pLabel(s)) + '">' + (s.date ? md(s.date) : i + 1) + '</span>'; }).join('') + '</div></div>' +
           '<div class="mini"><div><p>내 점수</p><b>' + fmt(me.points) + '점</b></div><div><p>개인 순위</p><b>' + (me.rank ? me.rank + '위' : '-') + '</b></div><div><p>' + esc(me.zone || '구역') + ' 순위</p><b>' + (me.zoneRank ? me.zoneRank + '위' : '-') + '</b></div></div>' +
@@ -600,8 +600,10 @@
         '<label class="l">본당 이름</label><input class="inp" id="pa" value="' + esc(st.parishName) + '" placeholder="예: ○○본당">' +
         '<div class="row"><div><label class="l">시작 날짜</label><input class="inp" type="date" id="sd" value="' + esc(st.start) + '"></div><div><label class="l">끝 날짜</label><input class="inp" type="date" id="ed" value="' + esc(st.end) + '"></div></div>' +
         '<label class="l">경품 등수 (쉼표로 구분)</label><input class="inp" id="pl" value="' + esc(st.prizeLabels) + '">' +
-        '<label class="l">경품 추첨 대상 <span class="muted">(아직 미정이면 그대로 두세요)</span></label><div class="row"><div><select class="inp" id="dm"><option value="all"' + (st.drawMode !== 'points' ? ' selected' : '') + '>날짜 있는 행사 모두 참여</option><option value="points"' + (st.drawMode === 'points' ? ' selected' : '') + '>몇 점 이상</option></select></div>' +
-        '<div><input class="inp" id="dmin" type="number" min="0" inputmode="numeric" placeholder="점수" value="' + (st.drawMin || '') + '"' + (st.drawMode === 'points' ? '' : ' disabled') + '></div></div>' +
+        '<label class="l">경품 추첨 대상 <span class="muted">(둘 다 체크하면 두 조건을 모두 채운 사람)</span></label>' +
+        '<div class="drw"><label class="chk"><input type="checkbox" id="da"' + (st.drawAll ? ' checked' : '') + '><span>날짜 있는 행사 모두 참여</span><b id="dac"></b></label>' +
+        '<label class="chk"><input type="checkbox" id="dp"' + (st.drawPts ? ' checked' : '') + '><span>총점 <input class="inp pts" id="dmin" type="number" min="0" inputmode="numeric" placeholder="150" value="' + (st.drawMin || '') + '"> 점 이상</span><b id="dpc"></b></label>' +
+        '<div class="dres" id="dres">추첨 대상 계산 중…</div></div>' +
         '<label class="chk"><input type="checkbox" id="qron"' + (st.qrOn ? ' checked' : '') + '><span>참여자 QR 출석 쓰기 <span class="muted">(끄면 봉사자가 바코드로만 찍어요. 켜면 프로그램 QR 인쇄·참여자 직접 출석이 다시 나와요)</span></span></label>' +
         '<button class="btn dark" id="saveS">행사 정보 저장</button></div>' +
         '<div class="card"><h2>프로그램 · 점수 <small>' + progs.length + '개</small></h2><div id="plist"></div>' +
@@ -613,7 +615,8 @@
         '<div class="card"><h2>행사 코드 · 관리자 비밀번호 바꾸기</h2><div class="note">둘 다 새로 넣어 주세요(지금 값은 보안상 볼 수 없어요). 이미 들어와 있는 봉사자 폰은 그대로 쓸 수 있고, 새로 들어오는 사람만 새 코드가 필요해요.</div>' +
         '<div class="row"><div><label class="l">새 행사 코드 (숫자 6자리)</label><input class="inp" id="nc" inputmode="numeric" maxlength="6" autocomplete="off"></div><div><label class="l">새 관리자 비밀번호 (숫자 4~8자리)</label><input class="inp" id="np" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"></div></div>' +
         '<button class="btn dark" id="saveK">바꾸기</button></div>' +
-        '<div class="card"><h2>인쇄</h2><a class="btn dark" href="#/print/qr">프로그램 QR 인쇄</a><a class="btn dark" href="#/print/tags">이름표 바코드 인쇄</a></div>' +
+        '<div class="card"><h2>인쇄</h2>' + (st.qrOn ? '<a class="btn dark" href="#/print/qr">프로그램 QR 인쇄</a><p class="muted" style="margin:6px 2px 4px">참여자가 직접 찍는 프로그램 QR이에요. 행사장에 붙여 둬요.</p>' : '') +
+        '<a class="btn dark" href="#/print/tags">이름표 바코드 인쇄</a><p class="muted" style="margin:6px 2px 0">이름표(바코드)가 없는 분만 뽑아 쓰세요. 이미 있는 이름표는 그대로 찍혀요.</p></div>' +
         '<p class="muted" style="text-align:center"><a href="#" id="lo" style="color:inherit">관리자 로그아웃</a>' + (DEMO ? ' · <a href="#" id="rs" style="color:inherit">체험 데이터 처음으로</a>' : '') + '</p></div></div>';
 
       function drawList() {
@@ -657,10 +660,25 @@
           state.boot = null; toast('', '프로그램 저장됨', '현황판과 찍기 화면에 바로 반영돼요'); viewAdmin();
         }).catch(function (e) { btn.disabled = false; toast('bad', '저장 안 됨', e.message); });
       };
-      document.getElementById('dm').onchange = function () { document.getElementById('dmin').disabled = this.value !== 'points'; };
+      var dStats = null;
+      function drawCount() {
+        var da = document.getElementById('da').checked, dp = document.getElementById('dp').checked, mn = Math.max(0, Math.round(Number(document.getElementById('dmin').value) || 0));
+        if (!dStats) return;
+        var req = dStats.programs.filter(function (p) { return p.active && p.required; }).map(function (p) { return p.id; });
+        var rows = dStats.people.map(function (p) { var d = {}; (p.done || []).forEach(function (x) { d[x] = 1; }); return { full: req.length > 0 && req.every(function (x) { return d[x]; }), pts: mn > 0 && p.points >= mn }; });
+        var nf = rows.filter(function (r) { return r.full; }).length, np = rows.filter(function (r) { return r.pts; }).length;
+        var nb = rows.filter(function (r) { return (!da || r.full) && (!dp || r.pts); }).length;
+        document.getElementById('dac').textContent = fmt(nf) + '명';
+        document.getElementById('dpc').textContent = mn > 0 ? fmt(np) + '명' : '점수 입력';
+        var rule = (da ? req.length + '개 행사 모두 참여' : '') + (da && dp ? ' + ' : '') + (dp ? (mn > 0 ? mn + '점 이상' : '점수 미정') : '');
+        document.getElementById('dres').innerHTML = (da || dp) ? '추첨 대상 <b>' + fmt(dp && !mn ? 0 : nb) + '명</b> <span>(' + esc(rule) + ')</span>' : '<span>하나 이상 체크해 주세요</span>';
+      }
+      ['da', 'dp'].forEach(function (id) { document.getElementById(id).onchange = drawCount; });
+      document.getElementById('dmin').oninput = function () { if (this.value && !document.getElementById('dp').checked) document.getElementById('dp').checked = true; drawCount(); };
+      api('stats', codeReq()).then(function (s) { dStats = s; drawCount(); }).catch(function () { document.getElementById('dres').textContent = ''; });
       document.getElementById('saveS').onclick = function () {
         var btn = this; btn.disabled = true;
-        api('saveSettings', codeReq({ settings: { eventName: v('ev'), parishName: v('pa'), start: v('sd'), end: v('ed'), prizeLabels: v('pl'), qrOn: document.getElementById('qron').checked, drawMode: v('dm'), drawMin: v('dmin') } })).then(function () {
+        api('saveSettings', codeReq({ settings: { eventName: v('ev'), parishName: v('pa'), start: v('sd'), end: v('ed'), prizeLabels: v('pl'), qrOn: document.getElementById('qron').checked, drawAll: document.getElementById('da').checked, drawPts: document.getElementById('dp').checked, drawMin: v('dmin') } })).then(function () {
           btn.disabled = false; state.boot = null; toast('', '행사 정보 저장됨', '');
         }).catch(function (e) { btn.disabled = false; toast('bad', '저장 안 됨', e.message); });
       };

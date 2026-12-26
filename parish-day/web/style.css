@@ -211,3 +211,12 @@ label.chk input{margin-top:3px;width:18px;height:18px;flex:none}
 .agg .pc .dots span.y{background:var(--green);color:#fff}
 .agg .pc .f{display:flex;justify-content:space-between;gap:8px;margin-top:8px;font-size:12px;color:var(--sub)}.agg .pc .f b{color:var(--navy)}
 @media(max-width:760px){.agg .tw{display:none}.agg .pcs{display:block}.agg .sum{grid-template-columns:1fr 1fr}.agg .sum b{font-size:22px}}
+/* 경품 추첨 대상 체크 */
+.drw{border:2px solid var(--line);border-radius:14px;padding:12px 14px 10px;margin-bottom:14px}
+.drw label.chk{align-items:center;margin:2px 0 10px;font-size:15px}
+.drw label.chk input[type=checkbox]{margin-top:0;width:20px;height:20px}
+.drw label.chk span{flex:1;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.drw label.chk b{color:var(--green);font-size:14px;white-space:nowrap}
+.drw label.chk input.pts{width:90px;height:auto;margin:0;padding:7px 10px;font-size:15px}
+.drw .dres{background:var(--navy);color:#fff;border-radius:12px;padding:10px 14px;font-size:14px}
+.drw .dres b{font-size:20px;color:var(--mint)}.drw .dres span{opacity:.85;font-size:12px}

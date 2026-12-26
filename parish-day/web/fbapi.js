@@ -77,7 +77,7 @@ var FBAPI = (function () {
     });
   }
   function settingsOf(c) {
-    return { eventName: (!c.eventName || c.eventName === '본당의 날') ? '본당설립 50주년 기념행사' : c.eventName, parishName: c.parishName || '', start: c.start || '', end: c.end || '', prizeLabels: c.prizeLabels || '1등,2등,3등', qrOn: c.qrOn === true, drawMode: c.drawMode === 'points' ? 'points' : 'all', drawMin: Math.max(0, Math.round(Number(c.drawMin) || 0)) };
+    return { eventName: (!c.eventName || c.eventName === '본당의 날') ? '본당설립 50주년 기념행사' : c.eventName, parishName: c.parishName || '', start: c.start || '', end: c.end || '', prizeLabels: c.prizeLabels || '1등,2등,3등', qrOn: c.qrOn === true, drawMode: c.drawMode === 'points' ? 'points' : 'all', drawMin: Math.max(0, Math.round(Number(c.drawMin) || 0)), drawAll: c.drawAll != null ? c.drawAll === true : c.drawMode !== 'points', drawPts: c.drawPts != null ? c.drawPts === true : c.drawMode === 'points' };
   }
   function programsOf(c, tokens) {
     return (c.programs || []).map(function (p) {
@@ -372,6 +372,11 @@ var FBAPI = (function () {
             upd.qrOn = ns.qrOn != null ? !!ns.qrOn : c.qrOn === true;
             upd.drawMode = (ns.drawMode != null ? ns.drawMode : c.drawMode) === 'points' ? 'points' : 'all';
             upd.drawMin = Math.max(0, Math.round(Number(ns.drawMin != null ? ns.drawMin : c.drawMin) || 0));
+            var cur = settingsOf(c);
+            if (ns.drawAll != null || ns.drawPts != null) { upd.drawAll = ns.drawAll != null ? !!ns.drawAll : cur.drawAll; upd.drawPts = ns.drawPts != null ? !!ns.drawPts : cur.drawPts; }
+            else if (ns.drawMode != null) { upd.drawAll = upd.drawMode === 'all'; upd.drawPts = upd.drawMode === 'points'; }
+            else { upd.drawAll = cur.drawAll; upd.drawPts = cur.drawPts; }
+            upd.drawMode = upd.drawPts && !upd.drawAll ? 'points' : 'all';
             if (!/^\d{4}-\d{2}-\d{2}$/.test(upd.start) || !/^\d{4}-\d{2}-\d{2}$/.test(upd.end)) throw err('시작·끝 날짜를 넣어 주세요.');
             if (upd.start > upd.end) throw err('시작 날짜가 끝 날짜보다 늦어요.');
             upd.startAt = F.Timestamp.fromDate(kstMidnight(upd.start));

@@ -57,6 +57,9 @@ var PD = (function () {
       prizeLabels: s(o.prizeLabels) || '1등,2등,3등',
       drawMode: s(o.drawMode) === 'points' ? 'points' : 'all',   // 경품 추첨 대상: all=날짜 있는(완주) 행사 모두 참여, points=몇 점 이상 (아직 미정, 관리자 화면에서 고름)
       drawMin: Math.max(0, Math.round(Number(o.drawMin) || 0)),
+      // 경품 추첨 대상 체크 2개(둘 다 체크 = 두 조건 모두 채운 사람). 예전 drawMode 값이면 그걸로 정함
+      drawAll: s(o.drawAll) ? s(o.drawAll) === 'Y' : s(o.drawMode) !== 'points',
+      drawPts: s(o.drawPts) ? s(o.drawPts) === 'Y' : s(o.drawMode) === 'points',
       qrOn: s(o.qrOn) === 'Y'   // 참여자가 프로그램 QR을 찍어 스스로 출석(기본 꺼짐, 관리자 화면에서 켬)
     };
   }
@@ -98,7 +101,7 @@ var PD = (function () {
     });
   }
   function publicSettings(st) {
-    return { eventName: st.eventName, parishName: st.parishName, start: st.start, end: st.end, prizeLabels: st.prizeLabels, qrOn: st.qrOn, drawMode: st.drawMode, drawMin: st.drawMin };
+    return { eventName: st.eventName, parishName: st.parishName, start: st.start, end: st.end, prizeLabels: st.prizeLabels, qrOn: st.qrOn, drawMode: st.drawMode, drawMin: st.drawMin, drawAll: st.drawAll, drawPts: st.drawPts };
   }
 
   // ---------- 통계 ----------
@@ -112,6 +115,12 @@ var PD = (function () {
     return list;
   }
 
+  function drawFlags(st) {
+    st = st || {};
+    var all = st.drawAll != null ? !!st.drawAll : st.drawMode !== 'points';
+    var pts = st.drawPts != null ? !!st.drawPts : st.drawMode === 'points';
+    return { all: all, pts: pts };
+  }
   function computeStats(st, roster, programs, att, draws, today) {
     programs = sortPrograms(programs);
     var active = programs.filter(function (p) { return p.active; });
@@ -140,13 +149,21 @@ var PD = (function () {
     });
     var list = Object.keys(people).map(function (k) { return people[k]; });
     var participants = list.filter(function (p) { return p.count > 0; });
-    var byPoints = st && st.drawMode === 'points';
-    var drawMin = byPoints ? Math.max(0, Number(st.drawMin) || 0) : 0;
+    var fl = drawFlags(st);
+    var useAll = fl.all, usePts = fl.pts;
+    var drawMin = Math.max(0, Number(st && st.drawMin) || 0);
+    function fullOf(p) { return required.length > 0 && required.every(function (pr) { return p.done[pr.id]; }); }
     var completers = participants.filter(function (p) {
-      if (byPoints) return drawMin > 0 && p.points >= drawMin;
-      return required.length > 0 && required.every(function (pr) { return p.done[pr.id]; });
+      if (!useAll && !usePts) return false;
+      if (useAll && !fullOf(p)) return false;
+      if (usePts && !(drawMin > 0 && p.points >= drawMin)) return false;
+      return true;
     });
-    var drawRule = byPoints ? (drawMin > 0 ? drawMin + '점 이상' : '기준 점수 미정') : required.length + '개 행사 모두 참여';
+    var ruleParts = [];
+    if (useAll) ruleParts.push(required.length + '개 행사 모두 참여');
+    if (usePts) ruleParts.push(drawMin > 0 ? drawMin + '점 이상' : '기준 점수 미정');
+    var drawRule = ruleParts.length ? ruleParts.join(' + ') : '기준 미정';
+    var byPoints = usePts && !useAll;
     var zones = {};
     list.forEach(function (p) {
       var z = p.zone || '(구역 없음)';
@@ -173,6 +190,9 @@ var PD = (function () {
         requiredPrograms: required.length,
         drawMode: byPoints ? 'points' : 'all',
         drawMin: drawMin,
+        drawAll: useAll,
+        drawPts: usePts,
+        fullCount: participants.filter(fullOf).length,
         drawRule: drawRule
       },
       people: personRank,
@@ -350,7 +370,9 @@ var PD = (function () {
         if (ns[k] != null) cur[k] = s(ns[k]);
       });
       if (ns.qrOn != null) cur.qrOn = ns.qrOn ? 'Y' : 'N';
-      if (ns.drawMode != null) cur.drawMode = ns.drawMode === 'points' ? 'points' : 'all';
+      if (ns.drawMode != null) { cur.drawMode = ns.drawMode === 'points' ? 'points' : 'all'; if (ns.drawAll == null && ns.drawPts == null) { cur.drawAll = cur.drawMode === 'all' ? 'Y' : 'N'; cur.drawPts = cur.drawMode === 'points' ? 'Y' : 'N'; } }
+      if (ns.drawAll != null) cur.drawAll = ns.drawAll ? 'Y' : 'N';
+      if (ns.drawPts != null) cur.drawPts = ns.drawPts ? 'Y' : 'N';
       if (ns.drawMin != null) cur.drawMin = String(Math.max(0, Math.round(Number(ns.drawMin) || 0)));
       if (cur.start && cur.end && cur.start > cur.end) throw err('시작 날짜가 끝 날짜보다 늦어요.');
       db.replaceAll('settings', Object.keys(cur).map(function (k) { return [k, cur[k]]; }));
@@ -451,7 +473,7 @@ var PD = (function () {
   }
 
   return {
-    HEAD: HEAD, SHEET_NAMES: SHEET_NAMES, handle: handle, computeStats: computeStats,
+    HEAD: HEAD, SHEET_NAMES: SHEET_NAMES, handle: handle, computeStats: computeStats, drawFlags: drawFlags,
     normProgram: normProgram, sortPrograms: sortPrograms, stampsOf: stampsOf, progressSummary: progressSummary, PRESET_50: PRESET_50,
     defaultSettingsRows: defaultSettingsRows, token: token, kstDate: kstDate, personKey: personKey
   };

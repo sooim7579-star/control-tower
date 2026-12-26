@@ -92,6 +92,8 @@ r=await call('draw',{label:'1등'}); ok(r.ok && JSON.stringify(r.x).includes('20
 r=await call('saveSettings',{settings:{drawMode:'points',drawMin:2}}); ok(r.ok && r.x.settings.drawMode==='points' && r.x.settings.drawMin===2,'draw rule: points');
 r=await call('stats',{}); ok(r.ok && r.x.totals.drawRule==='2점 이상' && r.x.completers.every(c=>r.x.people.find(p=>p.id===c.id).points>=2) && r.x.totals.completers>1,'points pool '+r.x.totals.completers);
 r=await call('saveSettings',{settings:{drawMode:'all'}}); r=await call('stats',{}); ok(r.ok && r.x.totals.drawRule==='1개 행사 모두 참여','draw rule back to all');
+r=await call('saveSettings',{settings:{drawAll:true,drawPts:true,drawMin:2}}); r=await call('stats',{}); ok(r.ok && r.x.totals.drawRule==='1개 행사 모두 참여 + 2점 이상' && r.x.totals.drawAll && r.x.totals.drawPts,'draw both checks '+(r.x&&r.x.totals.drawRule));
+r=await call('saveSettings',{settings:{drawAll:true,drawPts:false}});
 r=await call('export',{}); ok(r.ok && r.x.attendance.length===6,'export');
 // 코드·비밀번호 바꾸기
 r=await call('changeSecrets',{newCode:'135790',newPin:'135790'}); ok(!r.ok,'reject same-ish bad? '+(r.e||''));
