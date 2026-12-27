@@ -373,3 +373,12 @@ input.pw{-webkit-text-security:disc;text-security:disc}
 /* 구역 참여율 */
 .rk .zpct{flex:none;min-width:54px;text-align:right;font-weight:800;color:#1f8a5b;font-size:13px}
 .tvz .tvzp{font-style:normal;width:8vw;text-align:right;font-size:1.4vw;color:#7fe3b4;font-weight:700}
+
+/* 빠른 카메라 읽기 화면: 가운데 띠가 실제로 읽는 곳 */
+.fsc{position:relative;border-radius:16px;overflow:hidden;background:#000;min-height:240px}
+.fsc video{display:block;width:100%;height:auto;min-height:240px;object-fit:cover}
+.fsband{position:absolute;left:4%;right:4%;top:25%;bottom:25%;border:3px solid rgba(255,255,255,.95);border-radius:14px;box-shadow:0 0 0 999px rgba(0,0,0,.35);pointer-events:none}
+.fsband i{position:absolute;left:6%;right:6%;top:50%;height:2px;background:#ff4d4d;box-shadow:0 0 8px #ff4d4d;animation:fsl 1.6s ease-in-out infinite}
+@keyframes fsl{0%,100%{transform:translateY(-18px)}50%{transform:translateY(18px)}}
+.fstorch{position:absolute;right:10px;bottom:10px;background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.5);border-radius:99px;padding:8px 14px;font-size:14px;font-weight:700}
+.fstorch.on{background:#f5c542;color:#0b1530}

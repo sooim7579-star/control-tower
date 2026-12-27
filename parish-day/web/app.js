@@ -208,6 +208,76 @@
     }
     return state.stopP || Promise.resolve();
   }
+  // ---------- 빠른 카메라 바코드 읽기 ----------
+  // 화면에 보이는 작은 크기가 아니라 카메라 원래 해상도에서 가운데 띠만 잘라 읽어요(작은 이름표 바코드도 멀리서 읽힘).
+  // 안드로이드 크롬은 폰에 들어 있는 인식기(BarcodeDetector), 아이폰 등은 같은 방식의 ZXing-C++(wasm)를 써요.
+  // 이름표는 Code128, 프로그램 QR은 QR만 읽어 빠르고 잘못 읽을 일이 적어요(Code128은 검사 숫자가 있음).
+  var detP = null;
+  function getDetector() {
+    if (detP) return detP;
+    var FM = ['code_128', 'qr_code'];
+    detP = (window.BarcodeDetector && window.BarcodeDetector.getSupportedFormats ? window.BarcodeDetector.getSupportedFormats() : Promise.resolve([])).then(function (sup) {
+      if (sup.indexOf('code_128') >= 0) return { d: new window.BarcodeDetector({ formats: FM.filter(function (f) { return sup.indexOf(f) >= 0; }) }), kind: 'native' };
+      return loadScript('vendor/barcode-detector.js').then(function () {
+        var A = window.BarcodeDetectionAPI;
+        A.prepareZXingModule({ overrides: { locateFile: function (path, prefix) { return path.slice(-5) === '.wasm' ? 'vendor/' + path : prefix + path; } }, fireImmediately: true });
+        return { d: new A.BarcodeDetector({ formats: FM }), kind: 'wasm' };
+      });
+    }).catch(function (e) { detP = null; throw e; });
+    return detP;
+  }
+  function fastScanner(el, onText) {
+    var stopped = false, stream = null, raf = 0, busy = false, lastT = '', lastAt = 0;
+    el.innerHTML = '<div class="fsc"><video playsinline muted autoplay></video><div class="fsband"><i></i></div><button type="button" class="fstorch" hidden>🔦 손전등</button></div>';
+    var v = el.querySelector('video'), cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
+    var ctl = {
+      kind: '',
+      stop: function () { stopped = true; cancelAnimationFrame(raf); if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); return Promise.resolve(); },
+      clear: function () { el.innerHTML = ''; }
+    };
+    stopScanner(); state.scanner = ctl;   // 화면을 떠나면 바로 끌 수 있게 먼저 등록
+    return getDetector().then(function (D) {
+      ctl.kind = D.kind;
+      return navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } }).then(function (st) {
+        stream = st;
+        if (stopped) { ctl.stop(); return ctl; }
+        var tr = st.getVideoTracks()[0], caps = tr && tr.getCapabilities ? tr.getCapabilities() : {};
+        if (caps.focusMode && caps.focusMode.indexOf('continuous') >= 0) tr.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(function () {});
+        if (caps.torch) {
+          var tb = el.querySelector('.fstorch'), on = false; tb.hidden = false;
+          tb.onclick = function () { on = !on; tr.applyConstraints({ advanced: [{ torch: on }] }).catch(function () {}); tb.classList.toggle('on', on); };
+        }
+        v.srcObject = st;
+        return v.play().catch(function () {}).then(function () {
+          function tick() {
+            if (stopped) return;
+            raf = requestAnimationFrame(tick);
+            if (busy || v.readyState < 2 || !v.videoWidth) return;
+            var W = v.videoWidth, H = v.videoHeight, sw = Math.round(W * 0.92), sh = Math.round(H * 0.5);
+            var k = Math.min(1, 1280 / sw);   // 너무 크면 조금만 줄임(느린 폰 보호)
+            cv.width = Math.round(sw * k); cv.height = Math.round(sh * k);
+            cx.drawImage(v, (W - sw) / 2, (H - sh) / 2, sw, sh, 0, 0, cv.width, cv.height);
+            busy = true;
+            D.d.detect(cv).then(function (r) {
+              busy = false;
+              if (stopped || !r || !r.length) return;
+              var t = String(r[0].rawValue || '').trim(), now = Date.now();
+              if (!t || (t === lastT && now - lastAt < 1500)) return;
+              lastT = t; lastAt = now; onText(t);
+            }, function () { busy = false; });
+          }
+          tick();
+          return ctl;
+        });
+      });
+    }).catch(function (e) { ctl.stop(); throw e; });
+  }
+  function readImageFile(f) {   // 사진으로 찍은 바코드 읽기(카메라가 안 켜질 때)
+    return getDetector().then(function (D) { return createImageBitmap(f).then(function (bm) { return D.d.detect(bm); }); }).then(function (r) {
+      if (!r || !r.length) throw new Error('no code');
+      return String(r[0].rawValue || '').trim();
+    });
+  }
   // 현장 바코드 기기(USB·블루투스)는 키보드처럼 글자를 치고 Enter를 누름.
   // 한글 입력 상태여도 QR 주소가 깨지지 않게 '누른 자판 위치(e.code)'로 글자를 되살림.
   var KEYMAP = { Minus: ['-', '_'], Equal: ['=', '+'], Slash: ['/', '?'], Period: ['.', '>'], Comma: [',', '<'], Semicolon: [';', ':'],
@@ -317,6 +387,7 @@
       var isPC = !!(window.matchMedia && window.matchMedia('(min-width:1000px)').matches && !window.matchMedia('(pointer:coarse)').matches);
       var tabKey = isPC ? 'scanTabPC' : 'scanTab';
       var tab = LS.get(tabKey, isPC ? 'dev' : 'cam');
+      if (tab !== 'cam' && tab !== 'dev') tab = isPC ? 'dev' : 'cam';   // 이름 찾기·번호 입력은 12/27 없앰(현장 시간 절약)
       var recent = [];
       var byId = {};
       b.roster.forEach(function (p) { byId[p.id] = p; });
@@ -351,7 +422,7 @@
           '<select id="psel" class="inp pc-hide" style="margin:6px 0 0;width:calc(100% - 64px);background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.25);font-weight:700">' +
           progs.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === pid ? ' selected' : '') + ' style="color:#000">' + esc(pLabel(x)) + ' (' + x.points + '점' + (x.repeat ? '·매번' : '') + ')</option>'; }).join('') +
           '</select><a class="back" href="#/">처음</a></div>' +
-          '<div class="scanlay"><div class="scol">' + (isPC ? radioList() : '') + '<div class="tabs"><button data-t="cam" class="' + (tab === 'cam' ? 'on' : '') + '">폰 카메라</button><button data-t="dev" class="' + (tab === 'dev' ? 'on' : '') + '">스캐너 기기</button><button data-t="name" class="' + (tab === 'name' ? 'on' : '') + '">이름 찾기</button><button data-t="num" class="' + (tab === 'num' ? 'on' : '') + '">번호 입력</button></div>' +
+          '<div class="scanlay"><div class="scol">' + (isPC ? radioList() : '') + '<div class="tabs"><button data-t="cam" class="' + (tab === 'cam' ? 'on' : '') + '">폰 카메라</button><button data-t="dev" class="' + (tab === 'dev' ? 'on' : '') + '">스캐너 기기</button></div>' +
           '<div id="pane"></div></div><div class="body side"><div class="big" id="big"></div><div class="card"><h2>방금 체크 <small id="rcnt">잘못 찍었으면 취소</small></h2><div id="recent"><p class="muted">아직 없어요.</p></div></div></div></div></div>';
         bindRadios(document);
         var pb = document.getElementById('pbtn');
@@ -445,16 +516,11 @@
         var pane = document.getElementById('pane');
         if (tab === 'cam') {
           pane.innerHTML = '<div class="cam"><div id="reader"></div><p class="camhint" id="camhint">카메라를 켜는 중… 이름표 바코드를 네모 안에 맞춰 주세요</p></div>';
-          (state.stopP || Promise.resolve()).then(function () { return loadScript('vendor/html5-qrcode.min.js'); }).then(function () {
-            var H = window.Html5Qrcode, F = window.Html5QrcodeSupportedFormats;
-            var sc = new H('reader', { formatsToSupport: [F.CODE_128, F.QR_CODE, F.CODE_39, F.CODE_93, F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E, F.ITF, F.CODABAR], useBarCodeDetectorIfSupported: true, verbose: false });
-            state.scanner = sc;
-            return sc.start({ facingMode: 'environment' }, {
-              fps: 12,
-              videoConstraints: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } },
-              qrbox: function (w, h) { var bw = Math.min(w * 0.9, 340); return { width: Math.floor(bw), height: Math.floor(Math.min(h * 0.6, bw * 0.55)) }; }
-            }, onCode, function () {}).then(function () {
-              var h = document.getElementById('camhint'); if (h) h.textContent = '이름표 바코드를 네모 안에 맞춰 주세요' + (b.settings.qrOn ? ' · 프로그램 QR을 찍으면 프로그램이 바뀌어요' : '');
+          (state.stopP || Promise.resolve()).then(function () {
+            var sc = fastScanner(document.getElementById('reader'), function (t) { onCode(t); });
+            return sc.then(function (ctl) {
+              state.scanner = ctl;
+              var h = document.getElementById('camhint'); if (h) h.textContent = '이름표 바코드를 가운데 네모 안에 맞춰 주세요' + (b.settings.qrOn ? ' · 프로그램 QR을 찍으면 프로그램이 바뀌어요' : '');
             });
           }).catch(function (e) {
             var h = document.getElementById('camhint');
@@ -468,10 +534,7 @@
             var snap = document.getElementById('snap');
             if (snap) snap.onchange = function () {
               var f = snap.files && snap.files[0]; if (!f) return;
-              var rd = document.getElementById('reader2');
-              if (!rd) { rd = document.createElement('div'); rd.id = 'reader2'; rd.style.display = 'none'; document.body.appendChild(rd); }
-              new window.Html5Qrcode('reader2', { formatsToSupport: [window.Html5QrcodeSupportedFormats.CODE_128, window.Html5QrcodeSupportedFormats.QR_CODE, window.Html5QrcodeSupportedFormats.EAN_13, window.Html5QrcodeSupportedFormats.CODE_39], verbose: false })
-                .scanFile(f, false).then(function (t) { lastCode = ''; onCode(t); })
+              readImageFile(f).then(function (t) { lastCode = ''; onCode(t); })
                 .catch(function () { beep(false); toast('bad', '바코드를 못 읽었어요', '바코드가 화면 가운데 크게, 흔들리지 않게 다시 찍어 주세요', 3500); });
               snap.value = '';
             };
@@ -482,28 +545,6 @@
             '<p class="muted" id="devlast">기다리는 중…</p></div></div>';
           if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
           listenScanner(function (t) { var el = document.getElementById('devlast'); if (el) el.textContent = '방금 읽음: ' + t; lastCode = ''; onCode(t); });
-        } else if (tab === 'name') {
-          pane.innerHTML = '<div class="body" style="padding-bottom:0"><input class="inp" id="q" placeholder="이름 또는 구역으로 찾기" autocomplete="off"><div class="card" id="res" style="padding:6px 14px"><p class="muted" style="padding:10px 0">이름을 두 글자 이상 넣어 주세요.</p></div></div>';
-          var q = document.getElementById('q');
-          q.oninput = function () {
-            var v = q.value.replace(/\s+/g, '');
-            var res = document.getElementById('res');
-            if (v.length < 2) { res.innerHTML = '<p class="muted" style="padding:10px 0">이름을 두 글자 이상 넣어 주세요.</p>'; return; }
-            var list = b.roster.filter(function (p) { return (p.name + p.zone).replace(/\s+/g, '').indexOf(v) >= 0; }).slice(0, 30);
-            res.innerHTML = list.length ? list.map(function (p) {
-              return '<div class="it"><div><b>' + esc(p.name) + '</b><p>' + esc(p.zone) + ' · ' + esc(p.id) + '</p></div><button class="btn sm dark" data-id="' + esc(p.id) + '">출석</button></div>';
-            }).join('') : '<p class="muted" style="padding:10px 0">찾는 분이 없어요.</p>';
-            Array.prototype.forEach.call(res.querySelectorAll('button[data-id]'), function (btn) {
-              btn.onclick = function () { doCheck(btn.getAttribute('data-id'), '이름 찾기'); };
-            });
-          };
-          q.focus();
-        } else {
-          pane.innerHTML = '<div class="body" style="padding-bottom:0"><div class="card"><label class="l">개인번호</label><input class="inp" id="num" inputmode="numeric" autocomplete="off"><button class="btn dark" id="go">출석</button></div></div>';
-          var num = document.getElementById('num');
-          document.getElementById('go').onclick = function () { if (num.value.trim()) { lastCode = ''; onCode(num.value.trim(), '번호 입력'); num.value = ''; num.focus(); } };
-          num.onkeydown = function (e) { if (e.key === 'Enter') document.getElementById('go').click(); };
-          num.focus();
         }
       }
       // 화면이 저절로 꺼지지 않게 하고, 다른 앱에 갔다 오거나 화면을 껐다 켜면 카메라를 다시 켬
@@ -593,32 +634,32 @@
     if (me && me.id && me.name) return load(me.id, me.name);
     form();
     function form(msg) {
-      $app.innerHTML = '<div class="wrap"><div class="top"><small>본당설립 50주년 기념행사</small><h1>내 점수 보기</h1></div><div class="body">' +
+      var got = '';   // 이름표 바코드에서 읽은 개인번호(화면에 넣는 칸은 없음)
+      $app.innerHTML = '<div class="wrap"><div class="top"><small>본당설립 50주년 기념행사</small><h1>내 점수 보기</h1><a class="back" href="#/">처음</a></div><div class="body">' +
         '<div class="note">처음 한 번만 본인 확인을 해요. 그다음부터는 이 휴대폰이 기억해서 바로 열려요.</div>' +
         (msg ? '<div class="note warn">' + esc(msg) + '</div>' : '') +
-        '<div class="card"><button class="btn dark" id="mscan">▦ 내 이름표 바코드 찍기</button><div id="mreader" style="margin-top:8px"></div>' +
-        '<label class="l">개인번호 (이름표 바코드 아래 13자리)</label><input class="inp" id="pid" inputmode="numeric" autocomplete="off">' +
-        '<label class="l">이름</label><input class="inp" id="pname" autocomplete="off">' +
-        '<button class="btn" id="go">확인</button><p class="muted" style="margin-top:10px">바코드를 찍어도 이름을 한 번 더 넣어요. 번호와 이름이 둘 다 맞아야 열려서, 남의 번호만으로는 볼 수 없어요.</p></div>' +
-        '<p class="muted" style="text-align:center"><a href="#/" style="color:inherit">봉사자·운영자 화면으로</a></p></div></div>';
-      enterGo(['pid', 'pname'], 'go');
+        '<div class="card"><h2>① 내 이름표 바코드 찍기</h2><div class="cam" style="border-radius:16px"><div id="mreader"></div><p class="camhint" id="mhint">카메라를 켜는 중… 이름표 바코드를 가운데 네모 안에 맞춰 주세요</p></div>' +
+        '<div id="step2" style="display:none;margin-top:14px"><h2>② 이름 확인</h2><p class="muted" id="gotp"></p><input class="inp" id="pname" autocomplete="off" placeholder="이름">' +
+        '<button class="btn" id="go">내 점수 보기</button></div>' +
+        '<p class="muted" style="margin-top:10px">바코드를 찍고 이름을 한 번 더 넣어요. 둘 다 맞아야 열려서 남의 이름표만으로는 볼 수 없어요.</p></div></div></div>';
+      enterGo(['pname'], 'go', true);
       document.getElementById('go').onclick = function () {
-        var id = document.getElementById('pid').value.trim(), nm = document.getElementById('pname').value.trim();
-        if (!id || !nm) return form('개인번호와 이름을 둘 다 넣어 주세요.');
-        stopScanner(); load(id, nm);
+        var nm = document.getElementById('pname').value.trim();
+        if (!got) return;
+        if (!nm) { document.getElementById('pname').focus(); return; }
+        stopScanner(); load(got, nm);
       };
-      document.getElementById('mscan').onclick = function () {
-        var btn = this; btn.disabled = true;
-        loadScript('vendor/html5-qrcode.min.js').then(function () {
-          var F = window.Html5QrcodeSupportedFormats;
-          var sc = new window.Html5Qrcode('mreader', { formatsToSupport: [F.CODE_128, F.CODE_39, F.EAN_13, F.ITF, F.CODABAR], useBarCodeDetectorIfSupported: true, verbose: false });
-          state.scanner = sc;
-          return sc.start({ facingMode: 'environment' }, { fps: 12, qrbox: function (w, h) { var bw = Math.min(w * 0.9, 320); return { width: Math.floor(bw), height: Math.floor(Math.min(h * 0.6, bw * 0.5)) }; } }, function (t) {
-            document.getElementById('pid').value = String(t).trim(); beep(true); stopScanner(); btn.disabled = false;
-            document.getElementById('mreader').innerHTML = ''; document.getElementById('pname').focus();
-          }, function () {});
-        }).catch(function () { btn.disabled = false; toast('bad', '카메라를 켜지 못했어요', '번호를 직접 넣어 주세요', 3500); });
-      };
+      fastScanner(document.getElementById('mreader'), function (t) {
+        if (/[#&?]p=/.test(t)) return;   // 프로그램 QR은 무시
+        got = t; beep(true);
+        document.getElementById('gotp').textContent = '이름표를 읽었어요. 이름을 넣어 주세요.';
+        document.getElementById('step2').style.display = '';
+        document.getElementById('mhint').textContent = '읽었어요 ✓ 다른 이름표면 다시 비춰 주세요';
+        document.getElementById('pname').focus();
+      }).catch(function () {
+        var h = document.getElementById('mhint');
+        if (h) { h.innerHTML = '카메라를 켜지 못했어요. "카메라 허용"을 누른 뒤 다시 켜 주세요.<button class="btn" id="mretry" style="margin-top:10px">📷 카메라 다시 켜기</button>'; document.getElementById('mretry').onclick = function () { form(); }; }
+      });
     }
     function load(id, nm) {
       $app.innerHTML = '<div class="wrap"><div class="body"><p class="muted" style="text-align:center;margin-top:40px">불러오는 중…</p></div></div>';

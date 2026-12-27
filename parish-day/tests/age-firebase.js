@@ -43,21 +43,19 @@ const lst=await M.evaluate(()=>{const s=window.__PDFB;return s.F.getDocs(s.F.col
 const mw=await M.evaluate(()=>{const s=window.__PDFB;return s.F.setDoc(s.F.doc(s.db,'me/abc'),{b:1990}).then(()=>'WROTE',e=>e.code)}); ok(mw==='permission-denied','participant cannot write me');
 const ro=await M.evaluate(()=>{const s=window.__PDFB;return s.F.getDoc(s.F.doc(s.db,'priv/roster')).then(()=>'READ',e=>e.code)}); ok(ro==='permission-denied','participant cannot read roster');
 // UI
-await M.goto(U+'#/my');await M.waitForTimeout(1500);
-await M.fill('#pid','1000');await M.fill('#pname','김청년');await M.click('#go');await M.waitForTimeout(3000);
+const openMy=async(id,nm)=>{await M.evaluate(([id,nm])=>localStorage.setItem('pd_my',JSON.stringify({id,name:nm})),[id,nm]);await M.goto(U+'#/');await M.goto(U+'#/my');await M.waitForTimeout(3000);};
+await openMy('1000','김청년');
 let t=await M.innerText('body'); ok(t.includes('김청년 님')&&t.includes('35점')&&t.includes('청년 프로그램 · 40점'),'my screen youth: '+t.slice(0,160).replace(/\n/g,' / '));
 await M.screenshot({path:'/tmp/xt/my_youth.png'});
 await M.click('#ytog');await M.waitForTimeout(300); ok((await M.innerText('#ylist')).includes('청년 피정'),'youth list opens');
 await M.screenshot({path:'/tmp/xt/my_youth_open.png',fullPage:true});
 await M.reload();await M.waitForTimeout(3000); ok((await M.innerText('body')).includes('김청년 님'),'remembered after reload');
-await M.click('#other');await M.waitForTimeout(500);
 for(const [id,nm,yes] of [['1001','이어른',false],['1002','박모름',false],['1003','최경계',true],['1004','정십대',false]]){
-  await M.fill('#pid',id);await M.fill('#pname',nm);await M.click('#go');await M.waitForTimeout(2500);
+  await openMy(id,nm);
   t=await M.innerText('body'); ok(t.includes(nm+' 님') && t.includes('청년 프로그램')===yes,'youth card '+nm+' = '+yes);
   if(id==='1001'){ ok(t.includes('30점'),'1001 points 30'); await M.screenshot({path:'/tmp/xt/my_adult.png'}); }
-  await M.click('#other');await M.waitForTimeout(500);
 }
-await M.fill('#pid','1000');await M.fill('#pname','김철수');await M.click('#go');await M.waitForTimeout(2500); ok((await M.innerText('body')).includes('맞지 않아요'),'UI wrong name msg');
+await openMy('1000','김철수'); ok((await M.innerText('body')).includes('맞지 않아요'),'UI wrong name msg');
 // cancel updates me
 r=await call(S,'FBAPI','cancel',Object.assign({pid:P[0].id,personId:'1000'},C)); ok(r.ok,'cancel');
 await S.waitForTimeout(1000);
