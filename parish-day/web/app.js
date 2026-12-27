@@ -113,7 +113,14 @@
       if (!/^#\/y\//.test(h)) a.setAttribute('href', '#/y' + h.slice(1));
     });
   }
-  new MutationObserver(function () { fixLinks($app); }).observe($app, { childList: true, subtree: true });
+  // 머리글: 오른쪽 '처음/본당 행사' 버튼 폭만큼 제목 자리를 비워 겹치지 않게(작은 폰·큰 글자 설정 포함)
+  function fitTops() {
+    Array.prototype.forEach.call(document.querySelectorAll('.top > .back'), function (bk) {
+      var w = bk.offsetWidth; if (w) bk.parentNode.style.setProperty('--bk', (w + 14) + 'px');
+    });
+  }
+  new MutationObserver(function () { fixLinks($app); fitTops(); }).observe($app, { childList: true, subtree: true });
+  window.addEventListener('resize', fitTops);
   // 비밀번호 칸: 브라우저(크롬·엣지)가 저장된 옛 비밀번호를 몰래 채워 넣어 새로 친 숫자가 뒤에 붙는 일을 막아요.
   // 진짜 password 칸 대신 글자만 가리는 칸으로 바꾸고, '보기' 버튼으로 친 숫자를 확인할 수 있게 해요.
   function hardenPw(root) {

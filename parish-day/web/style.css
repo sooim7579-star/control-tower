@@ -433,3 +433,34 @@ h3.sec{font-size:14px;color:var(--sub);font-weight:800;margin:20px 4px 10px;lett
 .lockl label.on{border-color:#c9a227;background:#fff8e1;font-weight:800}
 .lockl input{width:20px;height:20px}
 .lockl b{margin-left:auto;font-size:13px;color:var(--sub)}
+/* 12/27 머리글 정돈: 제목은 낱말 단위로 줄바꿈, 오른쪽 버튼 폭만큼 비움, 청년 아이콘 아래로 글이 흘러들지 않게 */
+.top h1,.top small{word-break:keep-all;overflow-wrap:anywhere}
+.top:has(> .back) h1,.top:has(> .back) small{padding-right:var(--bk,110px)}
+.top:has(> .yic){min-height:calc(78px + env(safe-area-inset-top))}
+.top > .yic{float:none;position:absolute;left:20px;top:calc(18px + env(safe-area-inset-top));margin:0}
+.top:has(> .yic) > small,.top:has(> .yic) > h1{margin-left:56px}
+.top small .dt{white-space:nowrap}
+@media (max-width:480px){
+  .top .back{font-size:14px;padding:8px 12px}
+  .top h1{font-size:19px}
+}
+.ybar em,.rows em,.tiles em{font-style:normal !important}
+/* 12/27 휴대폰 정돈: 낱말 중간 줄바꿈 없애기, 겹침·넘침 고치기 */
+.hero2 b,.tiles b,.rows b,.pbtn span,.ybar b,h1,h2{word-break:keep-all;overflow-wrap:anywhere}
+@media (max-width:400px){
+  .hero2{padding:22px 18px;gap:12px}.hero2 b{font-size:26px}.hero2 .hi{width:56px;height:56px;font-size:30px}
+  .tiles{gap:8px}.tiles a{padding:14px 6px}.tiles b{font-size:14px}
+  .card .row{flex-direction:column;align-items:stretch}
+}
+@media (max-width:760px){
+  .board .top .topact{position:static;margin-top:10px;justify-content:flex-start}
+  .board .top .topact .back{position:absolute;right:16px;top:calc(14px + env(safe-area-inset-top))}
+  .board .top h1,.board .top small{padding-right:96px}
+  .agg .pc .dots{grid-template-columns:repeat(6,minmax(0,1fr)) !important}
+  .agg .pc .dots span{aspect-ratio:auto;height:26px;border-radius:13px;font-size:10px}
+  .fix .ft{min-width:560px}
+  .fix .ft td.l{min-width:6em;word-break:keep-all}
+}
+body{word-break:keep-all;overflow-wrap:anywhere}
+.ft td,.ft th{word-break:keep-all}
+@media (max-width:760px){.fix .ft td,.fix .ft td.l{white-space:nowrap}.fix .tw{-webkit-overflow-scrolling:touch}}
