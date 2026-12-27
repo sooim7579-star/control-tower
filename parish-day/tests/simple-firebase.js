@@ -1,0 +1,37 @@
+// 첫 화면 정돈 + 내 점수 보기 없앰: 생년월일 저장 안 함, me/mtry 규칙 닫힘, 청년 칸은 봉사자에게 그대로
+const {chromium}=require('playwright');
+const U='http://localhost:8766/index.html';
+const ok=(c,m)=>{ console.log((c?'ok  ':'FAIL')+' '+m); if(!c) process.exitCode=1; };
+(async()=>{const b=await chromium.launch();
+const mk=async(w,h)=>{const p=await (await b.newContext({viewport:{width:w||390,height:h||844}})).newPage();p.errs=[];p.on('pageerror',e=>p.errs.push(e.message));await p.goto(U+'#/');await p.waitForTimeout(1500);return p;};
+const A=await mk();
+await A.goto(U+'#/setup');await A.waitForTimeout(1000);await A.fill('#c1','246810');await A.fill('#c2','1357');await A.click('#ok');await A.waitForTimeout(5000);
+const call=(p,api,a,r)=>p.evaluate(([api,a,r])=>window[api].call(a,r).then(x=>({ok:1,x}),e=>({ok:0,e:e.message})),[api,a,r]);
+const G={code:'246810',pin:'1357'};
+let r=await call(A,'FBAPI','boot',G); ok(r.ok&&r.x.isAdmin,'admin boot');
+r=await call(A,'FBAPI','setSec',Object.assign({newSec:'908172'},G)); ok(r.ok,'setSec');
+r=await call(A,'FBAPI','saveRoster',Object.assign({rows:[{id:'1000',name:'김하나',zone:'1구역',by:1990,bd:'19900315',bn:'마리아'},{id:'1001',name:'이둘',zone:'2구역'}]},G)); ok(r.ok&&r.x.total===2,'roster '+(r.e||''));
+const rr=await A.evaluate(()=>{const s=window.__PDFB;return s.F.getDoc(s.F.doc(s.db,'priv/roster')).then(d=>JSON.stringify(d.data()))});
+ok(!/1990|0315|마리아|"y"|"m"/.test(rr),'roster stores no birth year/date/key: '+rr.slice(0,160));
+const me=await A.evaluate(()=>{const s=window.__PDFB;return Promise.all([s.F.getDoc(s.F.doc(s.db,'me/'+'a'.repeat(64))).then(()=>'READ',e=>e.code),s.F.setDoc(s.F.doc(s.db,'me/x'),{p:{}}).then(()=>'WROTE',e=>e.code),s.F.setDoc(s.F.doc(s.db,'mtry/'+s.auth.currentUser.uid),{h:'a'.repeat(64),n:1}).then(()=>'WROTE',e=>e.code)])});
+ok(me.every(x=>x==='permission-denied'),'me/mtry closed even for admin: '+me);
+r=await call(A,'FBAPI','savePrograms',Object.assign({programs:[{name:'특강',points:30}]},G)); const P=r.x.programs;
+r=await call(A,'FBAPI_Y','boot',G); ok(r.ok,'youth ready');
+const S=await mk(1366,768); const C={code:'246810'};
+r=await call(S,'FBAPI_Y','boot',C); ok(r.ok,'staff still sees youth track '+(r.e||''));
+r=await call(S,'FBAPI','boot',C); ok(r.ok,'staff boot');
+r=await call(S,'FBAPI','check',Object.assign({pid:P[0].id,personId:'1000',method:'스캐너'},C)); ok(r.ok&&!r.x.already,'check works '+(r.e||''));
+r=await call(S,'FBAPI','cancel',Object.assign({pid:P[0].id,personId:'1000'},C)); ok(r.ok,'cancel works');
+r=await call(S,'FBAPI','myInfo',{name:'김하나',birth:'19900315'}); ok(!r.ok,'myInfo gone');
+// screens
+const N=await mk(); await N.goto(U+'#/');await N.waitForTimeout(1500); let t=await N.innerText('body');
+ok(!t.includes('내 점수')&&t.includes('출석 찍기 시작'),'code screen: no my-score, start button');
+await N.fill('#code','246810');await N.click('#ok');await N.waitForTimeout(3500); ok(/#\/scan/.test(N.url()),'code → straight to scan: '+N.url());
+await N.goto(U+'#/');await N.waitForTimeout(3000); t=await N.innerText('body');
+ok(t.includes('출석 찍기 시작')&&t.includes('청년 프로그램')&&!t.includes('내 점수')&&!t.includes('나가기')&&!t.includes('코드 다시'),'home: hero, youth, no my/logout');
+await N.goto(U+'#/my');await N.waitForTimeout(2000); ok(!(await N.innerText('body')).includes('생년월일'),'#/my no longer exists');
+await A.evaluate(()=>{localStorage.setItem('pd_code',JSON.stringify('246810'));localStorage.setItem('pd_pin',JSON.stringify('1357'))});
+await A.goto(U+'#/admin');await A.reload();await A.waitForTimeout(4500); t=await A.innerText('body');
+ok(!t.includes('청년 나이 기준')&&!t.includes('내 점수')&&!t.includes('나가기'),'admin: no age card, no my, no logout');
+await S.evaluate(()=>localStorage.setItem('pd_code',JSON.stringify('246810')));await S.goto(U+'#/board');await S.waitForTimeout(3500); t=await S.innerText('body'); ok(t.includes('개인별 집계 보기')&&t.includes('행사별 인원')&&!t.includes('단체 순위'),'board ok, no group placeholder: '+t.slice(0,300).replace(/\n/g,' / '));
+console.log('errs',A.errs,S.errs,N.errs);await b.close()})();

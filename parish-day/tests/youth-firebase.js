@@ -42,7 +42,7 @@ await S.goto(U+'#/');await S.evaluate(()=>{localStorage.setItem('pd_code',JSON.s
 ok((await S.innerText('body')).includes('청년 프로그램'),'general home shows 청년 card');
 const Yd=await mk(); await Yd.evaluate(()=>{localStorage.setItem('pd_code',JSON.stringify('777777'))});await Yd.goto(U+'#/');await Yd.reload();await Yd.waitForTimeout(3500);
 ok((await Yd.innerText('body')).includes('청년 프로그램'),'youth device home shows card');
-await Yd.click('a.ycard');await Yd.waitForTimeout(3000);
+await Yd.click('a.ybar');await Yd.waitForTimeout(3000);
 ok(Yd.url().includes('#/y/') && (await Yd.innerText('body')).includes('청년 프로그램 출석체크'),'youth home '+Yd.url());
 const links=await Yd.evaluate(()=>Array.from(document.querySelectorAll('.menu a')).map(a=>a.getAttribute('href'))); ok(links.every(h=>h.startsWith('#/y/')),'youth links '+links);
 await Yd.screenshot({path:'/tmp/xt/yhome.png'});
@@ -55,5 +55,5 @@ await A.evaluate(()=>{localStorage.setItem('pd_code',JSON.stringify('777777'));l
 await A.goto(U+'#/y/admin');await A.reload();await A.waitForTimeout(4000); const at=await A.innerText('body');
 ok(!at.includes('신자 명단') && !at.includes('본당 50주년 목록 넣기') && !at.includes('행사 코드 · 관리자'),'youth admin hides roster/secrets/preset');
 await A.screenshot({path:'/tmp/xt/yadmin.png',fullPage:true});
-await A.goto(U+'#/admin');await A.waitForTimeout(4000); ok((await A.innerText('body')).includes('청년 나이 기준'),'main admin shows age card');
+await A.goto(U+'#/admin');await A.waitForTimeout(4000); ok(!(await A.innerText('body')).includes('청년 나이 기준'),'main admin has no age card');
 console.log('errs',A.errs,S.errs,Yd.errs);await b.close()})();

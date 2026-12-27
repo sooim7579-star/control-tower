@@ -148,26 +148,13 @@ service cloud.firestore {
 
     // 신자 본인 화면(#/my): 문서 이름 = 개인번호+이름 암호값. 둘 다 알아야 한 개씩 읽을 수 있고 목록 보기는 막힘.
     // 태어난 해(b)와 출석한 행사 목록(p 본당, yp 청년)만 있어요. 봉사자 기기가 출석 때 같이 씀.
-    // 신자 본인 화면 문서(이름+생년월일 암호값). 방금 이 기기가 같은 값으로 시도 기록(mtry)을 남겼을 때만 한 개 읽기.
+    // 예전 신자 본인 화면 문서(내 점수 보기는 없앰). 아무도 읽거나 쓸 수 없고, 관리자만 지울 수 있음.
     match /me/{h} {
-      allow get: if signedIn() && exists(/databases/$(database)/documents/mtry/$(request.auth.uid))
-        && get(/databases/$(database)/documents/mtry/$(request.auth.uid)).data.h == h
-        && get(/databases/$(database)/documents/mtry/$(request.auth.uid)).data.at > request.time - duration.value(2, 'm');
-      allow list: if false;
-      allow create, update: if isStaff() && request.resource.data.keys().hasOnly(['b', 'p', 'yp', 'd']);
+      allow read, create, update: if false;
       allow delete: if isAdmin();
     }
-    // 내 점수 보기 시도: 기기마다 10분에 8번까지(n은 1씩만 올라가고, 10분 지나야 1로 돌아감)
     match /mtry/{uid} {
-      allow get: if signedIn() && request.auth.uid == uid;
-      allow list: if false;
-      allow create, update: if signedIn() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['h', 'n', 'at'])
-        && request.resource.data.h is string && request.resource.data.h.size() == 64
-        && request.resource.data.at == request.time && request.resource.data.n is int
-        && ((request.resource.data.n == 1 && (resource == null || resource.data.at < request.time - duration.value(10, 'm')))
-            || (resource != null && resource.data.n < 8 && request.resource.data.n == resource.data.n + 1));
-      allow delete: if false;
+      allow read, write: if false;
     }
 
     // 경품 추첨 결과
