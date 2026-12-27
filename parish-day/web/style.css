@@ -424,3 +424,12 @@ h3.sec{font-size:14px;color:var(--sub);font-weight:800;margin:20px 4px 10px;lett
 @media(min-width:900px){
   .b2 .grid{grid-template-columns:1fr 1fr 1.25fr}
 }
+/* 잠긴 행사(🔒): 보이기만, 누를 수 없음 */
+.pradio button.lk{background:#f3f4f7;color:#8a93a6;border-style:dashed;cursor:not-allowed}
+.pradio button.lk i{border:0;width:auto;height:auto;font-style:normal;font-size:15px}
+.pradio button.lk b{color:#8a93a6}
+.lockl{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+.lockl label{display:flex;align-items:center;gap:10px;padding:10px 12px;border:2px solid var(--line);border-radius:12px;font-size:15px}
+.lockl label.on{border-color:#c9a227;background:#fff8e1;font-weight:800}
+.lockl input{width:20px;height:20px}
+.lockl b{margin-left:auto;font-size:13px;color:var(--sub)}

@@ -380,11 +380,17 @@
         $app.innerHTML = '<div class="wrap"><div class="top"><h1>프로그램이 없어요</h1><a class="back" href="#/">처음</a></div><div class="body"><div class="note">관리자 화면에서 프로그램을 먼저 만들어 주세요.</div><a class="btn" href="#/admin">관리자 화면으로</a></div></div>';
         return;
       }
+      // 잠근 행사(🔒)는 보이기만 하고 고를 수 없어요. 고를 수 있는 행사가 없으면 안내만.
+      var openP = progs.filter(function (p) { return !p.locked; });
+      if (!openP.length) {
+        $app.innerHTML = '<div class="wrap"><div class="top"><h1>🔒 모든 행사가 잠겨 있어요</h1><a class="back" href="#/">처음</a></div><div class="body"><div class="note">관리자가 행사 잠금을 풀면 출석을 찍을 수 있어요.</div><a class="btn" href="#/">처음으로</a></div></div>';
+        return;
+      }
       // 오늘 날짜 행사가 있으면 그 프로그램을 먼저 고름(오늘 직접 바꾼 적이 있으면 그대로)
-      var todayP = progs.filter(function (p) { return p.date === b.today; })[0];
-      var pid = LS.get('pid', progs[0].id);
+      var todayP = openP.filter(function (p) { return p.date === b.today; })[0];
+      var pid = LS.get('pid', openP[0].id);
       if (todayP && LS.get('pidDay', '') !== b.today) pid = todayP.id;
-      if (!progs.some(function (p) { return p.id === pid; })) pid = progs[0].id;
+      if (!openP.some(function (p) { return p.id === pid; })) pid = openP[0].id;
       // PC·노트북(마우스, 넓은 화면)은 바코드 기기로 찍으니 '스캐너 기기'가 먼저. 휴대폰은 카메라가 먼저.
       var isPC = !!(window.matchMedia && window.matchMedia('(min-width:1000px)').matches && !window.matchMedia('(pointer:coarse)').matches);
       var tabKey = isPC ? 'scanTabPC' : 'scanTab';
@@ -397,6 +403,7 @@
       function radioList() {   // PC·노트북: 행사를 라디오 버튼으로 모두 펼침(오늘 행사 맨 위)
         var list = progs.slice().sort(function (a, c) { return (c.date === b.today) - (a.date === b.today); });
         return '<div class="pradio" role="radiogroup" aria-label="체크할 행사">' + list.map(function (x) {
+          if (x.locked) return '<button type="button" role="radio" tabindex="-1" aria-checked="false" aria-disabled="true" disabled data-p="' + esc(x.id) + '" class="lk" title="잠긴 행사(관리자만 열 수 있어요)"><i>🔒</i><span>' + esc(pLabel(x)) + '</span><b>잠김</b></button>';
           return '<button type="button" role="radio" tabindex="-1" aria-checked="' + (x.id === pid) + '" data-p="' + esc(x.id) + '" class="' + (x.id === pid ? 'on' : '') + '"><i></i><span>' + esc(pLabel(x)) +
             (x.date === b.today ? ' <em>오늘</em>' : '') + '</span><b>' + x.points + '점</b></button>';
         }).join('') + '</div>';
@@ -404,7 +411,7 @@
       function prog() { var o = null; progs.forEach(function (p) { if (p.id === pid) o = p; }); return o; }
       function pbtnHtml() { var p = prog(); return '<span>' + esc(pLabel(p)) + (p.date === b.today ? ' <em>오늘</em>' : '') + '</span><b>' + p.points + '점</b><i>바꾸기 ▾</i>'; }
       function bindRadios(root, done) {
-        Array.prototype.forEach.call(root.querySelectorAll('.pradio button'), function (btn) {
+        Array.prototype.forEach.call(root.querySelectorAll('.pradio button:not(.lk)'), function (btn) {
           btn.onclick = function () {
             pid = btn.getAttribute('data-p'); LS.set('pid', pid); LS.set('pidDay', b.today); btn.blur();
             document.getElementById('psel').value = pid;
@@ -422,7 +429,7 @@
           (isPC ? '<h1 id="ptitle">' + esc(pLabel(p)) + ' <span style="opacity:.7;font-size:18px">' + p.points + '점</span></h1>' :
             '<button type="button" id="pbtn" class="pbtn">' + pbtnHtml() + '</button>') +
           '<select id="psel" class="inp pc-hide" style="margin:6px 0 0;width:calc(100% - 64px);background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.25);font-weight:700">' +
-          progs.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === pid ? ' selected' : '') + ' style="color:#000">' + esc(pLabel(x)) + ' (' + x.points + '점' + (x.repeat ? '·매번' : '') + ')</option>'; }).join('') +
+          progs.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === pid ? ' selected' : '') + (x.locked ? ' disabled' : '') + ' style="color:#000">' + (x.locked ? '🔒 ' : '') + esc(pLabel(x)) + ' (' + (x.locked ? '잠김' : x.points + '점' + (x.repeat ? '·매번' : '')) + ')</option>'; }).join('') +
           '</select><a class="back" href="#/">처음</a></div>' +
           '<div class="scanlay"><div class="scol">' + (isPC ? radioList() : '') + '<div class="tabs"><button data-t="cam" class="' + (tab === 'cam' ? 'on' : '') + '">폰 카메라</button><button data-t="dev" class="' + (tab === 'dev' ? 'on' : '') + '">스캐너 기기</button></div>' +
           '<div id="pane"></div></div><div class="body side"><div class="big" id="big"></div><div class="card"><h2>방금 체크 <small id="rcnt">잘못 찍었으면 취소</small></h2><div id="recent"><p class="muted">아직 없어요.</p></div></div></div></div></div>';
@@ -504,7 +511,8 @@
         if (m) {
           var found = null;
           progs.forEach(function (x) { if (x.token === m[1]) found = x; });
-          if (found) { pid = found.id; LS.set('pid', pid); document.getElementById('psel').value = pid; var pb2 = document.getElementById('pbtn'); if (pb2) pb2.innerHTML = pbtnHtml(); beep(true); toast('', found.name, '프로그램을 바꿨어요', 1800); }
+          if (found && found.locked) { beep(false); toast('bad', '🔒 ' + found.name, '잠긴 행사예요. 관리자만 열 수 있어요'); }
+          else if (found) { pid = found.id; LS.set('pid', pid); document.getElementById('psel').value = pid; var pb2 = document.getElementById('pbtn'); if (pb2) pb2.innerHTML = pbtnHtml(); beep(true); toast('', found.name, '프로그램을 바꿨어요', 1800); }
           else toast('bad', '모르는 프로그램 QR', '관리자에게 문의해 주세요');
           return;
         }
@@ -812,6 +820,51 @@
   }
 
   // ---------- 관리자 ----------
+  // 행사 잠그기: 잠근 행사는 봉사자 화면에 🔒로 보이기만 하고 찍을 수 없어요(보안 규칙도 막음).
+  // 처음엔 대림특강 다음 행사들을 잠금. 더 잠그기는 관리자, 풀기는 보안 번호까지 있어야 해요.
+  function lockDefault(list) {
+    var i = -1; list.forEach(function (p, j) { if (/대림\s*특강/.test(p.name)) i = j; });
+    var d = {}; if (i >= 0) list.slice(i + 1).forEach(function (p) { d[p.id] = true; });
+    return d;
+  }
+  function lockCard(b, st) {
+    var el = document.getElementById('lockCard');
+    var list = PD.sortPrograms(b.programs.filter(function (p) { return p.active; }));
+    var cur = {}; list.forEach(function (p) { if (p.locked) cur[p.id] = true; });
+    var auto = !st.lockSet && st.secSet && Object.keys(lockDefault(list)).length;
+    function draw(sel, msg) {
+      el.innerHTML = '<h2>🔒 행사 잠그기 <small>' + Object.keys(cur).length + '개 잠김</small></h2>' +
+        '<div class="note">잠근 행사는 봉사자 화면에 <b>🔒로 보이기만 하고 누를 수 없어요.</b> 이미 찍은 출석과 점수는 그대로 남아요. 잠그기는 바로 되고, <b>풀 때는 보안 번호</b>가 한 번 더 필요해요. 잠근 행사가 있는 동안에는 자료 고치기의 출석 고치기도 보안 번호를 물어요.</div>' +
+        (st.secSet ? '' : '<div class="note warn">보안 번호를 먼저 정해 주세요(이 화면 아래 \'보안 번호\'). 정하고 나면 대림특강 다음 행사들이 자동으로 잠겨요.</div>') +
+        (msg ? '<div class="note">' + msg + '</div>' : '') +
+        '<div class="lockl">' + list.map(function (p) {
+          return '<label class="' + (sel[p.id] ? 'on' : '') + '"><input type="checkbox" data-lk="' + esc(p.id) + '"' + (sel[p.id] ? ' checked' : '') + (st.secSet ? '' : ' disabled') + '><span>' + (sel[p.id] ? '🔒 ' : '') + esc(pLabel(p)) + '</span><b>' + (cur[p.id] ? '잠김' : '열림') + '</b></label>';
+        }).join('') + '</div>' +
+        '<button class="btn dark" id="saveL"' + (st.secSet ? '' : ' disabled') + '>잠금 저장</button><div id="lres"></div>';
+      Array.prototype.forEach.call(el.querySelectorAll('[data-lk]'), function (c) {
+        c.onchange = function () { var x = {}; Array.prototype.forEach.call(el.querySelectorAll('[data-lk]'), function (y) { if (y.checked) x[y.getAttribute('data-lk')] = true; }); draw(x); };
+      });
+      var sb = document.getElementById('saveL');
+      if (sb) sb.onclick = function () {
+        var want = {}; Array.prototype.forEach.call(el.querySelectorAll('[data-lk]'), function (y) { if (y.checked) want[y.getAttribute('data-lk')] = true; });
+        sb.disabled = true;
+        save(want).then(function () { resultBox('lres', true, '저장했어요', Object.keys(cur).length + '개 행사가 잠겨 있어요. 봉사자 화면은 새로 열면 바로 보여요.'); })
+          .catch(function (e) { sb.disabled = false; resultBox('lres', false, '실패', e.message); });
+      };
+    }
+    function save(want) {
+      return withSec(function () { return api('saveLocks', codeReq({ lock: want })); }, '잠금을 풀려면 관리자들끼리 정한 보안 번호가 한 번 더 필요해요.').then(function (r) {
+        cur = r.lock || {}; st.lockSet = true;
+        b.programs.forEach(function (p) { p.locked = cur[p.id] === true; });
+        draw(cur);
+      });
+    }
+    if (auto) {
+      draw(lockDefault(list), '대림특강 다음 행사들을 잠그는 중…');
+      save(lockDefault(list)).then(function () { draw(cur, '대림특강 다음 행사 ' + Object.keys(cur).length + '개를 잠갔어요. 바꾸려면 체크하고 \'잠금 저장\'을 눌러 주세요.'); })
+        .catch(function () { draw(lockDefault(list), '자동 잠금이 안 됐어요. \'잠금 저장\'을 눌러 주세요.'); });
+    } else draw(st.lockSet ? cur : lockDefault(list));
+  }
   function viewAdmin() {
     if (!LS.get('code', '')) return needCodeScreen('#/admin');
     if (!LS.get('pin', '')) return pinScreen();
@@ -853,6 +906,7 @@
         '<div class="card"><h2>프로그램 · 점수 <small>' + progs.length + '개</small></h2><div id="plist"></div>' +
         '<button class="btn ghost" id="addP">＋ 프로그램 추가</button><button class="btn ghost no-y" id="preset50">본당 50주년 목록 넣기 (' + PD.PRESET_50.length + '개)</button><button class="btn dark" id="saveP">프로그램 저장</button>' +
         '<p class="muted" style="margin-top:8px"><b>매번</b>: 참여할 때마다 점수(하루 1번). <b>완주</b>: 경품 추첨 대상이 되려면 꼭 참여해야 하는 행사. 점수를 바꾸면 이미 한 출석도 새 점수로 다시 계산돼요. 지운 프로그램의 기록은 지워지지 않고 남아요.</p></div>' +
+        (TRACK || DEMO ? '' : '<div class="card no-y" id="lockCard"></div>') +
         '<div class="card no-y"><h2>신자 명단 <small>지금 ' + fmt(b.roster.length) + '명</small></h2>' +
         '<div class="note">엑셀(.xlsx)이나 CSV 파일을 올리면 <b>새 신자는 더해지고, 같은 번호는 엑셀 내용으로 고쳐져요.</b> 엑셀에 없는 기존 신자는 지워지지 않고 그대로 남아요. 명단을 올리려면 보안 번호가 한 번 더 필요해요. 첫 줄에 <b>개인번호 · 이름 · 구역</b> 제목이 있으면 자동으로 찾아요.</div>' +
         '<input type="file" id="file" accept=".xlsx,.xls,.csv" class="inp"><div id="preview"></div></div>' +
@@ -924,6 +978,7 @@
       ['da', 'dp'].forEach(function (id) { document.getElementById(id).onchange = drawCount; });
       document.getElementById('dmin').oninput = function () { if (this.value && !document.getElementById('dp').checked) document.getElementById('dp').checked = true; drawCount(); };
       api('stats', codeReq()).then(function (s) { dStats = s; drawCount(); }).catch(function () { document.getElementById('dres').textContent = ''; });
+      if (document.getElementById('lockCard')) lockCard(b, st);
       document.getElementById('saveS').onclick = function () {
         var btn = this; btn.disabled = true;
         api('saveSettings', codeReq({ settings: { eventName: v('ev'), parishName: v('pa'), start: v('sd'), end: v('ed'), prizeLabels: v('pl'), qrOn: document.getElementById('qron').checked, drawAll: document.getElementById('da').checked, drawPts: document.getElementById('dp').checked, drawMin: v('dmin') } })).then(function () {
@@ -942,7 +997,7 @@
             btn.disabled = false; LS.set('secAt', Date.now()); state.boot = null;
             ['sc0', 'sc1', 'sc2'].forEach(function (id) { var el = document.getElementById(id); if (el) el.value = ''; });
             resultBox('secres', true, '성공: 보안 번호를 ' + (st.secSet ? '바꿨어요' : '정했어요'), '다른 관리자들에게도 알려 주세요.', { sec: n1 });
-            st.secSet = true;
+            st.secSet = true; if (document.getElementById('lockCard')) lockCard(b, st);
           }).catch(function (e) { btn.disabled = false; resultBox('secres', false, '실패: 저장 안 됐어요', e.message); });
         };
       }
@@ -1347,6 +1402,9 @@
       var hid = data.hidden || [];
       var cnt = {}; data.attendance.forEach(function (a) { cnt[a.id] = (cnt[a.id] || 0) + 1; });
       body.innerHTML = '<div class="frow"><input class="inp" id="pq" placeholder="이름·번호·구역 찾기" value="' + esc(f.pq) + '"><button class="btn ghost" id="addPe" style="width:auto">＋ 신자 추가</button></div><div id="plist2"></div>' +
+        '<details class="hidl" id="bulk"' + (f.bulkOpen ? ' open' : '') + '><summary>여러 명 한 번에 숨기기 · 다시 보이기 (엑셀 파일)</summary>' +
+        '<p class="muted" style="margin:8px 0">개인번호 칸이 있는 엑셀(.xlsx)이나 CSV를 고르면, 그 분들을 한 번에 숨기거나 다시 보이게 해요. <b>지우지 않아요.</b> 출석 기록·점수는 그대로 남고, 언제든 다시 보이게 할 수 있어요. \'까닭\' 칸이 있으면 그대로 적혀요.</p>' +
+        '<input type="file" id="bfile" accept=".xlsx,.xls,.csv" class="inp"><div id="bprev"></div></details>' +
         (hid.length ? '<details class="hidl"><summary>숨긴 신자 ' + hid.length + '명 (이사·선종 등)</summary><div class="tw"><table class="ft"><tr><th class="l">이름</th><th>개인번호</th><th>까닭</th><th></th></tr>' +
           hid.map(function (p) { return '<tr><td class="l">' + esc(p.name) + '</td><td>' + esc(p.id) + '</td><td>' + esc(p.why) + '</td><td><button class="btn sm ghost" data-uh="' + esc(p.id) + '">다시 보이기</button></td></tr>'; }).join('') + '</table></div></details>' : '');
       function list() {
@@ -1361,6 +1419,34 @@
       }
       document.getElementById('pq').oninput = function () { f.pq = this.value.trim(); shown = 100; list(); };
       document.getElementById('addPe').onclick = function () { personModal(''); };
+      document.getElementById('bulk').ontoggle = function () { f.bulkOpen = this.open; };
+      document.getElementById('bfile').onchange = function (e) {
+        var file = e.target.files[0], pv = document.getElementById('bprev'); if (!file) return;
+        pv.innerHTML = '<p class="muted">읽는 중…</p>';
+        Promise.all([loadScript('vendor/xlsx.full.min.js'), file.arrayBuffer()]).then(function (xs) {
+          var wb = window.XLSX.read(xs[1], { type: 'array' }), rows = window.XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: false, defval: '' });
+          var hi = -1, ci = -1, wi = -1;
+          for (var r = 0; r < Math.min(rows.length, 10) && hi < 0; r++) (rows[r] || []).forEach(function (h, i) {
+            h = String(h).replace(/\s+/g, '');
+            if (ci < 0 && /(개인번호|바코드)/.test(h)) { ci = i; hi = r; }
+            if (/^(까닭|이유|사유)/.test(h)) wi = i;
+          });
+          if (ci < 0) { pv.innerHTML = '<div class="note warn">\'개인번호\' 칸을 찾지 못했어요. 첫 줄 제목에 개인번호를 넣어 주세요.</div>'; return; }
+          var all = {}, ro = R(), list = [];
+          b.roster.forEach(function (p) { all[p.id] = p; }); hid.forEach(function (p) { all[p.id] = p; });
+          rows.slice(hi + 1).forEach(function (rw) { var id = PD.personKey(rw[ci]); if (id) list.push({ id: id, why: wi >= 0 ? String(rw[wi] || '').trim() : '' }); });
+          var inR = list.filter(function (q) { return all[q.id]; }), vis = inR.filter(function (q) { return !all[q.id].why; }), hd = inR.filter(function (q) { return all[q.id].why; });
+          var withAtt = vis.filter(function (q) { return cnt[q.id]; });
+          var miss = list.length - inR.length;
+          pv.innerHTML = '<div class="note">파일에서 <b>' + fmt(list.length) + '명</b>을 읽었어요.<br>· 지금 명단에 보이는 분 <b>' + fmt(vis.length) + '명</b>' + (withAtt.length ? ' (그중 이미 출석 기록이 있는 분 ' + fmt(withAtt.length) + '명: ' + withAtt.slice(0, 8).map(function (q) { return esc(all[q.id].name) + ' ' + cnt[q.id] + '건'; }).join(', ') + (withAtt.length > 8 ? ' 외' : '') + ' · 기록은 그대로 남아요)' : ' (출석 기록 있는 분 없음)') +
+            '<br>· 이미 숨긴 분 ' + fmt(hd.length) + '명' + (miss ? '<br>· 명단에 없는 번호 ' + fmt(miss) + '개(건너뜀)' : '') + '</div>' +
+            (vis.length ? '<button class="btn" id="bhide">' + fmt(vis.length) + '명 숨기기</button>' : '') +
+            (hd.length ? '<button class="btn ghost" id="bshow">이 파일의 숨긴 분 ' + fmt(hd.length) + '명 다시 보이기</button>' : '');
+          var bh = document.getElementById('bhide'), bs = document.getElementById('bshow');
+          if (bh) bh.onclick = function () { bh.disabled = true; run('hideMany', { people: vis, why: '명단 정리', label: file.name }, fmt(vis.length) + '명을 숨겼어요').catch(function () { bh.disabled = false; }); };
+          if (bs) bs.onclick = function () { bs.disabled = true; run('unhideMany', { people: hd, label: file.name }, fmt(hd.length) + '명을 다시 보이게 했어요').catch(function () { bs.disabled = false; }); };
+        }).catch(function (er) { pv.innerHTML = '<div class="note warn">파일을 읽지 못했어요: ' + esc(er.message) + '</div>'; });
+      };
       Array.prototype.forEach.call(body.querySelectorAll('[data-uh]'), function (el) { el.onclick = function () { el.disabled = true; run('unhidePerson', { id: el.getAttribute('data-uh') }, '다시 보이게 했어요').catch(function () { el.disabled = false; }); }; });
       list();
     }

@@ -159,14 +159,17 @@ function makeFBAPI(Y) {
     });
   }
   function settingsOf(c) {
-    return { eventName: (!c.eventName || c.eventName === '본당의 날') ? '본당설립 50주년 기념행사' : c.eventName, parishName: c.parishName || '', start: c.start || '', end: c.end || '', prizeLabels: c.prizeLabels || '1등,2등,3등', qrOn: c.qrOn === true, drawMode: c.drawMode === 'points' ? 'points' : 'all', drawMin: Math.max(0, Math.round(Number(c.drawMin) || 0)), drawAll: c.drawAll != null ? c.drawAll === true : c.drawMode !== 'points', drawPts: c.drawPts != null ? c.drawPts === true : c.drawMode === 'points', secSet: c.secSet === true, yMin: c.yAge && c.yAge.min != null ? Number(c.yAge.min) : 19, yMax: c.yAge && c.yAge.max != null ? Number(c.yAge.max) : 45 };
+    return { eventName: (!c.eventName || c.eventName === '본당의 날') ? '본당설립 50주년 기념행사' : c.eventName, parishName: c.parishName || '', start: c.start || '', end: c.end || '', prizeLabels: c.prizeLabels || '1등,2등,3등', qrOn: c.qrOn === true, drawMode: c.drawMode === 'points' ? 'points' : 'all', drawMin: Math.max(0, Math.round(Number(c.drawMin) || 0)), drawAll: c.drawAll != null ? c.drawAll === true : c.drawMode !== 'points', drawPts: c.drawPts != null ? c.drawPts === true : c.drawMode === 'points', secSet: c.secSet === true, lockSet: c.lock != null, yMin: c.yAge && c.yAge.min != null ? Number(c.yAge.min) : 19, yMax: c.yAge && c.yAge.max != null ? Number(c.yAge.max) : 45 };
   }
   function programsOf(c, tokens) {
+    var lk = c.lock || {};
     return (c.programs || []).map(function (p) {
-      return PD.normProgram({ id: p.id, name: p.name, points: p.points, active: p.active !== false, token: tokens ? (tokens[p.id] || '') : '',
-        date: p.date, repeat: !!p.repeat, required: p.required == null ? '' : !!p.required, note: p.note, coupon: !!p.coupon, couponText: p.couponText });
+      return withLock(lk[p.id] === true, PD.normProgram({ id: p.id, name: p.name, points: p.points, active: p.active !== false, token: tokens ? (tokens[p.id] || '') : '',
+        date: p.date, repeat: !!p.repeat, required: p.required == null ? '' : !!p.required, note: p.note, coupon: !!p.coupon, couponText: p.couponText }));
     });
   }
+  function withLock(on, p) { p.locked = on; return p; }
+  function lockedMsg(p) { return err('🔒 ' + p.name + ' 행사는 잠겨 있어요. 관리자만 열 수 있어요.'); }
   function rosterOf(r, hidden) {
     var people = (r && r.people) || {};
     return Object.keys(people).filter(function (id) { return !people[id].x === !hidden; }).map(function (id) { return { id: id, name: people[id].n || '', zone: people[id].z || '', ban: people[id].b || '', why: people[id].x || '' }; })
@@ -388,6 +391,7 @@ function makeFBAPI(Y) {
     }
     return b.commit().catch(function (e) {
       if (denied(e) && (ch.roster || ch.rosterSet)) throw needSecErr();
+      if (denied(e) && (ch.add.length || ch.rm.length) && Object.keys((cache.cfg && cache.cfg.lock) || {}).length) { var le = err('잠근 행사가 있어서 출석을 고치려면 보안 번호가 한 번 더 필요해요.'); le.needSec = true; throw le; }
       throw e;
     }).then(function () {
       if (!cache.roster) cache.roster = { people: {} };
@@ -545,6 +549,23 @@ function makeFBAPI(Y) {
       var chr = { roster: {} }; chr.roster[rid] = Object.assign({}, people[rid], { x: why });
       return commitChange(chr, { kind: '신자', label: people[rid].n + ' 숨김 (' + why + ')', n: 1 });
     }
+    if (a === 'hideMany' || a === 'unhideMany') {   // 여러 명 한 번에 숨기기/다시 보이기(지우지 않음). 출석 기록·점수는 그대로
+      var hide = a === 'hideMany', list = req.people || [], chm = { roster: {} }, nf = [], same = 0;
+      list.forEach(function (q) {
+        var pid = PD.personKey(q.id);
+        if (!pid || chm.roster[pid]) return;
+        if (!people[pid]) { nf.push(pid); return; }
+        if (hide ? people[pid].x : !people[pid].x) { same++; return; }
+        var e = Object.assign({}, people[pid]);
+        if (hide) e.x = s(q.why) || s(req.why) || '숨김'; else delete e.x;
+        chm.roster[pid] = e;
+      });
+      var n = Object.keys(chm.roster).length;
+      if (!n) return Promise.resolve({ changed: 0, notFound: nf, same: same });
+      return commitChange(chm, { kind: '신자', label: (hide ? '한 번에 숨김 ' : '한 번에 다시 보이기 ') + n + '명' + (req.label ? ' (' + s(req.label) + ')' : ''), n: n }).then(function (r) {
+        return { changed: n, notFound: nf, same: same, trash: r.trash };
+      });
+    }
     if (a === 'unhidePerson') {
       var uh = PD.personKey(req.id);
       if (!people[uh]) throw err('명단에서 찾을 수 없어요.');
@@ -640,6 +661,7 @@ function makeFBAPI(Y) {
             var prog = programsOf(c).filter(function (p) { return p.id === pid; })[0];
             if (a === 'cancel') {
               if (!prog) throw err('프로그램을 찾을 수 없어요.');
+              if (prog.locked) throw lockedMsg(prog);
               var k = checkKey(id, prog);
               var bt = F.writeBatch(db);
               bt.update(D('sc/' + shardOf(id)), new F.FieldPath(k), F.deleteField(), 'last', k);
@@ -649,6 +671,7 @@ function makeFBAPI(Y) {
             }
             checkPeriod(c);
             if (!prog || !prog.active) throw err('프로그램을 찾을 수 없어요.');
+            if (prog.locked) throw lockedMsg(prog);
             if (!person) throw err('명단에 없는 번호예요: ' + id);
             if (person.x) throw err(person.n + ' 님은 명단에서 숨긴 분이에요(' + person.x + '). 관리자 화면 자료 고치기에서 다시 보이게 할 수 있어요.');
             var who = { id: id, name: person.n, zone: person.z };
@@ -701,9 +724,19 @@ function makeFBAPI(Y) {
           });
         }
         if (!isAdmin) throw err('관리자 비밀번호가 맞지 않아요.');
-        if (['records', 'delAtt', 'addAtt', 'moveAtt', 'wipeAtt', 'delDraw', 'savePerson', 'removePerson', 'unhidePerson', 'trashList', 'restore'].indexOf(a) >= 0) {
+        if (['records', 'delAtt', 'addAtt', 'moveAtt', 'wipeAtt', 'delDraw', 'savePerson', 'removePerson', 'unhidePerson', 'hideMany', 'unhideMany', 'trashList', 'restore'].indexOf(a) >= 0) {
           var base2 = cache.roster ? Promise.resolve() : F.getDoc(D('priv/roster')).then(function (r) { cache.roster = r.exists() ? r.data() : { people: {} }; });
           return Promise.all([base2, loadCfg(), live()]).then(function () { return fixAction(a, req); });
+        }
+        if (a === 'saveLocks') {   // 행사 잠그기: 더 잠그기는 관리자, 풀기는 관리자+보안 번호(보안 규칙이 검사)
+          var lk = {};
+          Object.keys(req.lock || {}).forEach(function (k) { if (req.lock[k] === true) lk[k] = true; });
+          var lb = F.writeBatch(db);
+          lb.update(D('pub/config'), 'lock', lk);
+          return lb.commit().catch(function (e) {
+            if (denied(e)) { var se = err('잠금을 풀려면 보안 번호가 한 번 더 필요해요.'); se.needSec = true; throw se; }
+            throw e;
+          }).then(function () { return loadCfg(true); }).then(function (c2) { return { lock: c2.lock || {} }; });
         }
         if (a === 'resetDraws') {
           return F.getDocs(C('draws')).then(function (qs) {
