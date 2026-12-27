@@ -37,7 +37,6 @@ service cloud.firestore {
       allow update: if request.resource.data.keys().hasOnly(['code', 'pin', 'ycode', 'rh'])
         && request.resource.data.code is string && request.resource.data.code.size() == 6
         && request.resource.data.pin is string && request.resource.data.pin.size() >= 4 && request.resource.data.pin.size() <= 8
-        && request.resource.data.code != request.resource.data.pin
         && (!('ycode' in request.resource.data)
             || (request.resource.data.ycode is string && request.resource.data.ycode.size() == 6
                 && request.resource.data.ycode != request.resource.data.code
