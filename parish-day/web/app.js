@@ -83,6 +83,20 @@
   function codeReq(extra) { return Object.assign({ code: LS.get('code', ''), pin: LS.get('pin', '') }, extra || {}); }
   function baseUrl() { return location.origin + location.pathname; }
   function programUrl(tok) { return baseUrl() + '#/me?p=' + encodeURIComponent(tok); }
+  // 코드·비밀번호 칸: 화면이 열리면 커서가 첫 빈 칸에 가 있고, Enter(숫자 자판 Enter 포함)로 다음 칸 → 마지막 칸이면 버튼 누름
+  function enterGo(ids, btnId, noFocus) {
+    var els = ids.map(function (id) { return document.getElementById(id); }).filter(Boolean);
+    els.forEach(function (el, i) {
+      el.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter' && e.code !== 'NumpadEnter') return;
+        e.preventDefault();
+        var next = els.slice(i + 1).filter(function (x) { return !x.value.trim(); })[0];
+        if (next) next.focus(); else { var b = document.getElementById(btnId); if (b && !b.disabled) b.click(); }
+      });
+    });
+    var first = els.filter(function (x) { return !x.value.trim(); })[0] || els[0];
+    if (first && !noFocus) setTimeout(function () { try { first.focus(); } catch (e) {} }, 30);
+  }
   function go(h) { location.hash = (TRACK && /^#\//.test(h) && !/^#\/y\//.test(h)) ? '#/y' + h.slice(1) : h; }
   // 청년 칸에서는 화면 안의 #/… 링크를 #/y/… 로 바꿔요(data-main 링크는 본당 쪽으로 그대로)
   function fixLinks(root) {
@@ -177,6 +191,7 @@
       demoNote() + (msg ? '<div class="note warn">' + esc(msg) + '</div>' : '') +
       '<div class="card"><label class="l">행사 코드 (봉사자·운영자용 6자리)</label><input class="inp" id="code" inputmode="numeric" autocomplete="off" value="' + esc(LS.get('code', '')) + '">' +
       '<button class="btn" id="ok">확인</button></div></div></div>';
+    enterGo(['code'], 'ok');
     document.getElementById('ok').onclick = function () {
       LS.set('code', document.getElementById('code').value.trim());
       state.boot = null;
@@ -697,6 +712,7 @@
         (msg ? '<div class="note warn">' + esc(msg) + '</div>' : '') +
         '<div class="card"><input class="inp" id="pin" type="password" inputmode="numeric"><button class="btn" id="ok">확인</button></div></div></div>';
       document.getElementById('ok').onclick = function () { LS.set('pin', document.getElementById('pin').value.trim()); viewAdmin(); };
+      enterGo(['pin'], 'ok');
     }
     function render(b) {
       var progs = PD.sortPrograms(b.programs.filter(function (p) { return p.active; })).map(function (p) { return { id: p.id, name: p.name, points: p.points, date: p.date, repeat: p.repeat, required: p.required, note: p.note, coupon: p.coupon, couponText: p.couponText }; });
@@ -792,6 +808,7 @@
           btn.disabled = false; state.boot = null; toast('', '행사 정보 저장됨', '');
         }).catch(function (e) { btn.disabled = false; toast('bad', '저장 안 됨', e.message); });
       };
+      enterGo(['yc'], 'saveY', true); enterGo(['nc', 'np'], 'saveK', true);
       var sy = document.getElementById('saveY');
       if (sy) sy.onclick = function () {
         var btn = this, yc = v('yc');
@@ -1013,6 +1030,7 @@
       '<div class="card"><label class="l">행사 코드 (숫자 6자리)</label><input class="inp" id="c1" inputmode="numeric" autocomplete="off">' +
       '<label class="l">관리자 비밀번호 (숫자 4~8자리)</label><input class="inp" id="c2" type="password" inputmode="numeric" autocomplete="off">' +
       '<button class="btn" id="ok">설정하기</button><p class="muted" id="msg"></p></div></div></div>';
+    enterGo(['c1', 'c2'], 'ok');
     document.getElementById('ok').onclick = function () {
       var c = document.getElementById('c1').value.trim(), p = document.getElementById('c2').value.trim(), btn = this;
       btn.disabled = true; document.getElementById('msg').textContent = '설정하는 중…';
@@ -1042,6 +1060,7 @@
       $app.innerHTML = '<div class="wrap"><div class="top"><small>관리자</small><h1>관리자 비밀번호</h1><a class="back" href="#/">처음</a></div><div class="body"><div class="card"><p class="muted">자료를 고치거나 지우려면 관리자 비밀번호가 필요해요.</p>' + (msg ? '<div class="note warn">' + esc(msg) + '</div>' : '') +
         '<input class="inp" id="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="관리자 비밀번호"><button class="btn" id="ok">확인</button></div></div></div>';
       document.getElementById('ok').onclick = function () { LS.set('pin', document.getElementById('pin').value.trim()); state.boot = null; viewFix(params); };
+      enterGo(['pin'], 'ok');
     }
     function load(after) {
       return Promise.all([ensureBoot(true), api('records', codeReq())]).then(function (xs) {

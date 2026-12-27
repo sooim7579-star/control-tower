@@ -333,3 +333,17 @@ body.yt .no-y{display:none!important}
 .menu a.ycard{border:2px solid #d9c8ff}
 body.yt .btn:not(.ghost):not(.gold):not(.dark){background:#6d28d9}
 body.yt .menu .ic:not(.yi){background:#3b1d75}
+/* 작은 버튼 키우기(12/27): 돌아가기·작은 버튼·링크 버튼을 크고 또렷하게 */
+.top .back{font-size:16px;font-weight:800;padding:10px 16px;opacity:1;background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.85);top:calc(14px + env(safe-area-inset-top));text-decoration:none}
+.top .back::before{content:'← '}
+.top:has(> .back) h1,.top:has(> .back) small{padding-right:110px}
+.btn.sm{font-size:15px;font-weight:800;padding:11px 16px;border-radius:12px;min-height:44px}
+.btn.ghost{border-color:#c5cddd}
+.ft .btn.sm{padding:9px 14px;min-height:40px}
+.ft td:last-child .btn.sm{margin-left:10px}
+.x{font-size:14px;font-weight:800;padding:8px 12px;border:2px solid #f3c3c3;border-radius:10px;background:#fff;margin-left:8px}
+.pbtn i{font-size:14px;padding:7px 12px}
+.agg .chip,.fix .chip,.mdl .chip{font-size:15px;padding:10px 16px}
+.agg .xl{font-size:15px;padding:11px 16px}
+#logout,#lo,#rs{display:inline-block;margin-top:6px;padding:12px 18px;border:2px solid #c5cddd;border-radius:12px;background:#fff;color:var(--navy)!important;font-size:15px;font-weight:800;text-decoration:none}
+.top:has(> .pbtn) .pbtn{width:100%;margin-top:36px}
