@@ -347,3 +347,13 @@ body.yt .menu .ic:not(.yi){background:#3b1d75}
 .agg .xl{font-size:15px;padding:11px 16px}
 #logout,#lo,#rs{display:inline-block;margin-top:6px;padding:12px 18px;border:2px solid #c5cddd;border-radius:12px;background:#fff;color:var(--navy)!important;font-size:15px;font-weight:800;text-decoration:none}
 .top:has(> .pbtn) .pbtn{width:100%;margin-top:36px}
+
+/* 저장 결과(성공/실패) 크게 */
+.resbox{margin-top:12px;padding:16px 18px;border-radius:14px;border:3px solid;font-size:17px}
+.resbox b{display:block;font-size:22px;font-weight:900}
+.resbox p{margin:6px 0 0;font-size:16px}
+.resbox.good{background:#e8f7ee;border-color:#1f9d55;color:#145c34}
+.resbox.bad{background:#fdecec;border-color:#d64545;color:#8a1f1f}
+.resbox.wait{background:#f2f4f8;border-color:#c5cddd;color:#333}
+.resbox .btn{margin-top:12px}
+.resbox .muted{color:inherit;opacity:.8;font-size:14px}

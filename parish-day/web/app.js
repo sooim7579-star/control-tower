@@ -115,6 +115,27 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { t.className = 'toast hidden'; }, ms || 2600);
   }
+  // 저장 결과를 화면에 크게 남겨요(성공=초록, 실패=빨강). info가 있으면 '관리자들에게 알리기' 버튼
+  function resultBox(id, ok, title, sub, info) {
+    var el = document.getElementById(id); if (!el) return;
+    el.className = 'resbox ' + (ok === true ? 'good' : ok === false ? 'bad' : 'wait');
+    el.innerHTML = '<b>' + (ok === true ? '✓ ' : ok === false ? '✗ ' : '') + esc(title) + '</b>' + (sub ? '<p>' + esc(sub) + '</p>' : '') +
+      (ok === true && info && (info.code || info.pin || info.ycode) ? '<button class="btn" data-share>관리자들에게 알리기</button><p class="muted">공유 창에서 카톡 단체방 등 보낼 곳을 직접 고르세요.</p>' : '');
+    if (ok !== null) toast(ok ? '' : 'bad', title, sub, 5000);
+    var sb = el.querySelector('[data-share]');
+    if (sb) sb.onclick = function () { shareSecrets(info); };
+    try { el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {}
+  }
+  function shareSecrets(info) {
+    var lines = ['[' + ((state.boot && state.boot.settings && state.boot.settings.eventName) || '50주년') + ' 출석체크] 관리자 안내'];
+    if (info.pin) lines.push('새 관리자 비밀번호: ' + info.pin);
+    if (info.code) lines.push('새 행사 코드: ' + info.code);
+    if (info.ycode) lines.push('새 청년용 코드: ' + info.ycode);
+    lines.push('주소: ' + baseUrl());
+    var text = lines.join('\n');
+    if (navigator.share) return navigator.share({ text: text }).catch(function () {});
+    location.href = 'sms:?&body=' + encodeURIComponent(text);
+  }
   var actx = null;
   function beep(ok) {
     try {
@@ -738,9 +759,9 @@
         (TRACK ? '' : '<div class="card"><h2>청년 프로그램 <small>청년용 코드</small></h2><div class="note">청년 행사·점수·순위·추첨을 본당과 따로 운영해요. 청년용 코드로 들어온 기기에만 첫 화면에 <b>청년 프로그램</b> 칸이 보이고, 일반 코드로는 보이지 않아요. 명단과 이름표는 같이 써요.</div>' +
         '<label class="l">청년용 코드 (숫자 6자리, 행사 코드와 다르게)</label><input class="inp" id="yc" inputmode="numeric" maxlength="6" autocomplete="off">' +
         '<button class="btn dark" id="saveY">청년용 코드 정하기</button><p class="muted" style="margin-top:6px">정하면 이 기기도 청년용 코드로 바뀌어 본당과 청년 칸이 모두 보여요. 이미 정했으면 새 코드로 바뀌어요(이미 들어온 청년 기기는 그대로 쓸 수 있어요).</p></div>') +
-        '<div class="card no-y"><h2>행사 코드 · 관리자 비밀번호 바꾸기</h2><div class="note">둘 다 새로 넣어 주세요(지금 값은 보안상 볼 수 없어요). 이미 들어와 있는 봉사자 폰은 그대로 쓸 수 있고, 새로 들어오는 사람만 새 코드가 필요해요.</div>' +
+        '<div class="card no-y"><h2>행사 코드 · 관리자 비밀번호 바꾸기</h2><div class="note">바꿀 것만 넣으세요. 빈 칸은 지금 값 그대로예요(지금 값은 보안상 볼 수 없어요). 코드를 바꾸면 봉사자 기기도 새 코드를 넣어야 해요.</div>' +
         '<div class="row"><div><label class="l">새 행사 코드 (숫자 6자리)</label><input class="inp" id="nc" inputmode="numeric" maxlength="6" autocomplete="off"></div><div><label class="l">새 관리자 비밀번호 (숫자 4~8자리)</label><input class="inp" id="np" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"></div></div>' +
-        '<button class="btn dark" id="saveK">바꾸기</button></div>' +
+        '<button class="btn dark" id="saveK">바꾸기</button><div id="kres"></div></div>' +
         '<div class="card"><h2>인쇄</h2>' + (st.qrOn ? '<a class="btn dark" href="#/print/qr">프로그램 QR 인쇄</a><p class="muted" style="margin:6px 2px 4px">참여자가 직접 찍는 프로그램 QR이에요. 행사장에 붙여 둬요.</p>' : '') +
         '<a class="btn dark" href="#/print/tags">이름표 바코드 인쇄</a><p class="muted" style="margin:6px 2px 0">이름표(바코드)가 없는 분만 뽑아 쓰세요. 이미 있는 이름표는 그대로 찍혀요.</p></div>' +
         '<p class="muted" style="text-align:center"><a href="#" id="lo" style="color:inherit">관리자 로그아웃</a>' + (DEMO ? ' · <a href="#" id="rs" style="color:inherit">체험 데이터 처음으로</a>' : '') + '</p></div></div>';
@@ -823,13 +844,17 @@
       };
       document.getElementById('saveK').onclick = function () {
         var btn = this, nc = v('nc'), np = v('np');
-        if (!confirm('행사 코드를 ' + nc + '(으)로, 관리자 비밀번호를 새 값으로 바꿀까요?')) return;
-        btn.disabled = true;
-        api('changeSecrets', codeReq({ newCode: nc, newPin: np })).then(function () {
-          LS.set('code', nc); LS.set('pin', np); btn.disabled = false;
+        var what = [nc ? '행사 코드를 ' + nc + '(으)로' : '', np ? '관리자 비밀번호를 새 값으로' : ''].filter(Boolean).join(', ');
+        if (!what) return resultBox('kres', false, '바꿀 값을 넣어 주세요', '새 행사 코드나 새 관리자 비밀번호 중 하나는 넣어야 해요.');
+        if (!confirm(what + ' 바꿀까요?')) return;
+        btn.disabled = true; resultBox('kres', null, '저장하는 중…', '');
+        api('changeSecrets', codeReq({ newCode: nc, newPin: np })).then(function (r) {
+          if (nc && !(r && r.youthDevice)) LS.set('code', nc);
+          if (np) LS.set('pin', np);
+          btn.disabled = false; state.boot = null;
           document.getElementById('nc').value = ''; document.getElementById('np').value = '';
-          toast('', '바꿨어요', '다음부터 새 코드·비밀번호로 들어오세요', 3500);
-        }).catch(function (e) { btn.disabled = false; toast('bad', '못 바꿨어요', e.message); });
+          resultBox('kres', true, '성공: 바뀌었어요', (nc ? '새 행사 코드 ' + nc + ' · ' : '') + (np ? '새 관리자 비밀번호로 저장했어요 · ' : '') + '다음부터 새 값으로 들어오세요', { code: nc, pin: np });
+        }).catch(function (e) { btn.disabled = false; resultBox('kres', false, '실패: 안 바뀌었어요', e.message + ' (예전 값이 그대로예요)'); });
       };
       function v(id) { return document.getElementById(id).value.trim(); }
       document.getElementById('lo').onclick = function (e) { e.preventDefault(); LS.del('pin'); go('#/'); };

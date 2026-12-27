@@ -634,17 +634,24 @@ function makeFBAPI(Y) {
           }).then(function () { resetStaff(); window.__PDyouth = true; return { ok: true, youthCode: yc }; });
         }
         if (a === 'changeSecrets') {
+          // 바꿀 것만 넣어도 돼요(빈 칸은 지금 값 그대로)
           var nc = s(req.newCode), np = s(req.newPin);
-          if (!/^\d{6}$/.test(nc)) throw err('행사 코드는 숫자 6자리로 정해 주세요.');
-          if (!/^\d{4,8}$/.test(np)) throw err('관리자 비밀번호는 숫자 4~8자리로 정해 주세요.');
-          if (nc === np) throw err('행사 코드와 관리자 비밀번호는 달라야 해요.');
-          var uid = auth.currentUser.uid;
-          return F.setDoc(D('priv/secrets'), { code: nc, pin: np }, { merge: true }).then(function () {
-            return Promise.all([
-              F.setDoc(D('admins/' + uid), { pin: np, at: F.serverTimestamp() }),
-              F.setDoc(D('staff/' + uid), { code: nc, at: F.serverTimestamp() })
-            ]);
-          }).then(function () { resetStaff(); return { ok: true }; });
+          if (!nc && !np) throw err('새 행사 코드나 새 관리자 비밀번호 중 하나는 넣어 주세요.');
+          if (nc && !/^\d{6}$/.test(nc)) throw err('행사 코드는 숫자 6자리로 정해 주세요.');
+          if (np && !/^\d{4,8}$/.test(np)) throw err('관리자 비밀번호는 숫자 4~8자리로 정해 주세요.');
+          if (nc && np && nc === np) throw err('행사 코드와 관리자 비밀번호는 달라야 해요.');
+          var uid = auth.currentUser.uid, upd = {};
+          if (nc) upd.code = nc;
+          if (np) upd.pin = np;
+          return F.setDoc(D('priv/secrets'), upd, { merge: true }).catch(function (e) {
+            if (denied(e)) throw err('저장이 거절됐어요. 새 값이 청년용 코드나 다른 번호와 같거나, 관리자 비밀번호가 이미 바뀌었을 수 있어요.');
+            throw e;
+          }).then(function () {
+            var w = [];
+            if (np) w.push(F.setDoc(D('admins/' + uid), { pin: np, at: F.serverTimestamp() }));
+            if (nc && window.__PDyouth !== true) w.push(F.setDoc(D('staff/' + uid), { code: nc, at: F.serverTimestamp() }));
+            return Promise.all(w);
+          }).then(function () { resetStaff(); return { ok: true, code: nc, pin: np, youthDevice: window.__PDyouth === true }; });
         }
         if (a === 'saveSettings') {
           return loadCfg(true).then(function (c) {
