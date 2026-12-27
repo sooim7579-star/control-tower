@@ -170,9 +170,19 @@ function makeFBAPI(Y) {
   }
   function withLock(on, p) { p.locked = on; return p; }
   function lockedMsg(p) { return err('🔒 ' + p.name + ' 행사는 잠겨 있어요. 관리자만 열 수 있어요.'); }
+  function groupsOf(o) { return Array.isArray(o && o.g) ? o.g.filter(function (x) { return typeof x === 'string' && x; }) : []; }
+  function cleanGroups(l) {   // '레지오, 성가대' 또는 배열 → 겹치지 않는 이름 목록
+    var out = [];
+    (Array.isArray(l) ? l : String(l == null ? '' : l).split(/[,，、·;\n\/]+/)).forEach(function (x) { x = String(x).trim().slice(0, 40); if (x && out.indexOf(x) < 0) out.push(x); });
+    return out.slice(0, 20);
+  }
+  function visAtt() {   // 숨긴 신자의 출석은 기록은 남기되 집계(현황판·엑셀)에서는 빼요
+    var people = (cache.roster && cache.roster.people) || {};
+    return allAtt().filter(function (x) { return !(people[x.id] && people[x.id].x); });
+  }
   function rosterOf(r, hidden) {
     var people = (r && r.people) || {};
-    return Object.keys(people).filter(function (id) { return !people[id].x === !hidden; }).map(function (id) { return { id: id, name: people[id].n || '', zone: people[id].z || '', ban: people[id].b || '', why: people[id].x || '' }; })
+    return Object.keys(people).filter(function (id) { return !people[id].x === !hidden; }).map(function (id) { return { id: id, name: people[id].n || '', zone: people[id].z || '', ban: people[id].b || '', groups: groupsOf(people[id]), why: people[id].x || '' }; })
       .sort(function (a, b) { return a.id.localeCompare(b.id, 'ko', { numeric: true }); });
   }
   function attOf(shardData) {
@@ -246,7 +256,7 @@ function makeFBAPI(Y) {
   function stats() {
     var c = cache.cfg, today = kstDate(new Date());
     var st = settingsOf(c);
-    var out = PD.computeStats(st, rosterOf(cache.roster), programsOf(c), allAtt(), cache.draws, today);
+    var out = PD.computeStats(st, rosterOf(cache.roster), programsOf(c), visAtt(), cache.draws, today);
     out.settings = st;
     out.today = today;
     maybeWriteRank(out);
@@ -518,6 +528,7 @@ function makeFBAPI(Y) {
       if (oldId && !people[oldId]) throw err('명단에서 찾을 수 없어요.');
       return personHash(nid, nm).then(function (h) {
         var e = { n: nm, z: s(req.zone), h: h }; if (s(req.ban)) e.b = s(req.ban);
+        var gl = req.groups === undefined && oldId ? groupsOf(people[oldId]) : cleanGroups(req.groups); if (gl.length) e.g = gl;
         if (oldId && people[oldId] && people[oldId].y) e.y = people[oldId].y;   // 태어난 해는 그대로
         var ch = { roster: {} }; ch.roster[nid] = e;
         var label;
@@ -528,6 +539,7 @@ function makeFBAPI(Y) {
           if (oldId !== nid) diff.push('번호 ' + oldId + '→' + nid);
           if ((before.z || '') !== s(req.zone)) diff.push((before.z || '구역 없음') + '→' + (s(req.zone) || '구역 없음'));
           if ((before.b || '') !== s(req.ban)) diff.push((before.b || '반 없음') + '→' + (s(req.ban) || '반 없음'));
+          if (groupsOf(before).join(', ') !== gl.join(', ')) diff.push('단체 ' + (groupsOf(before).join(', ') || '없음') + '→' + (gl.join(', ') || '없음'));
           label = before.n + ' 고침' + (diff.length ? ' (' + diff.join(', ') + ')' : '');
           if (oldId !== nid) {
             ch.roster[oldId] = Object.assign({}, before, { x: '번호 바뀜 → ' + nid });
@@ -705,7 +717,7 @@ function makeFBAPI(Y) {
               var people = (cache.roster && cache.roster.people) || {}, progs = {};
               programsOf(cache.cfg).forEach(function (p) { progs[p.id] = p; });
               return {
-                attendance: allAtt().sort(function (x, y) { return x.ts < y.ts ? -1 : 1; }).map(function (x) {
+                attendance: visAtt().sort(function (x, y) { return x.ts < y.ts ? -1 : 1; }).map(function (x) {
                   var p = people[x.id] || {}, pr = progs[x.pid] || {};
                   return [x.ts, x.id, p.n || '', p.z || '', pr.name || x.pid, pr.points || 0, x.method, x.pid, x.date, p.b || ''];
                 })
@@ -850,14 +862,18 @@ function makeFBAPI(Y) {
           });
         }
         if (a === 'saveRoster') {
-          var ids = {}, dup = [], rows = [];
+          var ids = {}, dup = [], rows = [], has = req.has || { zone: true, ban: true, groups: false };
           (req.rows || []).forEach(function (r) {
-            var id = PD.personKey(r.id), name = s(r.name), zone = s(r.zone), ban = s(r.ban);
+            var id = PD.personKey(r.id), name = s(r.name), zone = s(r.zone), ban = s(r.ban), gs = cleanGroups(r.groups);
             if (!id || !name) return;
             if (/[\/.]|__/.test(id)) throw err('개인번호에 / . __ 는 쓸 수 없어요: ' + id);
-            if (ids[id]) { dup.push(id); return; }
-            ids[id] = true;
-            rows.push([id, name, zone, ban]);
+            if (ids[id]) {   // 단체 명단처럼 같은 분이 여러 줄이면 단체만 합쳐요
+              if (has.groups) gs.forEach(function (g) { if (ids[id][4].indexOf(g) < 0) ids[id][4].push(g); });
+              else dup.push(id);
+              return;
+            }
+            ids[id] = [id, name, zone, ban, gs];
+            rows.push(ids[id]);
           });
           if (!rows.length) throw err('명단에 개인번호·이름이 있는 줄이 없어요.');
           return Promise.all(rows.map(function (r) { return personHash(r[0], r[1]); })).then(function (hs) {
@@ -867,12 +883,15 @@ function makeFBAPI(Y) {
               var prev = cache.roster.people || {}, oldN = Object.keys(prev).length, people = {}, added = 0, changed = 0;
               Object.keys(prev).forEach(function (id) { people[id] = prev[id]; });
               rows.forEach(function (r, i) {
-                var e = { n: r[1], z: r[2], h: hs[i] }; if (r[3]) e.b = r[3];
                 var o = prev[r[0]];
+                // 파일에 없는 칸(구역·반·단체)은 지금 값을 그대로 둬요(단체 명단만 올려도 구역이 지워지지 않게)
+                var e = { n: r[1], z: has.zone === false && o ? (o.z || '') : r[2], h: hs[i] };
+                var bn = has.ban === false && o ? (o.b || '') : r[3]; if (bn) e.b = bn;
+                var gl = has.groups ? r[4] : groupsOf(o); if (gl.length) e.g = gl;
                 if (o && o.y) e.y = o.y;   // 예전에 저장된 값은 지우지 않고 그대로 둠(새로 저장하지는 않음)
                 if (o && o.m) e.m = o.m;
                 if (!o) added++;
-                else if (o.n !== e.n || (o.z || '') !== e.z || (o.b || '') !== (e.b || '') || o.x) changed++;
+                else if (o.n !== e.n || (o.z || '') !== e.z || (o.b || '') !== (e.b || '') || groupsOf(o).join() !== groupsOf(e).join() || o.x) changed++;
                 people[r[0]] = e;
               });
               var kept = oldN - (rows.length - added);

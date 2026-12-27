@@ -9,7 +9,7 @@
 (function (root) {
   var NAVY = 'FF13234A', HEAD = 'FFE8EEF8', LINE = 'FFD0D7E5', SOFT = 'FFF6F8FC', GOOD = 'FFE6F6EE', GOLD = 'FFFFF4D6';
   var FONT = '맑은 고딕';
-  var S = { sum: '요약', people: '개인별 집계', matrix: '행사별 참여표', progs: '행사별 인원', zones: '구역별', draw: '추첨 대상', raw: '출석 기록' };
+  var S = { sum: '요약', people: '개인별 집계', matrix: '행사별 참여표', progs: '행사별 인원', zones: '구역별', groups: '단체별', draw: '추첨 대상', raw: '출석 기록' };
 
   function md(d) { return d ? Number(d.slice(5, 7)) + '/' + Number(d.slice(8, 10)) : ''; }
   function q(n) { return "'" + n + "'"; }
@@ -67,7 +67,14 @@
     var zl = Object.keys(zones).map(function (k) { return zones[k]; });
     rankOf(zl, 'points');
     zl.sort(function (a, b) { return a.rank - b.rank || zoneNum(a.zone) - zoneNum(b.zone); });
-    return { order: order, dated: dated, undated: undated, required: required, people: list, rows: rows, zones: zl, progChecks: progChecks, progPeople: progPeople };
+    // 단체(한 분이 여러 단체 가능): 단체마다 인원·참여 인원·점수 합계
+    var groups = {};
+    d.roster.forEach(function (p) { (p.groups || []).forEach(function (g) { (groups[g] = groups[g] || { group: g, members: 0, part: 0, points: 0 }).members++; }); });
+    list.forEach(function (p) { ((ros[p.id] || {}).groups || []).forEach(function (g) { var o = groups[g] = groups[g] || { group: g, members: 0, part: 0, points: 0 }; o.part++; o.points += p.points; }); });
+    var gl = Object.keys(groups).map(function (k) { return groups[k]; });
+    rankOf(gl, 'points');
+    gl.sort(function (a, b) { return a.rank - b.rank || String(a.group).localeCompare(String(b.group), 'ko'); });
+    return { order: order, dated: dated, undated: undated, required: required, people: list, rows: rows, zones: zl, groups: gl, progChecks: progChecks, progPeople: progPeople };
   }
 
   function build(ExcelJS, d) {
@@ -182,20 +189,21 @@
     // 시트 바로가기
     var lr = cr + checks.length + 3;
     sm.getCell('A' + (lr - 1)).value = '다른 시트 바로 가기'; sm.getCell('A' + (lr - 1)).font = { name: FONT, size: 13, bold: true, color: { argb: NAVY } };
-    [S.people, S.matrix, S.progs, S.zones, S.draw, S.raw].forEach(function (n, i) {
+    [S.people, S.matrix, S.progs, S.zones].concat(c.groups.length ? [S.groups] : []).concat([S.draw, S.raw]).forEach(function (n, i) {
       var cl = sm.getCell('A' + (lr + i)); cl.value = link('▶ ' + n, n); cl.font = { name: FONT, size: 12, color: { argb: 'FF2F6BFF' }, underline: true };
     });
     sm.pageSetup.printTitlesRow = undefined;
     sm.pageSetup.fitToHeight = 1;   // 요약은 A4 한 장
 
     // ---------- 2) 개인별 집계 ----------
-    var pe = sheet(S.people, [8, 19, 16, 10, 8, 14, 11, 12, 11, 11], false, 3);
-    header(pe, 4, ['순위', '개인번호', '이름', '구역', '반', '날짜 행사\n참여 (' + dN + '개)', '날짜 행사\n모두 참여', '참여\n행사 수', '총점', '추첨\n대상']);
+    var hasG = c.groups.length > 0, ros2 = {}; d.roster.forEach(function (x) { ros2[x.id] = x; });
+    var pe = sheet(S.people, [8, 19, 16, 10, 8, 14, 11, 12, 11, 11].concat(hasG ? [22] : []), false, 3);
+    header(pe, 4, ['순위', '개인번호', '이름', '구역', '반', '날짜 행사\n참여 (' + dN + '개)', '날짜 행사\n모두 참여', '참여\n행사 수', '총점', '추첨\n대상'].concat(hasG ? ['단체'] : []));
     pe.getRow(4).height = 44;
     c.people.forEach(function (p, i) {
       var r = H + i;
-      body(pe, r, [p.rank, p.id, p.name, p.zone, p.ban, F(q(S.matrix) + '!F' + (H + c.matrixRow[p.id]), p.dated), F('IF(F' + r + '=' + dN + ',"O","")', p.dated === dN && dN > 0 ? 'O' : ''), p.cnt, F(q(S.matrix) + '!' + col(7 + c.order.length) + (H + c.matrixRow[p.id]), p.points), d.completerIds[p.id] ? 'O' : ''],
-        { zebra: true, fmt: [null, '@', null, null, null, '0', null, '0', '#,##0', null], align: [null, 'center', 'left'] });
+      body(pe, r, [p.rank, p.id, p.name, p.zone, p.ban, F(q(S.matrix) + '!F' + (H + c.matrixRow[p.id]), p.dated), F('IF(F' + r + '=' + dN + ',"O","")', p.dated === dN && dN > 0 ? 'O' : ''), p.cnt, F(q(S.matrix) + '!' + col(7 + c.order.length) + (H + c.matrixRow[p.id]), p.points), d.completerIds[p.id] ? 'O' : ''].concat(hasG ? [((ros2[p.id] || {}).groups || []).join(', ')] : []),
+        { zebra: true, fmt: [null, '@', null, null, null, '0', null, '0', '#,##0', null, null], align: [null, 'center', 'left'] });
       pe.getCell('B' + r).value = String(p.id);
     });
     if (nP) body(pe, H + nP, ['', '', '합계', '', '', F('SUM(F' + H + ':F' + (H + nP - 1) + ')', c.people.reduce(function (a, p) { return a + p.dated; }, 0)), '', F('SUM(H' + H + ':H' + (H + nP - 1) + ')', c.people.reduce(function (a, p) { return a + p.cnt; }, 0)), F('SUM(I' + H + ':I' + (H + nP - 1) + ')', totalPts), F('COUNTIF(J' + H + ':J' + (H + nP - 1) + ',"O")', completers.length)], { bold: true, fill: GOLD, fmt: [null, null, null, null, null, '0', null, '0', '#,##0', '0'] });
@@ -254,6 +262,18 @@
     var zr = H + c.zones.length, zm = c.zones.reduce(function (a, z) { return a + z.members; }, 0);
     body(zs, zr, ['', '합계', F('SUM(C' + H + ':C' + (zr - 1) + ')', zm), F('SUM(D' + H + ':D' + (zr - 1) + ')', nP), F('IF(C' + zr + '=0,0,D' + zr + '/C' + zr + ')', zm ? nP / zm : 0), F('SUM(F' + H + ':F' + (zr - 1) + ')', totalPts), F('IF(C' + zr + '=0,0,F' + zr + '/C' + zr + ')', zm ? totalPts / zm : 0)],
       { bold: true, fill: GOLD, fmt: [null, null, '#,##0', '#,##0', '0.0%', '#,##0', '#,##0.0'] });
+
+    // ---------- 5-2) 단체별 (단체 명단이 있을 때만, 구역별 다음) ----------
+    if (c.groups.length) {
+      var gs = sheet(S.groups, [8, 20, 12, 12, 12, 14, 14], false, 0);
+      gs.getCell('A2').value = '한 분이 여러 단체에 들 수 있어서 단체 점수를 모두 더하면 전체 점수보다 클 수 있어요.';
+      header(gs, 4, ['순위', '단체', '단체 인원', '참여 인원', '참여율', '점수 합계', '1인 평균 점수']);
+      c.groups.forEach(function (z, i) {
+        var r = H + i;
+        body(gs, r, [z.rank, z.group, z.members, z.part, F('IF(C' + r + '=0,0,D' + r + '/C' + r + ')', z.members ? z.part / z.members : 0), z.points, F('IF(C' + r + '=0,0,F' + r + '/C' + r + ')', z.members ? z.points / z.members : 0)],
+          { zebra: true, fmt: [null, null, '#,##0', '#,##0', '0.0%', '#,##0', '#,##0.0'] });
+      });
+    }
 
     // ---------- 6) 추첨 대상 ----------
     var dw = sheet(S.draw, [8, 19, 16, 10, 8, 12, 10, 12], false, 0);

@@ -464,3 +464,4 @@ h3.sec{font-size:14px;color:var(--sub);font-weight:800;margin:20px 4px 10px;lett
 body{word-break:keep-all;overflow-wrap:anywhere}
 .ft td,.ft th{word-break:keep-all}
 @media (max-width:760px){.fix .ft td,.fix .ft td.l{white-space:nowrap}.fix .tw{-webkit-overflow-scrolling:touch}}
+.zcol>.card+.card{margin-top:14px}

@@ -695,10 +695,12 @@
             return '<div class="rk"><div class="' + medal(p.rank) + '">' + p.rank + '</div><div class="nm">' + esc(p.name) + '<small>' + esc(p.zone) + '</small></div><div class="pt">' + fmt(p.points) + '점</div></div>';
           }).join('') : '<p class="muted">아직 기록이 없어요.</p>') +
           (s.people.length > 10 ? '<button class="btn sm ghost" id="more" style="margin-top:10px">' + (showAll ? '10위까지만' : '전체 ' + s.people.length + '명 보기') + '</button>' : '') + '</div>' +
-          '<div class="card"><h2>구역 순위 <small>참여율 · 구역 점수 합계</small></h2>' + (s.zones.length ? s.zones.map(function (z) {
+          '<div class="zcol"><div class="card"><h2>구역 순위 <small>참여율 · 구역 점수 합계</small></h2>' + (s.zones.length ? s.zones.map(function (z) {
             return '<div class="rk"><div class="' + medal(z.rank) + '">' + z.rank + '</div><div class="nm">' + esc(z.zone) + '<small>참여 ' + z.participants + '/' + z.members + '명</small></div><div class="zpct" title="참여한 신자 ÷ 구역 신자">' + zPct(z) + '</div><div class="pt">' + fmt(z.points) + '점</div></div>';
-          }).join('') : '<p class="muted">아직 기록이 없어요.</p>') +
-          (/mock=1/.test(location.search) ? '<div class="gph"><h2>단체 순위 <small>참여율 · 단체 점수 합계</small></h2><p class="muted">1월에 단체 명단을 받으면 이 자리에 구역 순위와 같은 모양으로 나와요. 명단을 받기 전에는 이 칸이 보이지 않아요.</p></div>' : '') +
+          }).join('') : '<p class="muted">아직 기록이 없어요.</p>') + '</div>' +
+          '<div class="card"><h2>단체 순위 <small>참여율 · 단체 점수 합계</small></h2>' + ((s.groups || []).length ? s.groups.map(function (z) {
+            return '<div class="rk"><div class="' + medal(z.rank) + '">' + z.rank + '</div><div class="nm">' + esc(z.group) + '<small>참여 ' + z.participants + '/' + z.members + '명</small></div><div class="zpct" title="참여한 신자 ÷ 단체 인원">' + zPct(z) + '</div><div class="pt">' + fmt(z.points) + '점</div></div>';
+          }).join('') : '<p class="muted">1월에 단체 명단을 넣으면 여기에 단체 순위가 나와요.</p>') + '</div>' +
 '</div>' +
           '<div class="card"><h2>행사별 인원</h2>' + s.programs.filter(function (p) { return p.active; }).map(function (p) {
             return '<div class="hb hb2"><span title="' + esc(pLabel(p)) + (p.repeat ? ' · 누적 ' + p.checks + '회' : '') + '">' + esc(pLabel(p)) + '</span><div class="tr"><div style="width:' + Math.round(p.count / maxP * 100) + '%"></div></div><em>' + p.count + '</em></div>';
@@ -745,6 +747,7 @@
   }
 
   // ---------- 개인별 집계 ----------
+  function zg(p) { return (p.zone || '') + (p.groups && p.groups.length ? ' · ' + p.groups.join(', ') : ''); }   // 구역 다음 단체
   function viewPeople() {
     withBoot(function (b) {
       var last = null, shown = 50;
@@ -758,13 +761,16 @@
       function frame() {
         var zs = {}; last.people.forEach(function (p) { if (p.zone) zs[p.zone] = 1; });
         var zl = Object.keys(zs).sort(function (a, b) { return (parseInt(a, 10) || 0) - (parseInt(b, 10) || 0) || (a < b ? -1 : 1); });
+        var gl = (last.groups || []).map(function (g) { return g.group; }).sort();
         document.getElementById('pb').innerHTML = demoNote() + '<div class="sum" id="sum"></div><div class="card">' +
           '<div class="bar"><input class="inp" id="q" placeholder="🔍 이름·개인번호 찾기" autocomplete="off">' +
           '<select class="inp" id="zn"><option value="">전체 구역</option>' + zl.map(function (z) { return '<option>' + esc(z) + '</option>'; }).join('') + '</select>' +
+          (gl.length ? '<select class="inp" id="gr"><option value="">전체 단체</option>' + gl.map(function (g) { return '<option>' + esc(g) + '</option>'; }).join('') + '</select>' : '') +
           '<select class="inp" id="so"><option value="points">총점 높은 순</option><option value="dated">참여 많은 순</option><option value="name">이름순</option></select></div>' +
           '<div class="bar" id="chips"></div><div id="tb"></div></div>';
         document.getElementById('q').oninput = function () { f.q = this.value.trim(); shown = 50; draw(); };
         document.getElementById('zn').onchange = function () { f.zone = this.value; shown = 50; draw(); };
+        var gr = document.getElementById('gr'); if (gr) gr.onchange = function () { f.group = this.value; shown = 50; draw(); };
         document.getElementById('so').onchange = function () { f.sort = this.value; shown = 50; draw(); };
       }
       function draw() {
@@ -799,6 +805,7 @@
         var q = f.q.toLowerCase();
         var list = rows.filter(function (r) {
           if (f.zone && r.p.zone !== f.zone) return false;
+          if (f.group && (r.p.groups || []).indexOf(f.group) < 0) return false;
           if (q && r.p.name.toLowerCase().indexOf(q) < 0 && String(r.p.id).indexOf(q) < 0) return false;
           if (f.pick === 'full') return N > 0 && r.n === N;
           if (f.pick === 'near') return N > 0 && r.n >= N - 1;
@@ -817,13 +824,13 @@
           '<th class="sep">날짜 행사</th>' + (up.length ? '<th>기타 ' + up.length + '개</th>' : '') + '<th class="tot">총점</th></tr>' +
           vis.map(function (r) {
             var fl = N && r.n === N;
-            return '<tr' + (fl ? ' class="hi"' : '') + '><td><span class="rkn' + (r.p.rank <= 3 ? ' g' : '') + '">' + r.p.rank + '</span></td><td class="l nm"><a href="#/fix?id=' + encodeURIComponent(r.p.id) + '" title="고치기·지우기 (관리자)"><b>' + esc(r.p.name) + '</b></a><small>' + esc(r.p.zone) + '</small></td>' +
+            return '<tr' + (fl ? ' class="hi"' : '') + '><td><span class="rkn' + (r.p.rank <= 3 ? ' g' : '') + '">' + r.p.rank + '</span></td><td class="l nm"><a href="#/fix?id=' + encodeURIComponent(r.p.id) + '" title="고치기·지우기 (관리자)"><b>' + esc(r.p.name) + '</b></a><small>' + esc(zg(r.p)) + '</small></td>' +
               dp.map(function (x) { return '<td><span class="d' + (r.d[x.id] ? ' y' : '') + '"></span></td>'; }).join('') +
               '<td class="sep"><span class="cnt' + (fl ? ' full' : '') + '">' + r.n + '/' + N + '</span></td>' + (up.length ? '<td class="ex">' + exOf(r) + '</td>' : '') + '<td class="tot">' + fmt(r.p.points) + '점</td></tr>';
           }).join('') + '</table></div>' +
           '<div class="pcs">' + vis.map(function (r) {
             var fl = N && r.n === N;
-            return '<div class="pc"><div class="h"><div><span class="rkn' + (r.p.rank <= 3 ? ' g' : '') + '">' + r.p.rank + '</span> <b>' + esc(r.p.name) + '</b><small>' + esc(r.p.zone) + '</small></div><div class="t">' + fmt(r.p.points) + '<i>점</i></div></div>' +
+            return '<div class="pc"><div class="h"><div><span class="rkn' + (r.p.rank <= 3 ? ' g' : '') + '">' + r.p.rank + '</span> <b>' + esc(r.p.name) + '</b><small>' + esc(zg(r.p)) + '</small></div><div class="t">' + fmt(r.p.points) + '<i>점</i></div></div>' +
               '<div class="dots" style="grid-template-columns:repeat(' + Math.max(N, 1) + ',1fr)">' + dp.map(function (x) { return '<span class="' + (r.d[x.id] ? 'y' : '') + '" title="' + esc(x.name) + '">' + md(x.date) + '</span>'; }).join('') + '</div>' +
               '<div class="f"><span>날짜 행사 <b>' + r.n + '/' + N + '</b>' + (fl ? ' 🎉' : '') + '</span>' + (up.length ? '<span>기타: ' + (exOf(r) || '-') + '</span>' : '') + '</div></div>';
           }).join('') + '</div>' +
@@ -1050,12 +1057,14 @@
           var rows = window.XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: '' });
           var parsed = parseRoster(rows);
           if (!parsed.rows.length) { pv.innerHTML = '<div class="note warn">개인번호·이름 칸을 찾지 못했어요. 첫 줄 제목을 "개인번호, 이름, 구역"으로 해 주세요.</div>'; return; }
-          pv.innerHTML = '<div class="note">' + parsed.rows.length + '명을 찾았어요 (칸: ' + esc(parsed.cols) + ').' + ' 미리보기:</div>' +
-            parsed.rows.slice(0, 5).map(function (r) { return '<div class="it"><b>' + esc(r.name) + '</b><span class="muted">' + esc(r.zone) + (r.ban ? ' ' + esc(r.ban) : '') + ' · ' + esc(r.id) + '</span></div>'; }).join('') +
+          var uq = {}; parsed.rows.forEach(function (r) { uq[r.id] = 1; });
+          pv.innerHTML = '<div class="note">' + Object.keys(uq).length + '명을 찾았어요 (칸: ' + esc(parsed.cols) + ').' + ' 미리보기:</div>' +
+            parsed.rows.slice(0, 5).map(function (r) { return '<div class="it"><b>' + esc(r.name) + '</b><span class="muted">' + esc(r.zone) + (r.ban ? ' ' + esc(r.ban) : '') + (r.groups ? ' · 단체 ' + esc(r.groups) : '') + ' · ' + esc(r.id) + '</span></div>'; }).join('') +
+            (parsed.has.groups ? '<div class="note">단체 칸이 있어요. 한 분이 여러 단체면 쉼표로 나누거나 줄을 나눠 적어도 돼요.' + (parsed.has.zone ? '' : ' 구역 칸이 없으니 지금 구역은 그대로 둬요.') + '</div>' : '') +
             '<button class="btn" id="up">이 명단 올리기 (더하고 고치기만)</button>';
           document.getElementById('up').onclick = function () {
             var btn = this; btn.disabled = true;
-            withSec(function () { return api('saveRoster', codeReq({ rows: parsed.rows })); }, '신자 명단을 올리려면 관리자들끼리 정한 보안 번호가 한 번 더 필요해요.').then(function (r) {
+            withSec(function () { return api('saveRoster', codeReq({ rows: parsed.rows, has: parsed.has })); }, '신자 명단을 올리려면 관리자들끼리 정한 보안 번호가 한 번 더 필요해요.').then(function (r) {
               state.boot = null;
               toast('', '성공: 명단 저장됨 (전체 ' + fmt(r.total) + '명)', '새로 ' + r.added + '명 · 고침 ' + r.changed + '명 · 엑셀에 없어 그대로 둔 기존 신자 ' + r.kept + '명' + (r.duplicates.length ? ' · 중복 번호 ' + r.duplicates.length + '개는 뺐어요' : ''), 8000);
               viewAdmin();
@@ -1069,12 +1078,13 @@
     // 제목 줄을 찾아 개인번호(바코드)·이름·구역 칸을 고름. 구역 칸이 없고 교적번호(0101-01-001)가 있으면
     // 교적번호 앞 네 자리(지역 2자리 + 구역 2자리)로 구역을 만듦. 지역이 하나뿐이면 'N구역', 여럿이면 'N지역 N구역'.
     var hi = -1, ci = null;
-    function blank() { return { id: -1, name: -1, zone: -1, gj: -1, ban: -1 }; }
+    function blank() { return { id: -1, name: -1, zone: -1, gj: -1, ban: -1, grp: -1 }; }
     for (var r = 0; r < Math.min(rows.length, 10) && hi < 0; r++) {
       var row = (rows[r] || []).map(function (x) { return String(x == null ? '' : x).replace(/\s+/g, ''); });
       ci = blank();
       row.forEach(function (h, i) {
-        if (ci.gj < 0 && /교적번호/.test(h)) ci.gj = i;
+        if (ci.grp < 0 && /단체/.test(h)) ci.grp = i;
+        else if (ci.gj < 0 && /교적번호/.test(h)) ci.gj = i;
         else if (ci.id < 0 && /(개인번호|바코드|번호|ID|아이디)/i.test(h)) ci.id = i;
         else if (ci.name < 0 && /^(이름|성명|성함)/.test(h)) ci.name = i;
         else if (ci.zone < 0 && /(구역|지역)/.test(h)) ci.zone = i;
@@ -1083,7 +1093,7 @@
       if (ci.id < 0 && ci.gj >= 0) { ci.id = ci.gj; ci.gj = -1; }
       if (ci.id >= 0 && ci.name >= 0) hi = r;
     }
-    if (hi < 0) { ci = { id: 0, name: 1, zone: 2, gj: -1, ban: -1 }; }
+    if (hi < 0) { ci = { id: 0, name: 1, zone: 2, gj: -1, ban: -1, grp: -1 }; }
     function cell(rr, k) { return k >= 0 && rr[k] != null ? String(rr[k]).trim() : ''; }
     var out = [], regions = {};
     for (var j = hi + 1; j < rows.length; j++) {
@@ -1098,14 +1108,15 @@
       }
       if (ban && /^\d+$/.test(ban)) ban = Number(ban) + '반';
       if (!ban && g && (m = g.match(/^\d{4}-?(\d{1,3})-/))) ban = Number(m[1]) + '반';   // 교적번호 0101-03-001 → 3반
-      out.push({ id: id, name: nm, zone: zone, ban: ban });
+      out.push({ id: id, name: nm, zone: zone, ban: ban, groups: ci.grp >= 0 ? cell(rr, ci.grp) : '' });
     }
     var many = Object.keys(regions).length > 1;
     out.forEach(function (o) { if (o.zone && typeof o.zone === 'object') o.zone = (many ? o.zone.r + '지역 ' : '') + o.zone.z + '구역'; });
     var hdr = hi >= 0 ? rows[hi] : ['1열', '2열', '3열'];
     var zl = ci.zone >= 0 ? hdr[ci.zone] : ci.gj >= 0 ? '구역(교적번호 앞자리에서)' : '(구역 없음)';
     var bl = ci.ban >= 0 ? hdr[ci.ban] : ci.gj >= 0 ? '반(교적번호 가운데)' : '';
-    return { rows: out, cols: [hdr[ci.id], hdr[ci.name], zl].concat(bl ? [bl] : []).join(' · ') };
+    var has = { zone: ci.zone >= 0 || ci.gj >= 0, ban: ci.ban >= 0 || ci.gj >= 0, groups: ci.grp >= 0 };
+    return { rows: out, has: has, cols: [hdr[ci.id], hdr[ci.name]].concat(has.zone ? [zl] : []).concat(bl ? [bl] : []).concat(has.groups ? [hdr[ci.grp]] : []).join(' · ') };
   }
   // ---------- 인쇄 ----------
   function qrSvg(text) {
@@ -1194,6 +1205,12 @@
           var half = Math.ceil(l.length / 2);
           return '<h2>구역 순위</h2>' + (l.length > 6 ? '<div class="tvcols"><div>' + l.slice(0, half).map(row).join('') + '</div><div>' + l.slice(half).map(row).join('') + '</div></div>' : l.map(row).join(''));
         },
+        function (s) {   // 단체 순위(구역 다음). 단체 명단이 없으면 이 장은 건너뜀
+          var l = (s.groups || []).slice(0, 12), max = Math.max.apply(null, l.map(function (z) { return z.points; }).concat([1]));
+          function row(z) { return '<div class="tvz"><div class="' + medal(z.rank) + '">' + z.rank + '</div><span>' + esc(z.group) + '</span><em class="tvzp">참여 ' + zPct(z) + '</em><div class="tr"><div style="width:' + Math.round(z.points / max * 100) + '%"></div></div><b>' + fmt(z.points) + '점</b></div>'; }
+          var half = Math.ceil(l.length / 2);
+          return '<h2>단체 순위</h2>' + (l.length > 6 ? '<div class="tvcols"><div>' + l.slice(0, half).map(row).join('') + '</div><div>' + l.slice(half).map(row).join('') + '</div></div>' : l.map(row).join(''));
+        },
         function (s) {
           var l = s.programs.filter(function (p) { return p.active; }), max = Math.max.apply(null, l.map(function (p) { return p.count; }).concat([1]));
           return '<h2>프로그램별 참여 인원</h2><div class="tvcols">' + [l.slice(0, Math.ceil(l.length / 2)), l.slice(Math.ceil(l.length / 2))].map(function (part) {
@@ -1215,12 +1232,16 @@
         el.classList.remove('in'); void el.offsetWidth;
         el.innerHTML = slides[slide](s);
         el.classList.add('in');
-        document.getElementById('tvdots').innerHTML = slides.map(function (_, i) { return '<i class="' + (i === slide ? 'on' : '') + '"></i>'; }).join('');
+        document.getElementById('tvdots').innerHTML = slides.map(function (_, i) { if (i === 2 && !(s.groups || []).length) return ''; return '<i class="' + (i === slide ? 'on' : '') + '"></i>'; }).join('');
       }
       function load() { api('stats', codeReq()).then(function (s) { last = s; draw(); }).catch(function () {}); }
       load();
       state.timers.push(setInterval(load, 15000));
-      state.timers.push(setInterval(function () { slide = (slide + 1) % slides.length; draw(); }, 10000));
+      state.timers.push(setInterval(function () {
+        slide = (slide + 1) % slides.length;
+        if (slide === 2 && last && !(last.groups || []).length) slide = 3;   // 단체가 아직 없으면 단체 장은 건너뜀
+        draw();
+      }, 10000));
     }, '#/tv');
   }
 
@@ -1292,6 +1313,7 @@
     function load(after) {
       return Promise.all([ensureBoot(true), api('records', codeReq())]).then(function (xs) {
         b = xs[0]; data = xs[1];
+        var gn = {}; b.roster.forEach(function (p) { (p.groups || []).forEach(function (g) { gn[g] = 1; }); }); data.groupNames = Object.keys(gn).sort();
         if (!b.isAdmin) return pinScreen(LS.get('pin', '') ? '관리자 비밀번호가 맞지 않아요. \'보기\'를 눌러 친 숫자를 확인해 보세요.' : '');
         render(); if (after) after();
       }).catch(function (e) { if (/비밀번호/.test(e.message)) pinScreen(e.message); else toast('bad', '불러오지 못했어요', e.message, 4000); });
@@ -1430,8 +1452,8 @@
         var q = f.pq.replace(/\s+/g, '');
         var l = b.roster.filter(function (p) { return !q || (p.name + p.id + p.zone + p.ban).replace(/\s+/g, '').indexOf(q) >= 0; });
         var vis = l.slice(0, shown);
-        document.getElementById('plist2').innerHTML = '<div class="tw"><table class="ft"><tr><th class="l">이름</th><th>개인번호</th><th>구역 반</th><th>출석</th><th></th></tr>' +
-          vis.map(function (p) { return '<tr><td class="l"><b>' + esc(p.name) + '</b></td><td>' + esc(p.id) + '</td><td>' + zb(p) + '</td><td>' + (cnt[p.id] || 0) + '건</td><td><button class="btn sm ghost" data-pe="' + esc(p.id) + '">고치기</button></td></tr>'; }).join('') + '</table></div>' +
+        document.getElementById('plist2').innerHTML = '<div class="tw"><table class="ft"><tr><th class="l">이름</th><th>개인번호</th><th>구역 반</th><th>단체</th><th>출석</th><th></th></tr>' +
+          vis.map(function (p) { return '<tr><td class="l"><b>' + esc(p.name) + '</b></td><td>' + esc(p.id) + '</td><td>' + zb(p) + '</td><td>' + esc((p.groups || []).join(', ') || '-') + '</td><td>' + (cnt[p.id] || 0) + '건</td><td><button class="btn sm ghost" data-pe="' + esc(p.id) + '">고치기</button></td></tr>'; }).join('') + '</table></div>' +
           '<p class="muted">' + fmt(l.length) + '명' + (l.length > vis.length ? ' 중 ' + fmt(vis.length) + '명 · <a href="#" id="more">더 보기</a>' : '') + '</p>';
         Array.prototype.forEach.call(document.querySelectorAll('#plist2 [data-pe]'), function (el) { el.onclick = function () { personModal(el.getAttribute('data-pe')); }; });
         var more = document.getElementById('more'); if (more) more.onclick = function (e) { e.preventDefault(); shown += 200; list(); };
@@ -1478,6 +1500,7 @@
       var m = modal('<div class="mh"><div><h2>' + (p ? esc(p.name) : '신자 추가') + '</h2>' + (p ? '<small class="muted">' + esc(p.id) + ' · ' + zb(p) + '</small>' : '') + '</div>' + (p ? '<b class="pts">' + fmt(pts) + '점</b>' : '') + '</div>' +
         '<h3>신자 정보 ' + (p ? '고치기' : '') + '</h3><div class="row"><div><label class="l">이름</label><input class="inp" id="en" value="' + esc(p ? p.name : '') + '"></div><div><label class="l">개인번호 (바코드)</label><input class="inp" id="ei" value="' + esc(p ? p.id : '') + '"></div></div>' +
         '<div class="row"><div><label class="l">구역</label><input class="inp" id="ez" value="' + esc(p ? p.zone : '') + '" placeholder="예: 3구역"></div><div><label class="l">반</label><input class="inp" id="eb" value="' + esc(p ? p.ban : '') + '" placeholder="예: 2반"></div></div>' +
+        '<label class="l">단체 <span class="muted">(여러 단체면 쉼표로 나눠 적어요)</span></label><input class="inp" id="eg" value="' + esc(p ? (p.groups || []).join(', ') : '') + '" placeholder="' + (data.groupNames && data.groupNames.length ? '예: ' + esc(data.groupNames.slice(0, 2).join(', ')) : '1월에 단체 명단을 넣으면 채워져요') + '">' +
         (p ? '<div class="note">개인번호를 바꾸면 이분의 출석 ' + recs.length + '건과 점수가 새 번호로 함께 옮겨가요.</div>' : '') +
         (p ? '<div class="mh"><h3>출석 기록 ' + recs.length + '건</h3><button class="btn sm ghost" id="addR" style="width:auto">＋ 빠진 출석 추가</button></div><div class="mrecs">' + (recs.length ? recs.map(function (a, i) {
           var g = pr[a.pid];
@@ -1489,7 +1512,7 @@
         var btn = this, nid = PD.personKey(document.getElementById('ei').value);
         if (p && nid !== p.id && !confirm('개인번호를 ' + p.id + ' → ' + nid + ' 로 바꿀까요?\n출석 ' + recs.length + '건도 함께 옮겨가요. 실제 이름표 바코드 번호와 같아야 출석이 찍혀요.')) return;
         btn.disabled = true;
-        run('savePerson', { oldId: id, id: nid, name: document.getElementById('en').value, zone: document.getElementById('ez').value, ban: document.getElementById('eb').value }, p ? '신자 정보를 고쳤어요' : '명단에 넣었어요', reopen(nid)).then(function () { m.close(); }).catch(function () { btn.disabled = false; });
+        run('savePerson', { oldId: id, id: nid, name: document.getElementById('en').value, zone: document.getElementById('ez').value, ban: document.getElementById('eb').value, groups: document.getElementById('eg').value }, p ? '신자 정보를 고쳤어요' : '명단에 넣었어요', reopen(nid)).then(function () { m.close(); }).catch(function () { btn.disabled = false; });
       };
       if (!p) return;
       document.getElementById('edel').onclick = function () {

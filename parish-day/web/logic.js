@@ -128,7 +128,7 @@ var PD = (function () {
     var progById = {};
     programs.forEach(function (p) { progById[p.id] = p; });
     var people = {};
-    roster.forEach(function (p) { people[p.id] = { id: p.id, name: p.name, zone: p.zone, points: 0, count: 0, done: {}, seen: {} }; });
+    roster.forEach(function (p) { people[p.id] = { id: p.id, name: p.name, zone: p.zone, groups: p.groups || [], points: 0, count: 0, done: {}, seen: {} }; });
     var progCount = {}, progPeople = {}, todayChecks = 0, totalChecks = 0;
     att.forEach(function (a) {
       var pr = progById[a.pid];
@@ -136,7 +136,7 @@ var PD = (function () {
       if (st.start && a.date < st.start) return;
       if (st.end && a.date > st.end) return;
       var p = people[a.id];
-      if (!p) p = people[a.id] = { id: a.id, name: '(명단에 없음)', zone: '', points: 0, count: 0, done: {}, seen: {} };
+      if (!p) p = people[a.id] = { id: a.id, name: '(명단에 없음)', zone: '', groups: [], points: 0, count: 0, done: {}, seen: {} };
       var key = pr.repeat ? a.pid + '|' + a.date : a.pid;   // 반복 프로그램은 하루 1번씩 인정
       if (p.seen[key]) return;
       p.seen[key] = true;
@@ -172,10 +172,21 @@ var PD = (function () {
       zones[z].points += p.points;
       if (p.count > 0) zones[z].participants++;
     });
+    // 단체(12/27~): 한 분이 여러 단체에 들 수 있어요. 단체마다 인원·참여 인원·점수 합계
+    var groups = {};
+    list.forEach(function (p) {
+      (p.groups || []).forEach(function (g) {
+        if (!groups[g]) groups[g] = { group: g, points: 0, members: 0, participants: 0 };
+        groups[g].members++;
+        groups[g].points += p.points;
+        if (p.count > 0) groups[g].participants++;
+      });
+    });
+    var groupRank = rankList(Object.keys(groups).map(function (k) { return groups[k]; }), 'points');
     var drawnIds = {};
     draws.forEach(function (d) { drawnIds[d.id] = true; });
     var personRank = rankList(participants.map(function (p) {
-      return { id: p.id, name: p.name, zone: p.zone, points: p.points, count: p.count, done: Object.keys(p.done) };
+      return { id: p.id, name: p.name, zone: p.zone, groups: p.groups || [], points: p.points, count: p.count, done: Object.keys(p.done) };
     }), 'points');
     var zoneRank = rankList(Object.keys(zones).map(function (k) { return zones[k]; })
       .filter(function (z) { return z.participants > 0; }), 'points');
@@ -197,6 +208,7 @@ var PD = (function () {
       },
       people: personRank,
       zones: zoneRank,
+      groups: groupRank,
       programs: programs.map(function (p) {
         return { id: p.id, name: p.name, points: p.points, active: p.active, date: p.date, repeat: p.repeat, required: p.required,
           count: progPeople[p.id] || 0, checks: progCount[p.id] || 0 };
