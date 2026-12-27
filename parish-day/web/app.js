@@ -114,6 +114,18 @@
     });
   }
   // 머리글: 오른쪽 '처음/본당 행사' 버튼 폭만큼 제목 자리를 비워 겹치지 않게(작은 폰·큰 글자 설정 포함)
+  // 메뉴 그림(12/27 대표님 승인: 글자 기호 대신 어느 휴대폰에서나 똑같이 보이는 그림)
+  var MI = (function () {
+    var S = function (p) { return '<svg viewBox="0 0 24 24" width="60%" height="60%" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>'; };
+    return {
+      scan: S('<path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M8 8v8M11 8v8M14 8v8M17 8v8" stroke-width="1.6"/><path d="M3 12h18" stroke="#ffd34d" stroke-width="2"/>'),
+      board: S('<path d="M8 21V11h8v10M3 21v-6h5M16 21v-8h5M2 21h20"/><path d="M12 3l1.2 2.4 2.6.4-1.9 1.8.5 2.6L12 9l-2.4 1.2.5-2.6-1.9-1.8 2.6-.4z" fill="currentColor" stroke="none"/>'),
+      people: S('<circle cx="8" cy="8" r="3"/><path d="M3 19c0-3 2.2-5 5-5s5 2 5 5"/><path d="M15 7h6M15 11h6M16 15h5"/>'),
+      tv: S('<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/><path d="M7 13l3-3 2 2 4-4" />'),
+      admin: S('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),
+      print: S('<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><rect x="6" y="14" width="12" height="7" rx="1"/><path d="M8.5 16.5v2.5M10.5 16.5v2.5M12.5 16.5v2.5M14.5 16.5v2.5" stroke-width="1.4"/>')
+    };
+  })();
   function fitTops() {
     Array.prototype.forEach.call(document.querySelectorAll('.top > .back'), function (bk) {
       var w = bk.offsetWidth; if (w) bk.parentNode.style.setProperty('--bk', (w + 14) + 'px');
@@ -363,16 +375,16 @@
       $app.innerHTML = '<div class="wrap xl home2"><div class="top">' + (TRACK ? '<span class="yic">' + YICON + '</span>' : '') + '<small>' + esc(TRACK ? '청년 프로그램' : (b.settings.parishName || '본당 행사')) + ' · ' + esc(b.settings.start) + ' ~ ' + esc(b.settings.end) + '</small><h1>' + esc(b.settings.eventName) + ' 출석체크</h1>' + (TRACK ? '<a class="back" href="#/" data-main>본당 행사</a>' : '') + '</div>' +
         '<div class="body">' + demoNote() + (TRACK ? '' : '<div id="instbar">' + installHtml() + '</div>') +
         (TRACK ? '<div class="note">청년 행사만 모아 따로 점수를 매기고 추첨해요. 본당 행사 출석은 <a href="#/" data-main>본당 행사</a> 쪽에서 찍으면 본당 점수에 한 번만 들어가요.</div>' : '') +
-        '<div class="toprow"><a class="hero2" href="#/scan"><span class="hi">▦</span><span class="ht"><b>출석 찍기 시작</b><em>' + (wideScr ? '누르면 바코드 기기로 바로 찍을 수 있어요' : '누르면 카메라가 바로 켜져요') + '</em></span><span class="harrow">›</span></a>' +
+        '<div class="toprow"><a class="hero2" href="#/scan"><span class="hi">' + MI.scan + '</span><span class="ht"><b>출석 찍기 시작</b><em>' + (wideScr ? '누르면 바코드 기기로 바로 찍을 수 있어요' : '누르면 카메라가 바로 켜져요') + '</em></span><span class="harrow">›</span></a>' +
         '<div class="side">' +
         (!TRACK && b.isYouth ? '<a class="ybar" href="#/y/"><span class="ic yi">' + YICON + '</span><span class="mt"><b>청년 프로그램</b><em>청년 행사 출석 · 점수는 따로</em></span><span class="harrow">›</span></a>' : '') + '</div></div>' +
         '<h3 class="sec">결과 보기</h3><div class="tiles">' +
-        '<a href="#/board"><span class="ti">▤</span><b>현황판</b><em>순위 · 추첨</em></a>' +
-        '<a href="#/people"><span class="ti">☷</span><b>개인별 집계</b><em>참여 · 총점</em></a>' +
-        '<a href="#/tv"><span class="ti">▭</span><b>큰 화면</b><em>TV · 모니터</em></a></div>' +
+        '<a href="#/board"><span class="ti">' + MI.board + '</span><b>현황판</b><em>순위 · 추첨</em></a>' +
+        '<a href="#/people"><span class="ti">' + MI.people + '</span><b>개인별 집계</b><em>참여 · 총점</em></a>' +
+        '<a href="#/tv"><span class="ti">' + MI.tv + '</span><b>큰 화면</b><em>TV · 모니터</em></a></div>' +
         '<h3 class="sec">운영자</h3><div class="rows">' +
-        '<a href="#/admin"><span class="ti">⚙</span><span class="mt"><b>관리자</b><em>명단 · 행사 · 점수 · 기간 (비밀번호)</em></span><span class="harrow">›</span></a>' +
-        '<a href="#/print/tags"><span class="ti">▥</span><span class="mt"><b>이름표 바코드 인쇄</b><em>이름표 없는 분용</em></span><span class="harrow">›</span></a>' +
+        '<a href="#/admin"><span class="ti">' + MI.admin + '</span><span class="mt"><b>관리자</b><em>명단 · 행사 · 점수 · 기간 (비밀번호)</em></span><span class="harrow">›</span></a>' +
+        '<a href="#/print/tags"><span class="ti">' + MI.print + '</span><span class="mt"><b>이름표 바코드 인쇄</b><em>이름표 없는 분용</em></span><span class="harrow">›</span></a>' +
         (b.settings.qrOn ? '<a href="#/print/qr"><span class="ti">▣</span><span class="mt"><b>프로그램 QR 인쇄</b><em>참여자가 직접 찍는 QR</em></span><span class="harrow">›</span></a>' : '') +
         '</div></div></div>';
       bindInstall();
