@@ -245,11 +245,15 @@
   }
   function ensureBoot(force) {
     if (state.boot && !force) return Promise.resolve(state.boot);
-    return api('boot', codeReq()).then(function (b) { state.boot = b; return b; });
+    return api('boot', codeReq()).then(function (b) {
+      if (b.settings && b.settings.yMin == null) { b.settings.yMin = 19; b.settings.yMax = 45; }
+      state.boot = b; return b;
+    });
   }
   function needCodeScreen(next, msg) {
     $app.innerHTML = '<div class="wrap"><div class="top"><small>행사 운영</small><h1>행사 코드를 넣어 주세요</h1></div><div class="body">' +
       demoNote() + (msg ? '<div class="note warn">' + esc(msg) + '</div>' : '') +
+      (TRACK || DEMO ? '' : '<div class="menu"><a href="#/my" data-main><div class="ic">★</div><div><b>신자이신가요? 내 점수 보기</b><p>코드 없이 개인번호와 이름만 넣으면 돼요</p></div></a></div>') +
       '<div class="card"><label class="l">행사 코드 (봉사자·운영자용 6자리)</label><input class="inp" id="code" inputmode="numeric" autocomplete="off" value="' + esc(LS.get('code', '')) + '">' +
       '<button class="btn" id="ok">확인</button></div>' + resetLink('코드를 잊으셨나요?') + '</div></div>';
     enterGo(['code'], 'ok');
@@ -561,6 +565,76 @@
     }
   }
 
+  // ---------- 신자 본인: 내 점수 보기(코드·비밀번호 없음, 개인번호+이름이 명단과 맞아야 열림) ----------
+  function myCalc(progs, map) {
+    var done = {};
+    Object.keys(map || {}).forEach(function (g) { var n = Number(map[g]) || 0; if (n > 0) { done[g] = {}; for (var i = 0; i < n; i++) done[g][i] = true; } });
+    var stamps = PD.stampsOf(progs, done), pts = 0, cnt = 0;
+    stamps.forEach(function (x) { if (x.done) { cnt++; pts += x.points * (x.repeat ? x.times : 1); } });
+    return { stamps: stamps, points: pts, count: cnt };
+  }
+  function isYouthBy(by, st, today) {
+    if (!by) return false;
+    var d = (Number(String(today || '').slice(0, 4)) || new Date().getFullYear()) - by;
+    return d >= (st.yMin == null ? 19 : st.yMin) && d <= (st.yMax == null ? 45 : st.yMax) + 1;   // 올해 생일 전후 모두 들어가게 1년 여유
+  }
+  function stampList(stamps) {
+    return stamps.map(function (x) { return '<div class="it"><div><b>' + esc(pLabel(x)) + '</b>' + (x.note ? '<p>' + esc(x.note) + '</p>' : '') + '</div><span class="tag ' + (x.done ? '' : 'gray') + '">' + (x.done ? (x.repeat ? x.times + '회 · ' + (x.points * x.times) + '점' : '✓ ' + x.points + '점') : x.points + '점' + (x.repeat ? '씩' : '')) + '</span></div>'; }).join('') || '<p class="muted">아직 행사가 없어요.</p>';
+  }
+  function viewMy() {
+    var me = LS.get('my', null);
+    if (me && me.id && me.name) return load(me.id, me.name);
+    form();
+    function form(msg) {
+      $app.innerHTML = '<div class="wrap"><div class="top"><small>본당설립 50주년 기념행사</small><h1>내 점수 보기</h1></div><div class="body">' +
+        '<div class="note">처음 한 번만 본인 확인을 해요. 그다음부터는 이 휴대폰이 기억해서 바로 열려요.</div>' +
+        (msg ? '<div class="note warn">' + esc(msg) + '</div>' : '') +
+        '<div class="card"><button class="btn dark" id="mscan">▦ 내 이름표 바코드 찍기</button><div id="mreader" style="margin-top:8px"></div>' +
+        '<label class="l">개인번호 (이름표 바코드 아래 13자리)</label><input class="inp" id="pid" inputmode="numeric" autocomplete="off">' +
+        '<label class="l">이름</label><input class="inp" id="pname" autocomplete="off">' +
+        '<button class="btn" id="go">확인</button><p class="muted" style="margin-top:10px">바코드를 찍어도 이름을 한 번 더 넣어요. 번호와 이름이 둘 다 맞아야 열려서, 남의 번호만으로는 볼 수 없어요.</p></div>' +
+        '<p class="muted" style="text-align:center"><a href="#/" style="color:inherit">봉사자·운영자 화면으로</a></p></div></div>';
+      enterGo(['pid', 'pname'], 'go');
+      document.getElementById('go').onclick = function () {
+        var id = document.getElementById('pid').value.trim(), nm = document.getElementById('pname').value.trim();
+        if (!id || !nm) return form('개인번호와 이름을 둘 다 넣어 주세요.');
+        stopScanner(); load(id, nm);
+      };
+      document.getElementById('mscan').onclick = function () {
+        var btn = this; btn.disabled = true;
+        loadScript('vendor/html5-qrcode.min.js').then(function () {
+          var F = window.Html5QrcodeSupportedFormats;
+          var sc = new window.Html5Qrcode('mreader', { formatsToSupport: [F.CODE_128, F.CODE_39, F.EAN_13, F.ITF, F.CODABAR], useBarCodeDetectorIfSupported: true, verbose: false });
+          state.scanner = sc;
+          return sc.start({ facingMode: 'environment' }, { fps: 12, qrbox: function (w, h) { var bw = Math.min(w * 0.9, 320); return { width: Math.floor(bw), height: Math.floor(Math.min(h * 0.6, bw * 0.5)) }; } }, function (t) {
+            document.getElementById('pid').value = String(t).trim(); beep(true); stopScanner(); btn.disabled = false;
+            document.getElementById('mreader').innerHTML = ''; document.getElementById('pname').focus();
+          }, function () {});
+        }).catch(function () { btn.disabled = false; toast('bad', '카메라를 켜지 못했어요', '번호를 직접 넣어 주세요', 3500); });
+      };
+    }
+    function load(id, nm) {
+      $app.innerHTML = '<div class="wrap"><div class="body"><p class="muted" style="text-align:center;margin-top:40px">불러오는 중…</p></div></div>';
+      api('myInfo', { personId: id, name: nm }).then(function (r) {
+        LS.set('my', { id: id, name: nm });
+        var m = myCalc(r.programs, r.p), st = r.settings, young = isYouthBy(r.by, st, r.today) && r.ySettings;
+        var ym = young ? myCalc(r.yPrograms, r.yp) : null;
+        var req = m.stamps.filter(function (x) { return x.required; }), done = req.filter(function (x) { return x.done; }).length;
+        $app.innerHTML = '<div class="wrap"><div class="top"><small>' + esc(st.eventName) + '</small><h1>안녕하세요, ' + esc(nm) + ' 님</h1></div><div class="body">' +
+          '<div class="card hero"><p class="muted">' + esc(st.eventName) + '</p><div class="n">' + fmt(m.points) + '점</div><p class="muted">본당 행사 ' + m.count + '개 참여' + (req.length ? ' · 꼭 참여할 행사 ' + done + ' / ' + req.length : '') + '</p>' +
+          (req.length ? '<div class="stamps">' + req.map(function (x, i) { return '<span class="' + (x.done ? 'y' : '') + '" title="' + esc(pLabel(x)) + '">' + (x.date ? md(x.date) : i + 1) + '</span>'; }).join('') + '</div>' : '') + '</div>' +
+          (young ? '<div class="menu"><a class="ycard" href="#" id="ytog"><div class="ic yi">' + YICON + '</div><div><b>청년 프로그램 · ' + fmt(ym.points) + '점</b><p>청년 행사 ' + ym.count + '개 참여 · 눌러서 청년 행사 보기</p></div></a></div>' +
+            '<div class="card" id="ylist" style="display:none"><h2>청년 행사</h2>' + stampList(ym.stamps) + '</div>' : '') +
+          '<div class="card"><h2>본당 행사 <small>참여한 행사 · 남은 행사</small></h2>' + stampList(m.stamps) + '</div>' +
+          '<p class="muted">출석은 행사장에서 봉사자가 이름표 바코드를 찍으면 들어가요. 방금 찍은 출석은 잠시 뒤에 보일 수 있어요.</p>' +
+          '<p class="muted" style="text-align:center"><a href="#" id="other" style="color:inherit">다른 사람으로 보기</a></p></div></div>';
+        var yt = document.getElementById('ytog');
+        if (yt) yt.onclick = function (e) { e.preventDefault(); var l = document.getElementById('ylist'); l.style.display = l.style.display === 'none' ? '' : 'none'; };
+        document.getElementById('other').onclick = function (e) { e.preventDefault(); LS.del('my'); form(); };
+      }).catch(function (e) { LS.del('my'); form(e.message); });
+    }
+  }
+
   function shortName(n) { var a = String(n || '').replace(/\(.*?\)/g, '').replace(/\s+/g, ' ').trim(); var b = a.replace(/^50주년 기념음악회\s+/, '').replace(/\s*신청자$/, '').trim(); return b || a; }
   function datedOf(s) { return s.programs.filter(function (p) { return p.active && p.date && !p.repeat; }).sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; }); }
   function undatedOf(s) { return s.programs.filter(function (p) { return p.active && !(p.date && !p.repeat); }); }
@@ -799,9 +873,15 @@
         '<div class="card no-y"><h2>신자 명단 <small>지금 ' + fmt(b.roster.length) + '명</small></h2>' +
         '<div class="note">엑셀(.xlsx)이나 CSV 파일을 올리면 <b>새 신자는 더해지고, 같은 번호는 엑셀 내용으로 고쳐져요.</b> 엑셀에 없는 기존 신자는 지워지지 않고 그대로 남아요. 명단을 올리려면 보안 번호가 한 번 더 필요해요. 첫 줄에 <b>개인번호 · 이름 · 구역</b> 제목이 있으면 자동으로 찾아요.</div>' +
         '<input type="file" id="file" accept=".xlsx,.xls,.csv" class="inp"><div id="preview"></div></div>' +
-        (TRACK ? '' : '<div class="card"><h2>청년 프로그램 <small>청년용 코드</small></h2><div class="note">청년 행사·점수·순위·추첨을 본당과 따로 운영해요. 청년용 코드로 들어온 기기에만 첫 화면에 <b>청년 프로그램</b> 칸이 보이고, 일반 코드로는 보이지 않아요. 명단과 이름표는 같이 써요.</div>' +
-        '<label class="l">청년용 코드 (숫자 6자리, 행사 코드와 다르게)</label><input class="inp" id="yc" inputmode="numeric" maxlength="6" autocomplete="off">' +
-        '<button class="btn dark" id="saveY">청년용 코드 정하기</button><p class="muted" style="margin-top:6px">정하면 이 기기도 청년용 코드로 바뀌어 본당과 청년 칸이 모두 보여요. 이미 정했으면 새 코드로 바뀌어요(이미 들어온 청년 기기는 그대로 쓸 수 있어요).</p></div>') +
+        (TRACK ? '' : (function () {
+          var yr = Number(String(b.today || '').slice(0, 4)) || new Date().getFullYear(), withBy = b.roster.filter(function (p) { return p.by; });
+          var yn = withBy.filter(function (p) { var d = yr - p.by; return d >= st.yMin && d <= st.yMax + 1; }).length;
+          return '<div class="card"><h2>청년 나이 기준 <small>만 ' + st.yMin + '세 ~ 만 ' + st.yMax + '세</small></h2>' +
+            '<div class="note">신자가 <b>내 점수 보기</b>에서 개인번호와 이름으로 들어오면, 명단의 태어난 해가 이 기준 안인 분에게만 <b>청년 프로그램</b> 칸이 저절로 보여요. 비밀번호는 없어요. 봉사자 기기는 행사 코드 하나로 본당과 청년 칸이 모두 보여요.</div>' +
+            '<div class="row"><div><label class="l">만 몇 세부터</label><input class="inp" id="ymin" inputmode="numeric" value="' + st.yMin + '"></div><div><label class="l">만 몇 세까지</label><input class="inp" id="ymax" inputmode="numeric" value="' + st.yMax + '"></div></div>' +
+            '<p class="muted" style="margin:4px 2px 8px">' + (withBy.length ? '지금 명단에서 청년: <b>' + fmt(yn) + '명</b> (태어난 해가 있는 ' + fmt(withBy.length) + '명 중, 대략 ' + (yr - st.yMax - 1) + '년 ~ ' + (yr - st.yMin) + '년생)' : '<b>명단에 태어난 해가 아직 없어요.</b> 생년월일 칸이 있는 명단 엑셀을 위 <b>신자 명단</b>에서 한 번 더 올려 주세요(출석 기록은 그대로예요).') + '</p>' +
+            '<button class="btn dark" id="saveY">나이 기준 저장</button></div>';
+        })()) +
         '<div class="card no-y"><h2>행사 코드 · 관리자 비밀번호 바꾸기</h2><div class="note">바꿀 것만 넣으세요. 빈 칸은 지금 값 그대로예요(지금 값은 보안상 볼 수 없어요). 코드를 바꾸면 봉사자 기기도 새 코드를 넣어야 해요.</div>' +
         '<div class="row"><div><label class="l">새 행사 코드 (숫자 6자리)</label><input class="inp" id="nc" inputmode="numeric" maxlength="6" autocomplete="off"></div><div><label class="l">새 관리자 비밀번호 (숫자 4~8자리)</label><input class="inp" id="np" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"></div></div>' +
         '<button class="btn dark" id="saveK">바꾸기</button><div id="kres"></div></div>' +
@@ -875,18 +955,16 @@
           btn.disabled = false; state.boot = null; toast('', '행사 정보 저장됨', '');
         }).catch(function (e) { btn.disabled = false; toast('bad', '저장 안 됨', e.message); });
       };
-      enterGo(['yc'], 'saveY', true); enterGo(['nc', 'np'], 'saveK', true);
+      enterGo(['ymin', 'ymax'], 'saveY', true); enterGo(['nc', 'np'], 'saveK', true);
       var sy = document.getElementById('saveY');
       if (sy) sy.onclick = function () {
-        var btn = this, yc = v('yc');
-        if (!/^\d{6}$/.test(yc)) { toast('bad', '청년용 코드는 숫자 6자리예요', ''); return; }
-        if (!confirm('청년용 코드를 ' + yc + '(으)로 정할까요?')) return;
+        var btn = this, y1 = v('ymin'), y2 = v('ymax');
         btn.disabled = true;
-        api('setYouthCode', codeReq({ youthCode: yc })).then(function () {
-          LS.set('code', yc); state.boot = null; btn.disabled = false;
-          toast('', '청년용 코드를 정했어요', '이 기기는 이제 청년 칸도 보여요', 3500);
-          go('#/y/admin');
-        }).catch(function (e) { btn.disabled = false; toast('bad', '못 정했어요', e.message); });
+        api('saveSettings', codeReq({ settings: { yMin: y1, yMax: y2 } })).then(function () {
+          state.boot = null; btn.disabled = false;
+          toast('', '성공: 청년 나이 기준 저장', '만 ' + y1 + '세 ~ 만 ' + y2 + '세', 3500);
+          viewAdmin();
+        }).catch(function (e) { btn.disabled = false; toast('bad', '실패: 저장 안 됨', e.message); });
       };
       var ss = document.getElementById('saveSec');
       if (ss) {
@@ -933,7 +1011,8 @@
           var rows = window.XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: '' });
           var parsed = parseRoster(rows);
           if (!parsed.rows.length) { pv.innerHTML = '<div class="note warn">개인번호·이름 칸을 찾지 못했어요. 첫 줄 제목을 "개인번호, 이름, 구역"으로 해 주세요.</div>'; return; }
-          pv.innerHTML = '<div class="note">' + parsed.rows.length + '명을 찾았어요 (칸: ' + esc(parsed.cols) + '). 미리보기:</div>' +
+          var nBy = parsed.rows.filter(function (r) { return r.by; }).length;
+          pv.innerHTML = '<div class="note">' + parsed.rows.length + '명을 찾았어요 (칸: ' + esc(parsed.cols) + ').' + (parsed.hasBy ? ' 태어난 해가 있는 분 ' + fmt(nBy) + '명(청년 칸을 나이로 보여 줄 때 써요, 월·일은 저장하지 않아요).' : ' 생년월일 칸이 없어 청년 나이 구분은 안 돼요.') + ' 미리보기:</div>' +
             parsed.rows.slice(0, 5).map(function (r) { return '<div class="it"><b>' + esc(r.name) + '</b><span class="muted">' + esc(r.zone) + (r.ban ? ' ' + esc(r.ban) : '') + ' · ' + esc(r.id) + '</span></div>'; }).join('') +
             '<button class="btn" id="up">이 명단 올리기 (더하고 고치기만)</button>';
           document.getElementById('up').onclick = function () {
@@ -952,12 +1031,13 @@
     // 제목 줄을 찾아 개인번호(바코드)·이름·구역 칸을 고름. 구역 칸이 없고 교적번호(0101-01-001)가 있으면
     // 교적번호 앞 네 자리(지역 2자리 + 구역 2자리)로 구역을 만듦. 지역이 하나뿐이면 'N구역', 여럿이면 'N지역 N구역'.
     var hi = -1, ci = null;
-    function blank() { return { id: -1, name: -1, zone: -1, gj: -1, ban: -1 }; }
+    function blank() { return { id: -1, name: -1, zone: -1, gj: -1, ban: -1, by: -1 }; }
     for (var r = 0; r < Math.min(rows.length, 10) && hi < 0; r++) {
       var row = (rows[r] || []).map(function (x) { return String(x == null ? '' : x).replace(/\s+/g, ''); });
       ci = blank();
       row.forEach(function (h, i) {
-        if (ci.gj < 0 && /교적번호/.test(h)) ci.gj = i;
+        if (ci.by < 0 && /(생년월일|생년|출생)/.test(h)) ci.by = i;   // 태어난 해만 씀(월·일은 저장 안 함)
+        else if (ci.gj < 0 && /교적번호/.test(h)) ci.gj = i;
         else if (ci.id < 0 && /(개인번호|바코드|번호|ID|아이디)/i.test(h)) ci.id = i;
         else if (ci.name < 0 && /^(이름|성명|성함)/.test(h)) ci.name = i;
         else if (ci.zone < 0 && /(구역|지역)/.test(h)) ci.zone = i;
@@ -966,7 +1046,7 @@
       if (ci.id < 0 && ci.gj >= 0) { ci.id = ci.gj; ci.gj = -1; }
       if (ci.id >= 0 && ci.name >= 0) hi = r;
     }
-    if (hi < 0) { ci = { id: 0, name: 1, zone: 2, gj: -1, ban: -1 }; }
+    if (hi < 0) { ci = { id: 0, name: 1, zone: 2, gj: -1, ban: -1, by: -1 }; }
     function cell(rr, k) { return k >= 0 && rr[k] != null ? String(rr[k]).trim() : ''; }
     var out = [], regions = {};
     for (var j = hi + 1; j < rows.length; j++) {
@@ -981,14 +1061,24 @@
       }
       if (ban && /^\d+$/.test(ban)) ban = Number(ban) + '반';
       if (!ban && g && (m = g.match(/^\d{4}-?(\d{1,3})-/))) ban = Number(m[1]) + '반';   // 교적번호 0101-03-001 → 3반
-      out.push({ id: id, name: nm, zone: zone, ban: ban });
+      var by = ci.by >= 0 ? birthYear(rr[ci.by]) : 0;
+      out.push({ id: id, name: nm, zone: zone, ban: ban, by: by });
     }
     var many = Object.keys(regions).length > 1;
     out.forEach(function (o) { if (o.zone && typeof o.zone === 'object') o.zone = (many ? o.zone.r + '지역 ' : '') + o.zone.z + '구역'; });
     var hdr = hi >= 0 ? rows[hi] : ['1열', '2열', '3열'];
     var zl = ci.zone >= 0 ? hdr[ci.zone] : ci.gj >= 0 ? '구역(교적번호 앞자리에서)' : '(구역 없음)';
     var bl = ci.ban >= 0 ? hdr[ci.ban] : ci.gj >= 0 ? '반(교적번호 가운데)' : '';
-    return { rows: out, cols: [hdr[ci.id], hdr[ci.name], zl].concat(bl ? [bl] : []).join(' · ') };
+    return { rows: out, cols: [hdr[ci.id], hdr[ci.name], zl].concat(bl ? [bl] : []).concat(ci.by >= 0 ? ['태어난 해(' + hdr[ci.by] + '에서)'] : []).join(' · '), hasBy: ci.by >= 0 };
+  }
+  // 생년월일 칸 → 태어난 해(4자리)만. 1965-03-02, 1965.3.2, 19650302, 65-03-02, 엑셀 날짜 숫자 모두
+  function birthYear(v) {
+    var t = String(v == null ? '' : v).trim(), m, y = 0;
+    if ((m = t.match(/^(19|20)(\d{2})/))) y = Number(m[1] + m[2]);
+    else if (/^\d{4,5}(\.\d+)?$/.test(t) && Number(t) > 3000 && Number(t) < 80000) y = new Date(Date.UTC(1899, 11, 30) + Number(t) * 864e5).getUTCFullYear();
+    else if ((m = t.match(/^(\d{2})[-.\/]\d{1,2}[-.\/]\d{1,2}$/))) { y = 1900 + Number(m[1]); if (y + 100 <= new Date().getFullYear()) y += 100; }
+    else if ((m = t.match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/))) { y = Number(m[3]); if (y < 100) { y += 1900; if (y + 100 <= new Date().getFullYear()) y += 100; } }
+    return y >= 1900 && y <= new Date().getFullYear() ? y : 0;
   }
 
   // ---------- 인쇄 ----------
@@ -1447,6 +1537,7 @@
     switch (r.path) {
       case '/scan': return viewScan();
       case '/me': return viewMe(r.params);
+      case '/my': return viewMy();
       case '/board': return viewBoard();
       case '/people': return viewPeople();
       case '/tv': return viewTv();

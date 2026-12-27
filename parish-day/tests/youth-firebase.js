@@ -9,7 +9,7 @@ const call=(p,api,a,r)=>p.evaluate(([api,a,r])=>window[api].call(a,r).then(x=>({
 const G={code:'246810',pin:'1357'};
 const rows=Array.from({length:30},(_,i)=>({id:String(1000+i),name:'사람'+i,zone:((i%3)+1)+'구역'}));
 await call(A,'FBAPI','setSec',Object.assign({newSec:'908172'},G)); let r=await call(A,'FBAPI','saveRoster',Object.assign({rows},G)); ok(r.ok,'roster');
-r=await call(A,'FBAPI_Y','boot',G); ok(!r.ok && /청년/.test(r.e),'youth not ready: '+r.e);
+r=await call(A,'FBAPI_Y','boot',G); ok(r.ok,'youth ready (admin boot makes y/config) '+(r.e||''));
 r=await call(A,'FBAPI','setYouthCode',Object.assign({youthCode:'246810'},G)); ok(!r.ok,'ycode same as code rejected');
 r=await call(A,'FBAPI','setYouthCode',Object.assign({youthCode:'1357'},G)); ok(!r.ok,'ycode bad');
 r=await call(A,'FBAPI','setYouthCode',Object.assign({youthCode:'777777'},G)); ok(r.ok,'set ycode '+(r.e||''));
@@ -32,14 +32,14 @@ r=await call(A,'FBAPI_Y','draw',Object.assign({label:'1등'},Y)); ok(r.ok,'youth
 r=await call(A,'FBAPI','stats',Y); ok(r.ok && (r.x.draws||[]).length===0,'main draws empty: '+(r.ok&&(r.x.draws||[]).length));
 // general staff device
 const S=await mk();
-r=await call(S,'FBAPI','boot',{code:'246810'}); ok(r.ok && r.x.isYouth===false && r.x.programs.length===14,'general staff main ok');
-r=await call(S,'FBAPI_Y','boot',{code:'246810'}); ok(!r.ok,'general staff youth blocked: '+r.e);
-const raw=await S.evaluate(()=>{const s=window.__PDFB;return Promise.all(['y/config','ysc/s0','y/tokens'].map(x=>s.F.getDoc(s.F.doc(s.db,x)).then(()=>'READ',e=>e.code)));}); ok(raw.every(x=>x==='permission-denied'),'raw youth reads denied '+raw);
-const raw2=await S.evaluate(()=>{const s=window.__PDFB;return s.F.getDocs(s.F.collection(s.db,'ydraws')).then(()=>'READ',e=>e.code)}); ok(raw2==='permission-denied','ydraws denied');
+r=await call(S,'FBAPI','boot',{code:'246810'}); ok(r.ok && r.x.isYouth===true && r.x.programs.length===14,'general staff main ok, youth visible (12/27 age rule)');
+r=await call(S,'FBAPI_Y','boot',{code:'246810'}); ok(r.ok,'general staff youth allowed (12/27) '+(r.e||''));
+const raw=await S.evaluate(()=>{const s=window.__PDFB;return Promise.all(['y/config','ysc/s0','y/tokens'].map(x=>s.F.getDoc(s.F.doc(s.db,x)).then(()=>'READ',e=>e.code)));}); ok(raw.every(x=>x==='READ'),'staff reads youth docs '+raw);
+const raw2=await S.evaluate(()=>{const s=window.__PDFB;return s.F.getDocs(s.F.collection(s.db,'ydraws')).then(()=>'READ',e=>e.code)}); ok(raw2==='READ','staff reads ydraws');
 const w=await S.evaluate(()=>{const s=window.__PDFB;return s.F.setDoc(s.F.doc(s.db,'staff/'+s.auth.currentUser.uid),{code:'246810',at:s.F.serverTimestamp(),y:true}).then(()=>'WROTE',e=>e.code)}); ok(w==='permission-denied','cannot self-promote to youth with main code');
 // UI: home card
 await S.goto(U+'#/');await S.evaluate(()=>{localStorage.setItem('pd_code',JSON.stringify('246810'))});await S.reload();await S.waitForTimeout(3000);
-ok(!(await S.innerText('body')).includes('청년'),'general home has no 청년');
+ok((await S.innerText('body')).includes('청년 프로그램'),'general home shows 청년 card');
 const Yd=await mk(); await Yd.evaluate(()=>{localStorage.setItem('pd_code',JSON.stringify('777777'))});await Yd.goto(U+'#/');await Yd.reload();await Yd.waitForTimeout(3500);
 ok((await Yd.innerText('body')).includes('청년 프로그램'),'youth device home shows card');
 await Yd.click('a.ycard');await Yd.waitForTimeout(3000);
@@ -55,5 +55,5 @@ await A.evaluate(()=>{localStorage.setItem('pd_code',JSON.stringify('777777'));l
 await A.goto(U+'#/y/admin');await A.reload();await A.waitForTimeout(4000); const at=await A.innerText('body');
 ok(!at.includes('신자 명단') && !at.includes('본당 50주년 목록 넣기') && !at.includes('행사 코드 · 관리자'),'youth admin hides roster/secrets/preset');
 await A.screenshot({path:'/tmp/xt/yadmin.png',fullPage:true});
-await A.goto(U+'#/admin');await A.waitForTimeout(4000); ok((await A.innerText('body')).includes('청년용 코드'),'main admin shows youth code card');
+await A.goto(U+'#/admin');await A.waitForTimeout(4000); ok((await A.innerText('body')).includes('청년 나이 기준'),'main admin shows age card');
 console.log('errs',A.errs,S.errs,Yd.errs);await b.close()})();

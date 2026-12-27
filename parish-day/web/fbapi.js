@@ -159,7 +159,7 @@ function makeFBAPI(Y) {
     });
   }
   function settingsOf(c) {
-    return { eventName: (!c.eventName || c.eventName === '본당의 날') ? '본당설립 50주년 기념행사' : c.eventName, parishName: c.parishName || '', start: c.start || '', end: c.end || '', prizeLabels: c.prizeLabels || '1등,2등,3등', qrOn: c.qrOn === true, drawMode: c.drawMode === 'points' ? 'points' : 'all', drawMin: Math.max(0, Math.round(Number(c.drawMin) || 0)), drawAll: c.drawAll != null ? c.drawAll === true : c.drawMode !== 'points', drawPts: c.drawPts != null ? c.drawPts === true : c.drawMode === 'points', secSet: c.secSet === true };
+    return { eventName: (!c.eventName || c.eventName === '본당의 날') ? '본당설립 50주년 기념행사' : c.eventName, parishName: c.parishName || '', start: c.start || '', end: c.end || '', prizeLabels: c.prizeLabels || '1등,2등,3등', qrOn: c.qrOn === true, drawMode: c.drawMode === 'points' ? 'points' : 'all', drawMin: Math.max(0, Math.round(Number(c.drawMin) || 0)), drawAll: c.drawAll != null ? c.drawAll === true : c.drawMode !== 'points', drawPts: c.drawPts != null ? c.drawPts === true : c.drawMode === 'points', secSet: c.secSet === true, yMin: c.yAge && c.yAge.min != null ? Number(c.yAge.min) : 19, yMax: c.yAge && c.yAge.max != null ? Number(c.yAge.max) : 45 };
   }
   function programsOf(c, tokens) {
     return (c.programs || []).map(function (p) {
@@ -169,7 +169,7 @@ function makeFBAPI(Y) {
   }
   function rosterOf(r, hidden) {
     var people = (r && r.people) || {};
-    return Object.keys(people).filter(function (id) { return !people[id].x === !hidden; }).map(function (id) { return { id: id, name: people[id].n || '', zone: people[id].z || '', ban: people[id].b || '', why: people[id].x || '' }; })
+    return Object.keys(people).filter(function (id) { return !people[id].x === !hidden; }).map(function (id) { return { id: id, name: people[id].n || '', zone: people[id].z || '', ban: people[id].b || '', why: people[id].x || '', by: people[id].y || 0 }; })
       .sort(function (a, b) { return a.id.localeCompare(b.id, 'ko', { numeric: true }); });
   }
   function attOf(shardData) {
@@ -327,6 +327,65 @@ function makeFBAPI(Y) {
     if (prog.repeat) { v.d = Number(kstDate(t.toDate()).replace(/-/g, '')); k += '__' + v.d; }
     return { s: shardOf(id), k: k, v: v };
   }
+  // ---------- 신자 본인 화면(#/my)용: me/{번호+이름 암호값} 문서에 태어난 해(b)·본당 출석(p)·청년 출석(yp)만 둠 ----------
+  // 번호와 이름을 둘 다 알아야 문서 이름을 알 수 있고, 목록 보기는 막혀 있어요.
+  var MEF = Y ? 'yp' : 'p';
+  function meMapOf(d, id) {
+    var m = {};
+    Object.keys(d || {}).forEach(function (k) { if (KEYS_META[k]) return; var v = d[k]; if (v && v.p === id && v.g) m[v.g] = (m[v.g] || 0) + 1; });
+    return m;
+  }
+  function meSync(ids, overlay) {   // 고친 사람들의 출석 목록을 다시 써요(overlay: 방금 바꾼 칸 {묶음: {칸: 값|null}})
+    var people = (cache.roster && cache.roster.people) || {}, seen = {}, list = [];
+    ids.forEach(function (id) { if (!seen[id] && people[id] && people[id].h) { seen[id] = 1; list.push(id); } });
+    var jobs = [];
+    for (var i = 0; i < list.length; i += 400) (function (part) {
+      var b = F.writeBatch(db);
+      part.forEach(function (id) {
+        var sid = shardOf(id), d = Object.assign({}, cache.shards[sid] || {}), ov = (overlay || {})[sid] || {};
+        Object.keys(ov).forEach(function (k) { if (ov[k] === null) delete d[k]; else d[k] = ov[k]; });
+        var o = {}; o[MEF] = meMapOf(d, id);
+        b.set(MAIN('me/' + people[id].h), o, { mergeFields: [MEF] });
+      });
+      jobs.push(b.commit());
+    })(list.slice(i, i + 400));
+    return Promise.all(jobs).catch(function () {});
+  }
+  // 청년 칸 저장 자리가 없으면 만들어요(관리자가 들어올 때 한 번). 청년 칸은 모든 봉사자 기기에 보여요.
+  function ensureY() {
+    return F.getDoc(F.doc(db, 'y/config')).then(function (y0) {
+      if (y0.exists()) return;
+      return F.getDoc(F.doc(db, 'pub/config')).then(function (pc) {
+        var c = pc.data() || {};
+        var b = F.writeBatch(db);
+        b.set(F.doc(db, 'y/config'), {
+          eventName: '청년 프로그램', parishName: c.parishName || '', start: c.start, end: c.end, startAt: c.startAt, endAt: c.endAt,
+          prizeLabels: '1등,2등,3등', qrOn: false, drawAll: true, drawPts: false, drawMin: 0, drawMode: 'all',
+          programs: [], active: {}, repeat: {}
+        });
+        b.set(F.doc(db, 'y/tokens'), {});
+        for (var i = 0; i < SHARDS; i++) b.set(F.doc(db, 'ysc/s' + i), { last: '' });
+        return b.commit();
+      });
+    }).catch(function () {});
+  }
+  // 명단을 올릴 때 모든 신자의 본인 화면 문서를 만들어요(태어난 해 + 지금까지 본당 출석). 4천 명이면 쓰기 4천 번(하루 무료 2만 번 안).
+  function writeMeAll(people) {
+    return live().then(function () {
+      var byId = {};
+      Object.keys(cache.shards).forEach(function (sid) {
+        var d = cache.shards[sid] || {};
+        Object.keys(d).forEach(function (k) { if (KEYS_META[k]) return; var v = d[k]; if (v && v.p && v.g) { var m = byId[v.p] = byId[v.p] || {}; m[v.g] = (m[v.g] || 0) + 1; } });
+      });
+      var ids = Object.keys(people).filter(function (id) { return people[id].h; }), jobs = [];
+      for (var i = 0; i < ids.length; i += 450) (function (part) {
+        var b = F.writeBatch(db);
+        part.forEach(function (id) { b.set(MAIN('me/' + people[id].h), { b: people[id].y || 0, p: byId[id] || {} }, { mergeFields: ['b', 'p'] }); });
+        jobs.push(b.commit());
+      })(ids.slice(i, i + 450));
+      return Promise.all(jobs);
+    }).catch(function (e) { console.warn('me 문서 쓰기 실패', e); });
+  }
   function hasKey(k, id) { var d = cache.shards[shardOf(id)] || {}; return !!d[k]; }
   function cleanV(v) { var o = {}; Object.keys(v).forEach(function (x) { if (v[x] !== undefined) o[x] = v[x]; }); return o; }
   function commitChange(ch, meta) {
@@ -372,9 +431,11 @@ function makeFBAPI(Y) {
       if (denied(e) && (ch.roster || ch.rosterSet)) throw needSecErr();
       throw e;
     }).then(function () {
+      var touched = ch.add.concat(ch.rm).map(function (r) { return String(r.k).split('__')[0]; });
       if (!cache.roster) cache.roster = { people: {} };
       if (ch.rosterSet) cache.roster.people = ch.rosterSet;
       else if (ch.roster) Object.keys(ch.roster).forEach(function (id) { if (ch.roster[id] === null) delete cache.roster.people[id]; else cache.roster.people[id] = ch.roster[id]; });
+      if (touched.length) meSync(touched, byShard);
       if (ch.cfgSet) return loadCfg(true).then(function () { return { ok: true, trash: tid }; });
       return { ok: true, trash: tid };
     });
@@ -496,6 +557,7 @@ function makeFBAPI(Y) {
       if (oldId && !people[oldId]) throw err('명단에서 찾을 수 없어요.');
       return personHash(nid, nm).then(function (h) {
         var e = { n: nm, z: s(req.zone), h: h }; if (s(req.ban)) e.b = s(req.ban);
+        if (oldId && people[oldId] && people[oldId].y) e.y = people[oldId].y;   // 태어난 해는 그대로
         var ch = { roster: {} }; ch.roster[nid] = e;
         var label;
         if (!oldId) label = nm + ' 명단에 추가';
@@ -513,7 +575,10 @@ function makeFBAPI(Y) {
             ch.add = mv.map(function (r) { return newRec(nid, pById[r.v.g] || { id: r.v.g, repeat: !!r.v.d }, r.v.t, r.v.b); });
           }
         }
-        return commitChange(ch, { kind: '신자', label: label, n: 1 });
+        return commitChange(ch, { kind: '신자', label: label, n: 1 }).then(function (res) {
+          // 이름·번호가 바뀌면 본인 화면 문서 이름도 바뀌어요 → 새 문서에 태어난 해와 출석 목록을 다시 써요
+          return F.setDoc(MAIN('me/' + h), { b: e.y || 0 }, { merge: true }).catch(function () {}).then(function () { return meSync([nid]); }).then(function () { return res; });
+        });
       });
     }
     if (a === 'removePerson') {   // 이사·선종 등: 지우지 않고 숨김. 출석 기록·점수는 그대로 남아요
@@ -593,22 +658,33 @@ function makeFBAPI(Y) {
         });
       }
 
+      if (a === 'myInfo') {   // 신자 본인 화면: 개인번호+이름이 명단과 맞아야 열려요(코드·비밀번호 없음)
+        var mid = PD.personKey(req.personId), mnm = s(req.name);
+        if (!mid || !mnm) throw err('개인번호와 이름을 넣어 주세요.');
+        return personHash(mid, mnm).then(function (h) {
+          return Promise.all([F.getDoc(MAIN('me/' + h)), F.getDoc(MAIN('pub/config')), F.getDoc(MAIN('y/config')).catch(function () { return null; })]);
+        }).then(function (xs) {
+          if (!xs[0].exists()) throw err('개인번호와 이름이 명단과 맞지 않아요. 이름표 바코드 아래 번호와 이름(띄어쓰기 상관없음)을 다시 확인해 주세요.');
+          var me = xs[0].data(), c = xs[1].exists() ? xs[1].data() : {}, yc = xs[2] && xs[2].exists() ? xs[2].data() : null;
+          return { id: mid, name: mnm, by: me.b || 0, p: me.p || {}, yp: me.yp || {}, settings: settingsOf(c), programs: programsOf(c), ySettings: yc ? settingsOf(yc) : null, yPrograms: yc ? programsOf(yc) : [], today: kstDate(new Date()) };
+        });
+      }
       if (a === 'resetBySec') return resetBySec(req);
       if (a === 'unlockSec') return unlockSec(req.sec);
       if (a === 'secStatus') return F.getDoc(MAIN('pub/config')).then(function (c) { return { secSet: !!(c.exists() && c.data().secSet) }; });
       // 아래는 모두 행사 코드가 필요
       return staff(req).then(function (isAdmin) {
-        if (Y && !window.__PDyouth && !isAdmin) throw err('청년용 코드로 들어와야 볼 수 있어요.');
         if (a === 'boot') {
           return Promise.all([loadCfg(true).catch(function (e) {
-            if (Y && (denied(e) || e.userFacing)) throw err('청년 프로그램이 아직 준비되지 않았어요. 관리자 화면에서 청년용 코드를 정해 주세요.');
+            if (Y && (denied(e) || e.userFacing)) throw err('청년 프로그램이 아직 준비되지 않았어요. 관리자가 관리자 화면에 한 번 들어오면 저절로 준비돼요.');
             throw e;
           }), F.getDoc(D('priv/roster')), F.getDoc(D('priv/tokens'))]).then(function (xs) {
             cache.roster = xs[1].exists() ? xs[1].data() : { people: {} };
             cache.tokens = xs[2].exists() ? xs[2].data() : {};
             // 예전 버전이 공개 문서에 넣어 둔 개인번호→구역 목록을 관리자가 들어올 때 지움
             if (isAdmin && xs[0].zones && Object.keys(xs[0].zones).length) F.setDoc(D('pub/config'), { zones: F.deleteField() }, { merge: true }).catch(function () {});
-            return { settings: settingsOf(xs[0]), programs: programsOf(xs[0], cache.tokens), roster: rosterOf(cache.roster), isAdmin: isAdmin, isYouth: window.__PDyouth === true, youthTrack: !!Y, today: kstDate(new Date()) };
+            if (isAdmin && !Y) ensureY();
+            return { settings: settingsOf(xs[0]), programs: programsOf(xs[0], cache.tokens), roster: rosterOf(cache.roster), isAdmin: isAdmin, isYouth: true, youthTrack: !!Y, today: kstDate(new Date()) };
           });
         }
         if (a === 'check' || a === 'cancel') {
@@ -621,7 +697,11 @@ function makeFBAPI(Y) {
               var k = checkKey(id, prog);
               var bt = F.writeBatch(db);
               bt.update(D('sc/' + shardOf(id)), new F.FieldPath(k), F.deleteField(), 'last', k);
-              return withTimeout(bt.commit(), 6000).then(function () { return { removed: 1 }; });
+              var pc = ((cache.roster && cache.roster.people) || {})[id];
+              return withTimeout(bt.commit(), 6000).then(function (late) {
+                if (pc && pc.h && !late) hasCheck(id, prog).then(function (x) { var mo = {}; mo[MEF] = meMapOf(x.data, id); return F.setDoc(MAIN('me/' + pc.h), mo, { mergeFields: [MEF] }); }).catch(function () {});
+                return { removed: 1 };
+              });
             }
             checkPeriod(c);
             if (!prog || !prog.active) throw err('프로그램을 찾을 수 없어요.');
@@ -642,6 +722,11 @@ function makeFBAPI(Y) {
               var shardP = r.queued ? Promise.resolve(null) : hasCheck(id, prog).then(function (x) { return x.data; }, function () { return null; });
               return shardP.then(function (shard) {
                 var pr = shard ? progressFrom(c, shard, id) : null;
+                if (!r.already && person.h) {   // 신자 본인 화면용 출석 목록도 같이(실패해도 출석은 그대로)
+                  var mo = {};
+                  if (shard) { mo[MEF] = meMapOf(shard, id); F.setDoc(MAIN('me/' + person.h), mo, { mergeFields: [MEF] }).catch(function () {}); }
+                  else if (!prog.repeat) { mo[MEF] = {}; mo[MEF][prog.id] = 1; F.setDoc(MAIN('me/' + person.h), mo, { merge: true }).catch(function () {}); }   // 신호 없을 때: 다음 출석 때 바로잡혀요
+                }
                 return {
                   already: r.already, queued: !!r.queued, person: who, program: program,
                   progress: pr ? PD.progressSummary(pr) : null
@@ -750,6 +835,11 @@ function makeFBAPI(Y) {
             else if (ns.drawMode != null) { upd.drawAll = upd.drawMode === 'all'; upd.drawPts = upd.drawMode === 'points'; }
             else { upd.drawAll = cur.drawAll; upd.drawPts = cur.drawPts; }
             upd.drawMode = upd.drawPts && !upd.drawAll ? 'points' : 'all';
+            if (ns.yMin != null || ns.yMax != null) {   // 청년 나이 기준(만 나이)
+              var y1 = Math.round(Number(ns.yMin)), y2 = Math.round(Number(ns.yMax));
+              if (!(y1 >= 0 && y2 <= 120 && y1 <= y2)) throw err('청년 나이 기준을 다시 확인해 주세요 (예: 19 ~ 45).');
+              upd.yAge = { min: y1, max: y2 };
+            }
             if (!/^\d{4}-\d{2}-\d{2}$/.test(upd.start) || !/^\d{4}-\d{2}-\d{2}$/.test(upd.end)) throw err('시작·끝 날짜를 넣어 주세요.');
             if (upd.start > upd.end) throw err('시작 날짜가 끝 날짜보다 늦어요.');
             upd.startAt = F.Timestamp.fromDate(kstMidnight(upd.start));
@@ -790,12 +880,12 @@ function makeFBAPI(Y) {
         if (a === 'saveRoster') {
           var ids = {}, dup = [], rows = [];
           (req.rows || []).forEach(function (r) {
-            var id = PD.personKey(r.id), name = s(r.name), zone = s(r.zone), ban = s(r.ban);
+            var id = PD.personKey(r.id), name = s(r.name), zone = s(r.zone), ban = s(r.ban), by = Math.round(Number(r.by) || 0);
             if (!id || !name) return;
             if (/[\/.]|__/.test(id)) throw err('개인번호에 / . __ 는 쓸 수 없어요: ' + id);
             if (ids[id]) { dup.push(id); return; }
             ids[id] = true;
-            rows.push([id, name, zone, ban]);
+            rows.push([id, name, zone, ban, by >= 1900 && by <= 2100 ? by : 0]);
           });
           if (!rows.length) throw err('명단에 개인번호·이름이 있는 줄이 없어요.');
           return Promise.all(rows.map(function (r) { return personHash(r[0], r[1]); })).then(function (hs) {
@@ -807,8 +897,9 @@ function makeFBAPI(Y) {
               rows.forEach(function (r, i) {
                 var e = { n: r[1], z: r[2], h: hs[i] }; if (r[3]) e.b = r[3];
                 var o = prev[r[0]];
+                if (r[4]) e.y = r[4]; else if (o && o.y && o.n === e.n) e.y = o.y;   // 이번 엑셀에 생년월일이 없으면 전에 올린 태어난 해 유지
                 if (!o) added++;
-                else if (o.n !== e.n || (o.z || '') !== e.z || (o.b || '') !== (e.b || '') || o.x) changed++;
+                else if (o.n !== e.n || (o.z || '') !== e.z || (o.b || '') !== (e.b || '') || (o.y || 0) !== (e.y || 0) || o.x) changed++;
                 people[r[0]] = e;
               });
               var kept = oldN - (rows.length - added);
@@ -816,6 +907,8 @@ function makeFBAPI(Y) {
                 return F.setDoc(D('pub/config'), { zones: F.deleteField() }, { merge: true }).catch(function () {});   // 개인번호→구역은 공개 문서에 두지 않음
               }).then(function () {
                 cache.roster = { people: people };
+                return writeMeAll(people);
+              }).then(function () {
                 return { count: rows.length, added: added, changed: changed, kept: kept, total: Object.keys(people).length, duplicates: dup };
               });
             });
