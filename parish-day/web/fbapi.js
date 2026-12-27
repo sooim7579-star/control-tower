@@ -474,7 +474,7 @@ function makeFBAPI(Y) {
     if (a === 'wipeAtt') {
       var uid = auth.currentUser.uid;
       return F.setDoc(D('admins/' + uid), { pin: s(req.pin2), at: F.serverTimestamp() }).catch(function (e) {
-        if (denied(e)) throw err('관리자 비밀번호가 맞지 않아요.');
+        if (denied(e)) throw err('관리자 비밀번호가 맞지 않아요. \'보기\'를 눌러 친 숫자를 확인해 보세요.');
         throw e;
       }).then(function () {
         var all = findRecs(function () { return true; });

@@ -363,3 +363,9 @@ body.yt .menu .ic:not(.yi){background:#3b1d75}
 .resetbar .btn{width:auto;display:inline-block}
 .resetbar small{display:block;margin-top:6px;color:#667}
 .hidl{margin-top:14px}.hidl summary{cursor:pointer;font-weight:800;padding:8px 0}
+
+/* 비밀번호 칸(브라우저 자동 채우기 막음) + 보기 버튼 */
+.pww{position:relative;display:block}
+.pww .inp{padding-right:84px}
+input.pw{-webkit-text-security:disc;text-security:disc}
+.pwv{position:absolute;right:8px;top:50%;transform:translateY(-50%);margin-top:-2px;font-size:14px;font-weight:800;padding:7px 12px;border:2px solid #c5cddd;border-radius:10px;background:#fff;color:#1b2a4a;cursor:pointer}

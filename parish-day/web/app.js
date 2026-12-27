@@ -107,6 +107,22 @@
     });
   }
   new MutationObserver(function () { fixLinks($app); }).observe($app, { childList: true, subtree: true });
+  // 비밀번호 칸: 브라우저(크롬·엣지)가 저장된 옛 비밀번호를 몰래 채워 넣어 새로 친 숫자가 뒤에 붙는 일을 막아요.
+  // 진짜 password 칸 대신 글자만 가리는 칸으로 바꾸고, '보기' 버튼으로 친 숫자를 확인할 수 있게 해요.
+  function hardenPw(root) {
+    if (!root.querySelectorAll) return;
+    Array.prototype.forEach.call(root.querySelectorAll('input[type="password"]'), function (el) {
+      el.type = 'text'; el.classList.add('pw'); el.setAttribute('autocomplete', 'off'); el.setAttribute('data-lpignore', 'true');
+      el.setAttribute('data-1p-ignore', ''); el.name = 'f' + Math.random().toString(36).slice(2, 8);
+      if (el.value) el.value = '';
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'pwv'; b.textContent = '보기';
+      b.onclick = function () { var on = el.classList.toggle('pw'); b.textContent = on ? '보기' : '숨기기'; el.focus(); };
+      var w = document.createElement('span'); w.className = 'pww';
+      el.parentNode.insertBefore(w, el); w.appendChild(el); w.appendChild(b);
+    });
+  }
+  hardenPw(document.body);
+  new MutationObserver(function (ms) { ms.forEach(function (m) { Array.prototype.forEach.call(m.addedNodes, function (n) { if (n.nodeType === 1) hardenPw(n.parentNode || n); }); }); }).observe(document.body, { childList: true, subtree: true });
   var toastTimer = null;
   function toast(kind, title, sub, ms) {
     var t = document.getElementById('toast');
@@ -1160,7 +1176,7 @@
     function load(after) {
       return Promise.all([ensureBoot(true), api('records', codeReq())]).then(function (xs) {
         b = xs[0]; data = xs[1];
-        if (!b.isAdmin) return pinScreen();
+        if (!b.isAdmin) return pinScreen(LS.get('pin', '') ? '관리자 비밀번호가 맞지 않아요. \'보기\'를 눌러 친 숫자를 확인해 보세요.' : '');
         render(); if (after) after();
       }).catch(function (e) { if (/비밀번호/.test(e.message)) pinScreen(e.message); else toast('bad', '불러오지 못했어요', e.message, 4000); });
     }
