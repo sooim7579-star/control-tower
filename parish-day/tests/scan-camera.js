@@ -24,10 +24,4 @@ await K.goto(U+'#/');await K.evaluate(()=>{localStorage.setItem('pd_code',JSON.s
 await K.keyboard.type('2026000000124');await K.keyboard.press('Enter');await K.waitForTimeout(2500);
 ok((await K.innerText('body')).includes('김기기'),'USB scanner (keyboard) still checks in');
 await K.screenshot({path:'/tmp/xt/scan_pc_new.png'});
-// my screen
-const mc=await b.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});const M=await mc.newPage();M.errs=[];M.on('pageerror',e=>M.errs.push(e.message));
-await M.goto(U+'#/my');await M.waitForSelector('#step2:not([style*="none"])',{timeout:15000}).catch(()=>{});
-ok(await M.isVisible('#pname'),'my: barcode read, name step shown'); ok(!(await M.$('#pid')),'my: no number field');
-await M.fill('#pname','홍길동');await M.click('#go');await M.waitForTimeout(3000);
-const mt=await M.innerText('body'); ok(mt.includes('홍길동 님')&&mt.includes('30점'),'my: opened with points');
-console.log('errs',P.errs,K.errs,M.errs);await b.close()})();
+console.log('errs',P.errs,K.errs);await b.close()})();

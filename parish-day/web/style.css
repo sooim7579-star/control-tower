@@ -382,3 +382,10 @@ input.pw{-webkit-text-security:disc;text-security:disc}
 @keyframes fsl{0%,100%{transform:translateY(-18px)}50%{transform:translateY(18px)}}
 .fstorch{position:absolute;right:10px;bottom:10px;background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.5);border-radius:99px;padding:8px 14px;font-size:14px;font-weight:700}
 .fstorch.on{background:#f5c542;color:#0b1530}
+
+/* 내 점수 보기: 어르신도 쉽게 큰 칸 */
+.myform .l.lg{font-size:17px;font-weight:800;margin-top:14px}
+.myform .l.lg small{font-weight:600;color:#6b7690;font-size:14px;margin-left:6px}
+.inp.lg{font-size:24px;padding:16px 14px;letter-spacing:.5px}
+.myform .ymd{min-height:22px;margin:6px 2px 0;font-size:16px;font-weight:700;color:#1f6f43}
+.btn.lg{font-size:20px;padding:18px;margin-top:18px}
