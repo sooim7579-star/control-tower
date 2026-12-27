@@ -53,6 +53,13 @@
       '<div class="cp-cut"></div>' +
       '<div class="cp-bot"><span>' + esc(me.name) + ' · ' + esc(me.zone || '') + '</span><span>봉사자에게 이 화면을 보여 주세요</span></div></div>';
   }
+  // 구역 참여율 = 참여한 신자 ÷ 그 구역 신자(숨긴 신자 제외). 0명이 아니면 0%로 안 보이게 소수 한 자리, 최소 0.1%
+  function zPct(z) {
+    if (!z.members) return '-';
+    if (!z.participants) return '0%';
+    var v = Math.round(z.participants / z.members * 1000) / 10;
+    return (v < 0.1 ? '0.1' : v.toFixed(1).replace(/\.0$/, '')) + '%';
+  }
   function pLabel(p) { return (p.date ? md(p.date) + ' ' : '') + p.name; }
   function api(action, payload) {
     var req = Object.assign({ action: action }, payload || {});
@@ -687,8 +694,8 @@
             return '<div class="rk"><div class="' + medal(p.rank) + '">' + p.rank + '</div><div class="nm">' + esc(p.name) + '<small>' + esc(p.zone) + '</small></div><div class="pt">' + fmt(p.points) + '점</div></div>';
           }).join('') : '<p class="muted">아직 기록이 없어요.</p>') +
           (s.people.length > 10 ? '<button class="btn sm ghost" id="more" style="margin-top:10px">' + (showAll ? '10위까지만' : '전체 ' + s.people.length + '명 보기') + '</button>' : '') + '</div>' +
-          '<div class="card"><h2>구역 순위 <small>구역 점수 합계</small></h2>' + (s.zones.length ? s.zones.map(function (z) {
-            return '<div class="rk"><div class="' + medal(z.rank) + '">' + z.rank + '</div><div class="nm">' + esc(z.zone) + '<small>참여 ' + z.participants + '/' + z.members + '명</small></div><div class="pt">' + fmt(z.points) + '점</div></div>';
+          '<div class="card"><h2>구역 순위 <small>참여율 · 구역 점수 합계</small></h2>' + (s.zones.length ? s.zones.map(function (z) {
+            return '<div class="rk"><div class="' + medal(z.rank) + '">' + z.rank + '</div><div class="nm">' + esc(z.zone) + '<small>참여 ' + z.participants + '/' + z.members + '명</small></div><div class="zpct" title="참여한 신자 ÷ 구역 신자">' + zPct(z) + '</div><div class="pt">' + fmt(z.points) + '점</div></div>';
           }).join('') : '<p class="muted">아직 기록이 없어요.</p>') + '</div>' +
           '<div class="card"><h2>프로그램별 인원 <button class="btn sm dark" id="csv">엑셀 내려받기</button></h2>' + s.programs.filter(function (p) { return p.active; }).map(function (p) {
             return '<div class="hb"><span title="' + esc(pLabel(p)) + (p.repeat ? ' · 누적 ' + p.checks + '회' : '') + '">' + esc(pLabel(p)) + '</span><div class="tr"><div style="width:' + Math.round(p.count / maxP * 100) + '%"></div></div><em>' + p.count + '</em></div>';
@@ -1164,7 +1171,7 @@
         },
         function (s) {
           var l = s.zones.slice(0, 12), max = Math.max.apply(null, l.map(function (z) { return z.points; }).concat([1]));
-          function row(z) { return '<div class="tvz"><div class="' + medal(z.rank) + '">' + z.rank + '</div><span>' + esc(z.zone) + '</span><div class="tr"><div style="width:' + Math.round(z.points / max * 100) + '%"></div></div><b>' + fmt(z.points) + '점</b></div>'; }
+          function row(z) { return '<div class="tvz"><div class="' + medal(z.rank) + '">' + z.rank + '</div><span>' + esc(z.zone) + '</span><em class="tvzp">참여 ' + zPct(z) + '</em><div class="tr"><div style="width:' + Math.round(z.points / max * 100) + '%"></div></div><b>' + fmt(z.points) + '점</b></div>'; }
           var half = Math.ceil(l.length / 2);
           return '<h2>구역 순위</h2>' + (l.length > 6 ? '<div class="tvcols"><div>' + l.slice(0, half).map(row).join('') + '</div><div>' + l.slice(half).map(row).join('') + '</div></div>' : l.map(row).join(''));
         },

@@ -156,9 +156,9 @@
     // 구역별 점수(아래)
     var zr = H + top.length + 2;
     sm.getCell('A' + (zr - 1)).value = '구역별 점수'; sm.getCell('A' + (zr - 1)).font = { name: FONT, size: 13, bold: true, color: { argb: NAVY } };
-    header(sm, zr, ['구역', '참여 인원', '점수 합계', '순위'], 24);
+    header(sm, zr, ['구역', '참여 인원', '참여율', '점수 합계', '순위'], 24);
     c.zones.forEach(function (z, i) {
-      body(sm, zr + 1 + i, [z.zone, F(q(S.zones) + '!D' + (H + i), z.part), F(q(S.zones) + '!F' + (H + i), z.points), z.rank], { fmt: [null, '#,##0', '#,##0', null], align: ['left', 'right', 'right', 'center'] });
+      body(sm, zr + 1 + i, [z.zone, F(q(S.zones) + '!D' + (H + i), z.part), F(q(S.zones) + '!E' + (H + i), z.members ? z.part / z.members : 0), F(q(S.zones) + '!F' + (H + i), z.points), z.rank], { fmt: [null, '#,##0', '0.0%', '#,##0', null], align: ['left', 'right', 'right', 'right', 'center'] });
     });
     // 대조(앱 화면 숫자와 원본 다시 계산이 같은지)
     var cr = zr + c.zones.length + 3;
