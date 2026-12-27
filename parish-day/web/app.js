@@ -120,7 +120,7 @@
     var el = document.getElementById(id); if (!el) return;
     el.className = 'resbox ' + (ok === true ? 'good' : ok === false ? 'bad' : 'wait');
     el.innerHTML = '<b>' + (ok === true ? '✓ ' : ok === false ? '✗ ' : '') + esc(title) + '</b>' + (sub ? '<p>' + esc(sub) + '</p>' : '') +
-      (ok === true && info && (info.code || info.pin || info.ycode) ? '<button class="btn" data-share>관리자들에게 알리기</button><p class="muted">공유 창에서 카톡 단체방 등 보낼 곳을 직접 고르세요.</p>' : '');
+      (ok === true && info && (info.code || info.pin || info.ycode || info.sec) ? '<button class="btn" data-share>관리자들에게 알리기</button><p class="muted">공유 창에서 카톡 단체방 등 보낼 곳을 직접 고르세요.</p>' : '');
     if (ok !== null) toast(ok ? '' : 'bad', title, sub, 5000);
     var sb = el.querySelector('[data-share]');
     if (sb) sb.onclick = function () { shareSecrets(info); };
@@ -131,10 +131,34 @@
     if (info.pin) lines.push('새 관리자 비밀번호: ' + info.pin);
     if (info.code) lines.push('새 행사 코드: ' + info.code);
     if (info.ycode) lines.push('새 청년용 코드: ' + info.ycode);
+    if (info.sec) lines.push('새 보안 번호: ' + info.sec);
     lines.push('주소: ' + baseUrl());
     var text = lines.join('\n');
     if (navigator.share) return navigator.share({ text: text }).catch(function () {});
     location.href = 'sms:?&body=' + encodeURIComponent(text);
+  }
+  // 보안 번호(관리자들끼리만 아는 번호): 명단 작업·초기화 전에 한 번 더 확인. 맞으면 이 기기는 30분 동안 다시 묻지 않음
+  function secFresh() { return DEMO || Date.now() - Number(LS.get('secAt', 0)) < 25 * 60e3; }
+  function askSec(why) {
+    return new Promise(function (resolve, reject) {
+      closeModals();
+      var m = modal('<h2>보안 번호</h2><p class="muted">' + esc(why || '신자 명단을 보거나 바꾸려면 관리자들끼리 정한 보안 번호가 한 번 더 필요해요.') + '</p>' +
+        '<input class="inp" id="secIn" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="보안 번호 (숫자 6~8자리)"><button class="btn" id="secOk">확인</button><div id="secRes"></div>' +
+        '<p class="muted">10분 안에 5번 틀리면 10분 동안 막혀요.</p>', function () { reject(new Error('취소했어요')); });
+      enterGo(['secIn'], 'secOk');
+      document.getElementById('secOk').onclick = function () {
+        var btn = this; btn.disabled = true;
+        api('unlockSec', codeReq({ sec: document.getElementById('secIn').value.trim() })).then(function () {
+          LS.set('secAt', Date.now()); m.close(); resolve();
+        }).catch(function (e) { btn.disabled = false; document.getElementById('secIn').value = ''; resultBox('secRes', false, '실패', e.message); });
+      };
+    });
+  }
+  function withSec(fn, why) {
+    return fn().catch(function (e) {
+      if (!e || !e.needSec) throw e;
+      return askSec(why).then(fn);
+    });
   }
   var actx = null;
   function beep(ok) {
@@ -211,13 +235,16 @@
     $app.innerHTML = '<div class="wrap"><div class="top"><small>행사 운영</small><h1>행사 코드를 넣어 주세요</h1></div><div class="body">' +
       demoNote() + (msg ? '<div class="note warn">' + esc(msg) + '</div>' : '') +
       '<div class="card"><label class="l">행사 코드 (봉사자·운영자용 6자리)</label><input class="inp" id="code" inputmode="numeric" autocomplete="off" value="' + esc(LS.get('code', '')) + '">' +
-      '<button class="btn" id="ok">확인</button></div></div></div>';
+      '<button class="btn" id="ok">확인</button></div>' + resetLink('코드를 잊으셨나요?') + '</div></div>';
     enterGo(['code'], 'ok');
     document.getElementById('ok').onclick = function () {
       LS.set('code', document.getElementById('code').value.trim());
       state.boot = null;
       route(next);
     };
+  }
+  function resetLink(q) {
+    return DEMO ? '' : '<div class="resetbar"><span>' + esc(q) + '</span><a class="btn ghost" href="#/reset" data-main>보안 번호로 새로 정하기</a><small>명단·행사·출석 기록은 지워지지 않아요</small></div>';
   }
   function withBoot(render, hash) {
     if (!LS.get('code', '')) return needCodeScreen(hash);
@@ -731,7 +758,7 @@
     function pinScreen(msg) {
       $app.innerHTML = '<div class="wrap"><div class="top"><small>관리자</small><h1>관리자 비밀번호</h1><a class="back" href="#/">처음</a></div><div class="body">' + demoNote() +
         (msg ? '<div class="note warn">' + esc(msg) + '</div>' : '') +
-        '<div class="card"><input class="inp" id="pin" type="password" inputmode="numeric"><button class="btn" id="ok">확인</button></div></div></div>';
+        '<div class="card"><input class="inp" id="pin" type="password" inputmode="numeric"><button class="btn" id="ok">확인</button></div>' + resetLink('관리자 비밀번호를 잊으셨나요?') + '</div></div>';
       document.getElementById('ok').onclick = function () { LS.set('pin', document.getElementById('pin').value.trim()); viewAdmin(); };
       enterGo(['pin'], 'ok');
     }
@@ -754,7 +781,7 @@
         '<button class="btn ghost" id="addP">＋ 프로그램 추가</button><button class="btn ghost no-y" id="preset50">본당 50주년 목록 넣기 (' + PD.PRESET_50.length + '개)</button><button class="btn dark" id="saveP">프로그램 저장</button>' +
         '<p class="muted" style="margin-top:8px"><b>매번</b>: 참여할 때마다 점수(하루 1번). <b>완주</b>: 경품 추첨 대상이 되려면 꼭 참여해야 하는 행사. 점수를 바꾸면 이미 한 출석도 새 점수로 다시 계산돼요. 지운 프로그램의 기록은 지워지지 않고 남아요.</p></div>' +
         '<div class="card no-y"><h2>신자 명단 <small>지금 ' + fmt(b.roster.length) + '명</small></h2>' +
-        '<div class="note">엑셀(.xlsx)이나 CSV 파일을 올리면 명단 전체가 바뀌어요. <b>자료 고치기에서 손으로 고친 이름·구역도 엑셀 내용으로 덮어써져요.</b> 이전 명단은 휴지통에 남아 되돌릴 수 있어요. 첫 줄에 <b>개인번호 · 이름 · 구역</b> 제목이 있으면 자동으로 찾아요.</div>' +
+        '<div class="note">엑셀(.xlsx)이나 CSV 파일을 올리면 <b>새 신자는 더해지고, 같은 번호는 엑셀 내용으로 고쳐져요.</b> 엑셀에 없는 기존 신자는 지워지지 않고 그대로 남아요. 명단을 올리려면 보안 번호가 한 번 더 필요해요. 첫 줄에 <b>개인번호 · 이름 · 구역</b> 제목이 있으면 자동으로 찾아요.</div>' +
         '<input type="file" id="file" accept=".xlsx,.xls,.csv" class="inp"><div id="preview"></div></div>' +
         (TRACK ? '' : '<div class="card"><h2>청년 프로그램 <small>청년용 코드</small></h2><div class="note">청년 행사·점수·순위·추첨을 본당과 따로 운영해요. 청년용 코드로 들어온 기기에만 첫 화면에 <b>청년 프로그램</b> 칸이 보이고, 일반 코드로는 보이지 않아요. 명단과 이름표는 같이 써요.</div>' +
         '<label class="l">청년용 코드 (숫자 6자리, 행사 코드와 다르게)</label><input class="inp" id="yc" inputmode="numeric" maxlength="6" autocomplete="off">' +
@@ -762,6 +789,9 @@
         '<div class="card no-y"><h2>행사 코드 · 관리자 비밀번호 바꾸기</h2><div class="note">바꿀 것만 넣으세요. 빈 칸은 지금 값 그대로예요(지금 값은 보안상 볼 수 없어요). 코드를 바꾸면 봉사자 기기도 새 코드를 넣어야 해요.</div>' +
         '<div class="row"><div><label class="l">새 행사 코드 (숫자 6자리)</label><input class="inp" id="nc" inputmode="numeric" maxlength="6" autocomplete="off"></div><div><label class="l">새 관리자 비밀번호 (숫자 4~8자리)</label><input class="inp" id="np" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"></div></div>' +
         '<button class="btn dark" id="saveK">바꾸기</button><div id="kres"></div></div>' +
+        (TRACK || DEMO ? '' : '<div class="card"><h2>보안 번호 <small>' + (st.secSet ? '정해져 있음' : '아직 없음') + '</small></h2><div class="note">관리자들끼리만 아는 번호예요(숫자 6~8자리). <b>신자 명단 보기·고치기·올리기</b> 때 한 번 더 넣고, 관리자 비밀번호나 코드를 잊었을 때 <b>새로 정하기</b>에 써요. 암호화해서 저장해 아무도 볼 수 없어요. 10분 안에 5번 틀리면 10분 동안 막혀요.' + (st.secSet ? '' : ' <b>먼저 정해 두셔야 명단을 올리거나 고칠 수 있어요.</b>') + '</div>' +
+        '<div class="row">' + (st.secSet ? '<div><label class="l">지금 보안 번호</label><input class="inp" id="sc0" type="password" inputmode="numeric" maxlength="8" autocomplete="off"></div>' : '') + '<div><label class="l">새 보안 번호 (숫자 6~8자리)</label><input class="inp" id="sc1" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"></div><div><label class="l">새 보안 번호 한 번 더</label><input class="inp" id="sc2" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"></div></div>' +
+        '<button class="btn dark" id="saveSec">' + (st.secSet ? '보안 번호 바꾸기' : '보안 번호 정하기') + '</button><div id="secres"></div></div>') +
         '<div class="card"><h2>인쇄</h2>' + (st.qrOn ? '<a class="btn dark" href="#/print/qr">프로그램 QR 인쇄</a><p class="muted" style="margin:6px 2px 4px">참여자가 직접 찍는 프로그램 QR이에요. 행사장에 붙여 둬요.</p>' : '') +
         '<a class="btn dark" href="#/print/tags">이름표 바코드 인쇄</a><p class="muted" style="margin:6px 2px 0">이름표(바코드)가 없는 분만 뽑아 쓰세요. 이미 있는 이름표는 그대로 찍혀요.</p></div>' +
         '<p class="muted" style="text-align:center"><a href="#" id="lo" style="color:inherit">관리자 로그아웃</a>' + (DEMO ? ' · <a href="#" id="rs" style="color:inherit">체험 데이터 처음으로</a>' : '') + '</p></div></div>';
@@ -842,6 +872,21 @@
           go('#/y/admin');
         }).catch(function (e) { btn.disabled = false; toast('bad', '못 정했어요', e.message); });
       };
+      var ss = document.getElementById('saveSec');
+      if (ss) {
+        enterGo(st.secSet ? ['sc0', 'sc1', 'sc2'] : ['sc1', 'sc2'], 'saveSec', true);
+        ss.onclick = function () {
+          var btn = this, n1 = v('sc1'), n2 = v('sc2');
+          if (n1 !== n2) return resultBox('secres', false, '실패: 두 번 넣은 새 보안 번호가 달라요', '같은 번호를 두 번 넣어 주세요.');
+          btn.disabled = true; resultBox('secres', null, '저장하는 중…', '');
+          api('setSec', codeReq({ newSec: n1, sec: st.secSet ? v('sc0') : '' })).then(function () {
+            btn.disabled = false; LS.set('secAt', Date.now()); state.boot = null;
+            ['sc0', 'sc1', 'sc2'].forEach(function (id) { var el = document.getElementById(id); if (el) el.value = ''; });
+            resultBox('secres', true, '성공: 보안 번호를 ' + (st.secSet ? '바꿨어요' : '정했어요'), '다른 관리자들에게도 알려 주세요.', { sec: n1 });
+            st.secSet = true;
+          }).catch(function (e) { btn.disabled = false; resultBox('secres', false, '실패: 저장 안 됐어요', e.message); });
+        };
+      }
       document.getElementById('saveK').onclick = function () {
         var btn = this, nc = v('nc'), np = v('np');
         var what = [nc ? '행사 코드를 ' + nc + '(으)로' : '', np ? '관리자 비밀번호를 새 값으로' : ''].filter(Boolean).join(', ');
@@ -874,14 +919,14 @@
           if (!parsed.rows.length) { pv.innerHTML = '<div class="note warn">개인번호·이름 칸을 찾지 못했어요. 첫 줄 제목을 "개인번호, 이름, 구역"으로 해 주세요.</div>'; return; }
           pv.innerHTML = '<div class="note">' + parsed.rows.length + '명을 찾았어요 (칸: ' + esc(parsed.cols) + '). 미리보기:</div>' +
             parsed.rows.slice(0, 5).map(function (r) { return '<div class="it"><b>' + esc(r.name) + '</b><span class="muted">' + esc(r.zone) + (r.ban ? ' ' + esc(r.ban) : '') + ' · ' + esc(r.id) + '</span></div>'; }).join('') +
-            '<button class="btn" id="up">이 명단으로 바꾸기</button>';
+            '<button class="btn" id="up">이 명단 올리기 (더하고 고치기만)</button>';
           document.getElementById('up').onclick = function () {
             var btn = this; btn.disabled = true;
-            api('saveRoster', codeReq({ rows: parsed.rows })).then(function (r) {
+            withSec(function () { return api('saveRoster', codeReq({ rows: parsed.rows })); }, '신자 명단을 올리려면 관리자들끼리 정한 보안 번호가 한 번 더 필요해요.').then(function (r) {
               state.boot = null;
-              toast('', '명단 ' + r.count + '명 저장됨', r.duplicates.length ? '중복 번호 ' + r.duplicates.length + '개는 뺐어요' : '', 3500);
+              toast('', '성공: 명단 저장됨 (전체 ' + fmt(r.total) + '명)', '새로 ' + r.added + '명 · 고침 ' + r.changed + '명 · 엑셀에 없어 그대로 둔 기존 신자 ' + r.kept + '명' + (r.duplicates.length ? ' · 중복 번호 ' + r.duplicates.length + '개는 뺐어요' : ''), 8000);
               viewAdmin();
-            }).catch(function (e2) { btn.disabled = false; toast('bad', '저장 안 됨', e2.message); });
+            }).catch(function (e2) { btn.disabled = false; toast('bad', '실패: 명단 저장 안 됨', e2.message, 6000); });
           };
         }).catch(function (e2) { pv.innerHTML = '<div class="note warn">파일을 읽지 못했어요: ' + esc(e2.message) + '</div>'; });
       };
@@ -1077,13 +1122,38 @@
     m.addEventListener('click', function (e) { if (e.target === m) close(); });
     return { el: m, close: function () { m.remove(); } };
   }
+  // ---------- 보안 번호로 새로 정하기(비밀번호·코드를 잊었을 때) ----------
+  function viewReset() {
+    $app.innerHTML = '<div class="wrap"><div class="top"><small>관리자</small><h1>비밀번호 · 코드 새로 정하기</h1><a class="back" href="#/" data-main>처음</a></div><div class="body">' +
+      '<div class="note"><b>명단·행사·출석 기록은 지워지지 않아요.</b> 관리자들끼리 정한 보안 번호를 넣고, 새로 정할 것만 넣으세요. 빈 칸은 지금 값 그대로예요.</div>' +
+      '<div class="card"><label class="l">보안 번호</label><input class="inp" id="rs0" type="password" inputmode="numeric" maxlength="8" autocomplete="off">' +
+      '<label class="l">새 관리자 비밀번호 (숫자 4~8자리)</label><input class="inp" id="rs1" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password">' +
+      '<label class="l">새 행사 코드 (숫자 6자리)</label><input class="inp" id="rs2" inputmode="numeric" maxlength="6" autocomplete="off">' +
+      '<label class="l">새 청년용 코드 (숫자 6자리)</label><input class="inp" id="rs3" inputmode="numeric" maxlength="6" autocomplete="off">' +
+      '<button class="btn dark" id="rsGo">새로 정하기</button><div id="rsres"></div>' +
+      '<p class="muted">10분 안에 5번 틀리면 10분 동안 막혀요. 보안 번호도 잊었으면 처음 설치한 분(Firebase 관리 화면)이 풀어야 해요.</p></div></div></div>';
+    enterGo(['rs0', 'rs1', 'rs2', 'rs3'], 'rsGo');
+    document.getElementById('rsGo').onclick = function () {
+      var btn = this, g = function (id) { return document.getElementById(id).value.trim(); };
+      var np = g('rs1'), nc = g('rs2'), ny = g('rs3');
+      btn.disabled = true; resultBox('rsres', null, '확인하는 중…', '');
+      api('resetBySec', { sec: g('rs0'), newPin: np, newCode: nc, newYcode: ny }).then(function () {
+        if (np) LS.set('pin', np);
+        if (nc) LS.set('code', nc); else if (ny) LS.set('code', ny);
+        LS.set('secAt', Date.now()); state.boot = null; btn.disabled = false;
+        ['rs0', 'rs1', 'rs2', 'rs3'].forEach(function (id) { document.getElementById(id).value = ''; });
+        resultBox('rsres', true, '성공: 새로 정했어요', [np ? '관리자 비밀번호' : '', nc ? '행사 코드 ' + nc : '', ny ? '청년용 코드 ' + ny : ''].filter(Boolean).join(' · ') + '를 바꿨어요. 명단·출석 기록은 그대로예요.', { pin: np, code: nc, ycode: ny });
+        var el = document.getElementById('rsres'); el.insertAdjacentHTML('beforeend', '<a class="btn ghost" href="#/admin" data-main>관리자 화면으로</a>');
+      }).catch(function (e) { btn.disabled = false; resultBox('rsres', false, '실패: 안 바뀌었어요', e.message); });
+    };
+  }
   function closeModals() { Array.prototype.forEach.call(document.querySelectorAll('.mdl'), function (m) { m.remove(); }); }
   function viewFix(params) {
     if (!LS.get('code', '')) return needCodeScreen('#/fix');
     var tab = LS.get('fixTab', 'att'), data = null, b = null, sel = {}, f = { q: '', pid: '', date: '', pq: '', tk: '' }, shown = 100;
     function pinScreen(msg) {
       $app.innerHTML = '<div class="wrap"><div class="top"><small>관리자</small><h1>관리자 비밀번호</h1><a class="back" href="#/">처음</a></div><div class="body"><div class="card"><p class="muted">자료를 고치거나 지우려면 관리자 비밀번호가 필요해요.</p>' + (msg ? '<div class="note warn">' + esc(msg) + '</div>' : '') +
-        '<input class="inp" id="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="관리자 비밀번호"><button class="btn" id="ok">확인</button></div></div></div>';
+        '<input class="inp" id="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="관리자 비밀번호"><button class="btn" id="ok">확인</button></div>' + resetLink('관리자 비밀번호를 잊으셨나요?') + '</div></div>';
       document.getElementById('ok').onclick = function () { LS.set('pin', document.getElementById('pin').value.trim()); state.boot = null; viewFix(params); };
       enterGo(['pin'], 'ok');
     }
@@ -1100,7 +1170,7 @@
     function short(ts) { return ts ? ts.slice(5, 16).replace(' ', ' ') : ''; }
     function progOpts(cur) { return PD.sortPrograms(b.programs.filter(function (p) { return p.active || p.id === cur; })).map(function (p) { return '<option value="' + esc(p.id) + '"' + (p.id === cur ? ' selected' : '') + '>' + esc(pLabel(p)) + ' · ' + p.points + '점</option>'; }).join(''); }
     function run(action, req, okMsg, after) {
-      return api(action, codeReq(req)).then(function (r) {
+      return withSec(function () { return api(action, codeReq(req)); }).then(function (r) {
         toast('', okMsg, '휴지통에서 30일 동안 되돌릴 수 있어요', 3000);
         sel = {}; state.boot = null; return load(after).then(function () { return r; });
       }).catch(function (e) { toast('bad', '안 됐어요', e.message, 4000); throw e; });
@@ -1211,8 +1281,16 @@
       };
     }
     function personTab(body, ro) {
+      if (!secFresh()) {
+        body.innerHTML = '<div class="note">신자 명단은 보안 번호를 한 번 더 넣어야 보여요.</div><button class="btn" id="secGo">보안 번호 넣기</button>';
+        document.getElementById('secGo').onclick = function () { askSec().then(function () { render(); }).catch(function () {}); };
+        return;
+      }
+      var hid = data.hidden || [];
       var cnt = {}; data.attendance.forEach(function (a) { cnt[a.id] = (cnt[a.id] || 0) + 1; });
-      body.innerHTML = '<div class="frow"><input class="inp" id="pq" placeholder="이름·번호·구역 찾기" value="' + esc(f.pq) + '"><button class="btn ghost" id="addPe" style="width:auto">＋ 신자 추가</button></div><div id="plist2"></div>';
+      body.innerHTML = '<div class="frow"><input class="inp" id="pq" placeholder="이름·번호·구역 찾기" value="' + esc(f.pq) + '"><button class="btn ghost" id="addPe" style="width:auto">＋ 신자 추가</button></div><div id="plist2"></div>' +
+        (hid.length ? '<details class="hidl"><summary>숨긴 신자 ' + hid.length + '명 (이사·선종 등)</summary><div class="tw"><table class="ft"><tr><th class="l">이름</th><th>개인번호</th><th>까닭</th><th></th></tr>' +
+          hid.map(function (p) { return '<tr><td class="l">' + esc(p.name) + '</td><td>' + esc(p.id) + '</td><td>' + esc(p.why) + '</td><td><button class="btn sm ghost" data-uh="' + esc(p.id) + '">다시 보이기</button></td></tr>'; }).join('') + '</table></div></details>' : '');
       function list() {
         var q = f.pq.replace(/\s+/g, '');
         var l = b.roster.filter(function (p) { return !q || (p.name + p.id + p.zone + p.ban).replace(/\s+/g, '').indexOf(q) >= 0; });
@@ -1225,6 +1303,7 @@
       }
       document.getElementById('pq').oninput = function () { f.pq = this.value.trim(); shown = 100; list(); };
       document.getElementById('addPe').onclick = function () { personModal(''); };
+      Array.prototype.forEach.call(body.querySelectorAll('[data-uh]'), function (el) { el.onclick = function () { el.disabled = true; run('unhidePerson', { id: el.getAttribute('data-uh') }, '다시 보이게 했어요').catch(function () { el.disabled = false; }); }; });
       list();
     }
     function personModal(id) {
@@ -1241,7 +1320,7 @@
           var g = pr[a.pid];
           return '<div class="mrec"><small>' + esc(a.ts.slice(0, 16)) + '</small><select class="inp" data-mv="' + i + '">' + progOpts(a.pid) + '</select><span>' + (g ? g.points : 0) + '점</span><button class="btn sm ghost red" data-rd="' + i + '">삭제</button></div>';
         }).join('') : '<p class="muted">아직 출석이 없어요.</p>') + '</div><p class="muted">행사를 잘못 찍었으면 행사 칸을 바꾸면 바로 옮겨져요.</p>' : '') +
-        '<div class="fbtns"><button class="btn" id="esave">저장</button>' + (p ? '<button class="btn ghost red" id="edel">명단에서 빼기</button>' : '') + '</div>');
+        '<div class="fbtns"><button class="btn" id="esave">저장</button>' + (p ? '<button class="btn ghost red" id="edel">숨기기 (이사·선종 등)</button>' : '') + '</div>');
       function reopen(nid) { return function () { if (nid) personModal(nid); }; }
       document.getElementById('esave').onclick = function () {
         var btn = this, nid = PD.personKey(document.getElementById('ei').value);
@@ -1251,9 +1330,10 @@
       };
       if (!p) return;
       document.getElementById('edel').onclick = function () {
-        if (!confirm(p.name + ' 님을 명단에서 뺄까요?\n출석 ' + recs.length + '건도 함께 빠지고, 휴지통에서 복원할 수 있어요.')) return;
+        var why = window.prompt(p.name + ' 님을 명단에서 숨길까요?\n지우지 않고 숨기기만 해요. 출석 ' + recs.length + '건과 점수는 그대로 남고, 언제든 다시 보이게 할 수 있어요.\n까닭을 적어 주세요(예: 이사, 선종).', '이사');
+        if (why == null) return;
         this.disabled = true;
-        run('removePerson', { id: id }, p.name + ' 님을 명단에서 뺐어요').then(function () { m.close(); });
+        run('removePerson', { id: id, why: why.trim() || '숨김' }, p.name + ' 님을 숨겼어요').then(function () { m.close(); });
       };
       document.getElementById('addR').onclick = function () { m.close(); addAttModal(id, reopen(id)); };
       Array.prototype.forEach.call(m.el.querySelectorAll('[data-rd]'), function (btn) {
@@ -1355,6 +1435,7 @@
       case '/people': return viewPeople();
       case '/tv': return viewTv();
       case '/setup': return viewSetup();
+      case '/reset': return viewReset();
       case '/admin': return viewAdmin();
       case '/fix': return viewFix(r.params);
       case '/print/qr': return viewPrintQr();

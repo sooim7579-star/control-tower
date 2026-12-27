@@ -16,6 +16,12 @@ service cloud.firestore {
       return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
         && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.pin == secrets().pin;
     }
+    // 보안 번호: 이 기기가 30분 안에 맞는 보안 번호를 넣었는지(암호화한 값끼리 비교). rtry는 틀린 횟수를 세는 rlock과 같이 써야만 써짐.
+    function secOk() {
+      return signedIn() && exists(/databases/$(database)/documents/rtry/$(request.auth.uid))
+        && get(/databases/$(database)/documents/rtry/$(request.auth.uid)).data.h == secrets().get('rh', '-')
+        && get(/databases/$(database)/documents/rtry/$(request.auth.uid)).data.at > request.time - duration.value(30, 'm');
+    }
     // 참여자 QR 출석을 켰을 때만 참여자 화면이 순위·출석 묶음을 읽을 수 있음(꺼 두면 행사 코드가 있어야 읽음)
     function qrOpen() { return cfg().get('qrOn', false) == true; }
     function inPeriodC(c) { return request.time >= c.startAt && request.time < c.endAt; }
@@ -27,11 +33,40 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['code', 'pin'])
         && request.resource.data.code is string && request.resource.data.code.size() >= 4
         && request.resource.data.pin is string && request.resource.data.pin.size() >= 4;
-      allow update: if isAdmin() && request.resource.data.keys().hasOnly(['code', 'pin', 'ycode'])
+      // 바꾸기: 관리자(관리자 비밀번호) 또는 보안 번호 확인된 기기(초기화). 보안 번호(rh)는 처음 한 번 관리자가 정하고, 바꿀 땐 지금 보안 번호가 필요.
+      allow update: if request.resource.data.keys().hasOnly(['code', 'pin', 'ycode', 'rh'])
+        && request.resource.data.code is string && request.resource.data.code.size() == 6
+        && request.resource.data.pin is string && request.resource.data.pin.size() >= 4 && request.resource.data.pin.size() <= 8
+        && request.resource.data.code != request.resource.data.pin
         && (!('ycode' in request.resource.data)
             || (request.resource.data.ycode is string && request.resource.data.ycode.size() == 6
                 && request.resource.data.ycode != request.resource.data.code
-                && request.resource.data.ycode != request.resource.data.pin));
+                && request.resource.data.ycode != request.resource.data.pin))
+        && (((isAdmin() || secOk()) && request.resource.data.get('rh', '') == resource.data.get('rh', ''))
+            || (isAdmin() && !('rh' in resource.data) && request.resource.data.get('rh', '') is string && request.resource.data.get('rh', '').size() == 64)
+            || (secOk() && request.resource.data.get('rh', '') is string && request.resource.data.get('rh', '').size() == 64));
+      allow delete: if false;
+    }
+    // 보안 번호 틀린 횟수(n)와 마지막 시도 시각(at). 10분 안에 5번 틀리면 더 시도 못 함. 맞으면 0으로.
+    match /priv/rlock {
+      allow get: if signedIn();
+      allow create, update: if signedIn()
+        && request.resource.data.keys().hasOnly(['n', 'at'])
+        && request.resource.data.at == request.time && request.resource.data.n is int
+        && ((request.resource.data.n == 0 && (isAdmin() || secOk()))
+            || (request.resource.data.n == 1 && (resource == null || resource.data.at < request.time - duration.value(10, 'm')))
+            || (resource != null && resource.data.n < 5 && request.resource.data.n == resource.data.n + 1));
+      allow delete: if false;
+    }
+    // 보안 번호 시도(암호화한 값). 아무도 읽을 수 없음. 틀린 횟수를 하나 올리는 것과 같이 써야만 써짐.
+    match /rtry/{uid} {
+      allow read: if false;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['h', 'at'])
+        && request.resource.data.h is string && request.resource.data.h.size() == 64
+        && request.resource.data.at == request.time
+        && getAfter(/databases/$(database)/documents/priv/rlock).data.at == request.time
+        && getAfter(/databases/$(database)/documents/priv/rlock).data.n > 0;
       allow delete: if false;
     }
     // 봉사자 등록: 행사 코드를 알아야 함
@@ -64,9 +99,13 @@ service cloud.firestore {
       allow write: if isStaff();
     }
     // 명단(이름·구역). 봉사자만 읽기.
+    // 신자는 지울 수 없음(빼기는 숨김 표시). 고치기·올리기는 관리자 비밀번호 + 보안 번호(30분) 둘 다 필요.
     match /priv/roster {
       allow read: if isStaff();
-      allow write: if isAdmin();
+      allow create: if isAdmin();
+      allow update: if isAdmin() && secOk()
+        && request.resource.data.people.keys().hasAll(resource.data.people.keys());
+      allow delete: if false;
     }
     // 프로그램 QR 토큰. 봉사자만 읽기.
     match /priv/tokens {

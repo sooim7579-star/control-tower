@@ -48,6 +48,70 @@ function makeFBAPI(Y) {
     return Promise.race([p.then(function () { return false; }), new Promise(function (r) { setTimeout(function () { r(true); }, ms); })]);
   }
   function denied(e) { return e && (e.code === 'permission-denied' || /permission/i.test(e.message || '')); }
+  function needSecErr() { var e = err('명단을 바꾸려면 보안 번호를 한 번 더 넣어야 해요.'); e.needSec = true; return e; }
+
+  // ---------- 보안 번호(관리자들끼리만 아는 번호) ----------
+  // 암호화한 값(rh)만 priv/secrets에 저장. 맞으면 이 기기는 30분 동안 명단 작업·초기화를 할 수 있어요.
+  // 틀린 시도는 priv/rlock에 세고, 10분 안에 5번 틀리면 모든 기기에서 10분 동안 막혀요(보안 규칙이 검사).
+  var SEC_TRIES = 5, SEC_LOCK_MIN = 10;
+  function secHash(num) { return sha256hex('pd-sec|' + s(num)); }
+  function unlockSec(num) {
+    num = s(num);
+    if (!/^\d{6,8}$/.test(num)) return Promise.reject(err('보안 번호는 숫자 6~8자리예요.'));
+    return init(window.PD_CONFIG).then(function (u) {
+      return Promise.all([secHash(num), F.getDoc(MAIN('priv/rlock')), F.getDoc(MAIN('pub/config'))]).then(function (xs) {
+        var h = xs[0], d = xs[1].exists() ? xs[1].data() : null, c = xs[2].exists() ? xs[2].data() : {};
+        if (!c.secSet) throw err('보안 번호가 아직 정해지지 않았어요. 관리자 화면 맨 아래 \'보안 번호\' 칸에서 먼저 정해 주세요.');
+        var atMs = d && d.at && d.at.toMillis ? d.at.toMillis() : 0, now = Date.now();
+        var fresh = d && atMs > now - SEC_LOCK_MIN * 60e3;
+        if (fresh && d.n >= SEC_TRIES) throw err('보안 번호를 ' + SEC_TRIES + '번 틀려서 잠시 막혔어요. ' + Math.max(1, Math.ceil((atMs + SEC_LOCK_MIN * 60e3 - now) / 60e3)) + '분 뒤에 다시 해 주세요.');
+        function attempt(n) {
+          var b = F.writeBatch(db);
+          b.set(MAIN('priv/rlock'), { n: n, at: F.serverTimestamp() });
+          b.set(MAIN('rtry/' + u.uid), { h: h, at: F.serverTimestamp() });
+          return b.commit().then(function () { return n; });
+        }
+        var n1 = fresh ? (d.n || 0) + 1 : 1;
+        return attempt(n1).catch(function (e) {
+          if (!denied(e)) throw e;
+          var n2 = n1 === 1 && d ? (d.n || 0) + 1 : 1;   // 시계 차이로 잠금 시간이 엇갈리면 다른 쪽으로 한 번 더
+          if (n2 > SEC_TRIES) throw err('보안 번호를 ' + SEC_TRIES + '번 틀려서 잠시 막혔어요. ' + SEC_LOCK_MIN + '분 뒤에 다시 해 주세요.');
+          return attempt(n2);
+        }).then(function (n) {
+          // 맞는 번호면 틀린 횟수를 0으로 되돌릴 수 있어요(규칙이 확인) → 이것으로 맞았는지 알아요
+          return F.setDoc(MAIN('priv/rlock'), { n: 0, at: F.serverTimestamp() }).then(function () { return { ok: true }; }, function (e) {
+            if (!denied(e)) throw e;
+            var left = SEC_TRIES - n;
+            throw err('보안 번호가 맞지 않아요. ' + (left > 0 ? SEC_LOCK_MIN + '분 안에 ' + left + '번 더 해 볼 수 있어요.' : SEC_LOCK_MIN + '분 동안 막혔어요.'));
+          });
+        });
+      });
+    });
+  }
+  // 보안 번호로 초기화: 바꿀 것만(관리자 비밀번호·행사 코드·청년용 코드). 명단·행사·출석 기록은 건드리지 않아요.
+  function resetBySec(req) {
+    var np = s(req.newPin), nc = s(req.newCode), ny = s(req.newYcode);
+    if (!np && !nc && !ny) return Promise.reject(err('새로 정할 관리자 비밀번호나 코드를 하나 이상 넣어 주세요.'));
+    if (np && !/^\d{4,8}$/.test(np)) return Promise.reject(err('관리자 비밀번호는 숫자 4~8자리로 정해 주세요.'));
+    if (nc && !/^\d{6}$/.test(nc)) return Promise.reject(err('행사 코드는 숫자 6자리로 정해 주세요.'));
+    if (ny && !/^\d{6}$/.test(ny)) return Promise.reject(err('청년용 코드는 숫자 6자리로 정해 주세요.'));
+    var vals = [np, nc, ny].filter(Boolean);
+    if (vals.length !== Object.keys(vals.reduce(function (o, x) { o[x] = 1; return o; }, {})).length) return Promise.reject(err('관리자 비밀번호·행사 코드·청년용 코드는 서로 달라야 해요.'));
+    return unlockSec(req.sec).then(function () {
+      var upd = {}; if (np) upd.pin = np; if (nc) upd.code = nc; if (ny) upd.ycode = ny;
+      return F.setDoc(D('priv/secrets'), upd, { merge: true }).catch(function (e) {
+        if (denied(e)) throw err('저장이 거절됐어요. 새 값이 지금 쓰는 다른 코드나 비밀번호와 같을 수 있어요. 다른 번호로 해 주세요.');
+        throw e;
+      });
+    }).then(function () {
+      var uid = auth.currentUser.uid, w = [];
+      if (np) w.push(F.setDoc(D('admins/' + uid), { pin: np, at: F.serverTimestamp() }));
+      if (nc) w.push(F.setDoc(D('staff/' + uid), { code: nc, at: F.serverTimestamp() }));
+      else if (ny) w.push(F.setDoc(D('staff/' + uid), { code: ny, at: F.serverTimestamp(), y: true }));
+      resetStaff();
+      return Promise.all(w).catch(function () {}).then(function () { return { ok: true, code: nc, pin: np, ycode: ny }; });
+    });
+  }
 
   // ---------- 연결 ----------
   function init(conf) {
@@ -82,6 +146,7 @@ function makeFBAPI(Y) {
     return path;
   }
   function D(path) { return F.doc(db, R(path)); }
+  function MAIN(path) { return F.doc(db, path); }   // 본당·청년 공통 문서(바꾸지 않은 경로)
   function C(name) { return F.collection(db, R(name)); }
 
   // ---------- 읽기 ----------
@@ -94,7 +159,7 @@ function makeFBAPI(Y) {
     });
   }
   function settingsOf(c) {
-    return { eventName: (!c.eventName || c.eventName === '본당의 날') ? '본당설립 50주년 기념행사' : c.eventName, parishName: c.parishName || '', start: c.start || '', end: c.end || '', prizeLabels: c.prizeLabels || '1등,2등,3등', qrOn: c.qrOn === true, drawMode: c.drawMode === 'points' ? 'points' : 'all', drawMin: Math.max(0, Math.round(Number(c.drawMin) || 0)), drawAll: c.drawAll != null ? c.drawAll === true : c.drawMode !== 'points', drawPts: c.drawPts != null ? c.drawPts === true : c.drawMode === 'points' };
+    return { eventName: (!c.eventName || c.eventName === '본당의 날') ? '본당설립 50주년 기념행사' : c.eventName, parishName: c.parishName || '', start: c.start || '', end: c.end || '', prizeLabels: c.prizeLabels || '1등,2등,3등', qrOn: c.qrOn === true, drawMode: c.drawMode === 'points' ? 'points' : 'all', drawMin: Math.max(0, Math.round(Number(c.drawMin) || 0)), drawAll: c.drawAll != null ? c.drawAll === true : c.drawMode !== 'points', drawPts: c.drawPts != null ? c.drawPts === true : c.drawMode === 'points', secSet: c.secSet === true };
   }
   function programsOf(c, tokens) {
     return (c.programs || []).map(function (p) {
@@ -102,9 +167,9 @@ function makeFBAPI(Y) {
         date: p.date, repeat: !!p.repeat, required: p.required == null ? '' : !!p.required, note: p.note, coupon: !!p.coupon, couponText: p.couponText });
     });
   }
-  function rosterOf(r) {
+  function rosterOf(r, hidden) {
     var people = (r && r.people) || {};
-    return Object.keys(people).map(function (id) { return { id: id, name: people[id].n || '', zone: people[id].z || '', ban: people[id].b || '' }; })
+    return Object.keys(people).filter(function (id) { return !people[id].x === !hidden; }).map(function (id) { return { id: id, name: people[id].n || '', zone: people[id].z || '', ban: people[id].b || '', why: people[id].x || '' }; })
       .sort(function (a, b) { return a.id.localeCompare(b.id, 'ko', { numeric: true }); });
   }
   function attOf(shardData) {
@@ -271,6 +336,12 @@ function makeFBAPI(Y) {
     if (ch.roster) { inv.roster = {}; Object.keys(ch.roster).forEach(function (id) { inv.roster[id] = people[id] || null; }); }
     if (ch.rosterSet) inv.rosterSet = people;
     if (ch.cfgSet) { var cc = cache.cfg || {}; inv.cfgSet = { programs: cc.programs || [], active: cc.active || {}, repeat: cc.repeat || {} }; }
+    // 신자 명단은 지우지 않아요: 빼기는 숨김(x), 통째로 바꿀 때도 없는 분은 그대로 남김(보안 규칙도 같은 검사)
+    if (ch.roster) Object.keys(ch.roster).forEach(function (id) {
+      if (ch.roster[id] === null) ch.roster[id] = people[id] ? Object.assign({}, people[id], { x: people[id].x || '숨김' }) : undefined;
+      if (ch.roster[id] === undefined) delete ch.roster[id];
+    });
+    if (ch.rosterSet) { var rs = Object.assign({}, ch.rosterSet); Object.keys(people).forEach(function (id) { if (!rs[id]) rs[id] = people[id]; }); ch.rosterSet = rs; }
     var b = F.writeBatch(db), byShard = {};
     if (ch.cfgSet) b.set(D('pub/config'), ch.cfgSet, { mergeFields: ['programs', 'active', 'repeat'] });
     ch.rm.forEach(function (r) { (byShard[r.s] = byShard[r.s] || {})[r.k] = null; });
@@ -297,7 +368,10 @@ function makeFBAPI(Y) {
       parts.forEach(function (pt, i) { b.set(D('trashp/' + tid + '_' + i), pt); });
       b.set(D('trash/' + tid), { at: F.serverTimestamp(), kind: meta.kind, label: meta.label, n: meta.n || 0, parts: parts.length });
     }
-    return b.commit().then(function () {
+    return b.commit().catch(function (e) {
+      if (denied(e) && (ch.roster || ch.rosterSet)) throw needSecErr();
+      throw e;
+    }).then(function () {
       if (!cache.roster) cache.roster = { people: {} };
       if (ch.rosterSet) cache.roster.people = ch.rosterSet;
       else if (ch.roster) Object.keys(ch.roster).forEach(function (id) { if (ch.roster[id] === null) delete cache.roster.people[id]; else cache.roster.people[id] = ch.roster[id]; });
@@ -370,7 +444,7 @@ function makeFBAPI(Y) {
     function recLabel(r) { var pr = pById[r.v.g]; return personName(r.v.p) + ' · ' + (pr ? (pr.date ? Number(pr.date.slice(5, 7)) + '/' + Number(pr.date.slice(8, 10)) + ' ' : '') + pr.name : r.v.g); }
     if (a === 'records') {
       return trashList().then(function (tr) {
-        return { attendance: allAtt().sort(function (x, y) { return x.ts < y.ts ? 1 : -1; }), draws: cache.draws.map(function (d) { return { ts: d.ts, label: d.label, id: d.id, name: d.name, zone: d.zone, key: d._doc }; }), trash: tr };
+        return { hidden: rosterOf(cache.roster, true), attendance: allAtt().sort(function (x, y) { return x.ts < y.ts ? 1 : -1; }), draws: cache.draws.map(function (d) { return { ts: d.ts, label: d.label, id: d.id, name: d.name, zone: d.zone, key: d._doc }; }), trash: tr };
       });
     }
     if (a === 'delAtt') {
@@ -418,7 +492,7 @@ function makeFBAPI(Y) {
       var oldId = PD.personKey(req.oldId), nid = PD.personKey(req.id), nm = s(req.name);
       if (!nid || !nm) throw err('이름과 개인번호를 넣어 주세요.');
       if (/[\/.]|__/.test(nid)) throw err('개인번호에 / . __ 는 쓸 수 없어요.');
-      if (nid !== oldId && people[nid]) throw err('이미 명단에 있는 번호예요: ' + nid);
+      if (nid !== oldId && people[nid]) throw err((people[nid].x ? '숨긴 신자 중에 있는 번호예요(숨긴 신자 보기에서 다시 보이게 할 수 있어요): ' : '이미 명단에 있는 번호예요: ') + nid);
       if (oldId && !people[oldId]) throw err('명단에서 찾을 수 없어요.');
       return personHash(nid, nm).then(function (h) {
         var e = { n: nm, z: s(req.zone), h: h }; if (s(req.ban)) e.b = s(req.ban);
@@ -433,7 +507,7 @@ function makeFBAPI(Y) {
           if ((before.b || '') !== s(req.ban)) diff.push((before.b || '반 없음') + '→' + (s(req.ban) || '반 없음'));
           label = before.n + ' 고침' + (diff.length ? ' (' + diff.join(', ') + ')' : '');
           if (oldId !== nid) {
-            ch.roster[oldId] = null;
+            ch.roster[oldId] = Object.assign({}, before, { x: '번호 바뀜 → ' + nid });
             var mv = findRecs(function (k, v) { return v.p === oldId; });
             ch.rm = mv;
             ch.add = mv.map(function (r) { return newRec(nid, pById[r.v.g] || { id: r.v.g, repeat: !!r.v.d }, r.v.t, r.v.b); });
@@ -442,12 +516,19 @@ function makeFBAPI(Y) {
         return commitChange(ch, { kind: '신자', label: label, n: 1 });
       });
     }
-    if (a === 'removePerson') {
+    if (a === 'removePerson') {   // 이사·선종 등: 지우지 않고 숨김. 출석 기록·점수는 그대로 남아요
       var rid = PD.personKey(req.id);
       if (!people[rid]) throw err('명단에서 찾을 수 없어요.');
-      var mine = findRecs(function (k, v) { return v.p === rid; });
-      var chr = { roster: {}, rm: mine }; chr.roster[rid] = null;
-      return commitChange(chr, { kind: '신자', label: people[rid].n + ' 명단에서 뺌' + (mine.length ? ' (출석 ' + mine.length + '건 함께)' : ''), n: 1 });
+      var why = s(req.why) || '숨김';
+      var chr = { roster: {} }; chr.roster[rid] = Object.assign({}, people[rid], { x: why });
+      return commitChange(chr, { kind: '신자', label: people[rid].n + ' 숨김 (' + why + ')', n: 1 });
+    }
+    if (a === 'unhidePerson') {
+      var uh = PD.personKey(req.id);
+      if (!people[uh]) throw err('명단에서 찾을 수 없어요.');
+      var e2 = Object.assign({}, people[uh]); delete e2.x;
+      var chu = { roster: {} }; chu.roster[uh] = e2;
+      return commitChange(chu, { kind: '신자', label: people[uh].n + ' 다시 보이기', n: 1 });
     }
     if (a === 'trashList') return trashList().then(function (t) { return { trash: t }; });
     if (a === 'restore') {
@@ -512,6 +593,9 @@ function makeFBAPI(Y) {
         });
       }
 
+      if (a === 'resetBySec') return resetBySec(req);
+      if (a === 'unlockSec') return unlockSec(req.sec);
+      if (a === 'secStatus') return F.getDoc(MAIN('pub/config')).then(function (c) { return { secSet: !!(c.exists() && c.data().secSet) }; });
       // 아래는 모두 행사 코드가 필요
       return staff(req).then(function (isAdmin) {
         if (Y && !window.__PDyouth && !isAdmin) throw err('청년용 코드로 들어와야 볼 수 있어요.');
@@ -542,6 +626,7 @@ function makeFBAPI(Y) {
             checkPeriod(c);
             if (!prog || !prog.active) throw err('프로그램을 찾을 수 없어요.');
             if (!person) throw err('명단에 없는 번호예요: ' + id);
+            if (person.x) throw err(person.n + ' 님은 명단에서 숨긴 분이에요(' + person.x + '). 관리자 화면 자료 고치기에서 다시 보이게 할 수 있어요.');
             var who = { id: id, name: person.n, zone: person.z };
             var method = ['봉사자 바코드', '이름 찾기', '번호 입력'].indexOf(req.method) >= 0 ? req.method : '번호 입력';
             var program = { id: prog.id, name: prog.name, points: prog.points, repeat: prog.repeat, coupon: prog.coupon, couponText: prog.couponText };
@@ -592,7 +677,7 @@ function makeFBAPI(Y) {
           });
         }
         if (!isAdmin) throw err('관리자 비밀번호가 맞지 않아요.');
-        if (['records', 'delAtt', 'addAtt', 'moveAtt', 'wipeAtt', 'delDraw', 'savePerson', 'removePerson', 'trashList', 'restore'].indexOf(a) >= 0) {
+        if (['records', 'delAtt', 'addAtt', 'moveAtt', 'wipeAtt', 'delDraw', 'savePerson', 'removePerson', 'unhidePerson', 'trashList', 'restore'].indexOf(a) >= 0) {
           var base2 = cache.roster ? Promise.resolve() : F.getDoc(D('priv/roster')).then(function (r) { cache.roster = r.exists() ? r.data() : { people: {} }; });
           return Promise.all([base2, loadCfg(), live()]).then(function () { return fixAction(a, req); });
         }
@@ -714,20 +799,41 @@ function makeFBAPI(Y) {
           });
           if (!rows.length) throw err('명단에 개인번호·이름이 있는 줄이 없어요.');
           return Promise.all(rows.map(function (r) { return personHash(r[0], r[1]); })).then(function (hs) {
-            var people = {};
-            rows.forEach(function (r, i) { people[r[0]] = { n: r[1], z: r[2], h: hs[i] }; if (r[3]) people[r[0]].b = r[3]; });
-            // 이전 명단은 휴지통에 남김(복원 가능)
+            // 기존 명단에 더하고 고치기만 해요(엑셀에 없는 기존 신자는 그대로 남음). 이전 명단은 휴지통에도 남김
             return F.getDoc(D('priv/roster')).then(function (old) {
               cache.roster = old.exists() ? old.data() : { people: {} };
-              var oldN = Object.keys(cache.roster.people || {}).length;
-              return commitChange({ rosterSet: people }, oldN ? { kind: '명단', label: '엑셀 다시 올리기 전 명단 ' + oldN + '명', n: oldN } : null);
-            }).then(function () {
-              return F.setDoc(D('pub/config'), { zones: F.deleteField() }, { merge: true }).catch(function () {});   // 개인번호→구역은 공개 문서에 두지 않음
-            }).then(function () {
-              cache.roster = { people: people };
-              return { count: rows.length, duplicates: dup };
+              var prev = cache.roster.people || {}, oldN = Object.keys(prev).length, people = {}, added = 0, changed = 0;
+              Object.keys(prev).forEach(function (id) { people[id] = prev[id]; });
+              rows.forEach(function (r, i) {
+                var e = { n: r[1], z: r[2], h: hs[i] }; if (r[3]) e.b = r[3];
+                var o = prev[r[0]];
+                if (!o) added++;
+                else if (o.n !== e.n || (o.z || '') !== e.z || (o.b || '') !== (e.b || '') || o.x) changed++;
+                people[r[0]] = e;
+              });
+              var kept = oldN - (rows.length - added);
+              return commitChange({ rosterSet: people }, oldN ? { kind: '명단', label: '엑셀 올리기 전 명단 ' + oldN + '명', n: oldN } : null).then(function () {
+                return F.setDoc(D('pub/config'), { zones: F.deleteField() }, { merge: true }).catch(function () {});   // 개인번호→구역은 공개 문서에 두지 않음
+              }).then(function () {
+                cache.roster = { people: people };
+                return { count: rows.length, added: added, changed: changed, kept: kept, total: Object.keys(people).length, duplicates: dup };
+              });
             });
           });
+        }
+        if (a === 'setSec') {   // 보안 번호 정하기·바꾸기(관리자). 이미 있으면 지금 보안 번호도 필요
+          var ns = s(req.newSec);
+          if (!/^\d{6,8}$/.test(ns)) throw err('보안 번호는 숫자 6~8자리로 정해 주세요.');
+          if (ns === s(req.code) || ns === s(req.pin)) throw err('보안 번호는 행사 코드·관리자 비밀번호와 달라야 해요.');
+          return F.getDoc(MAIN('pub/config')).then(function (cd) {
+            var c = cd.exists() ? cd.data() : {};
+            return (c.secSet ? unlockSec(req.sec) : Promise.resolve()).then(function () { return secHash(ns); });
+          }).then(function (h) {
+            return F.setDoc(D('priv/secrets'), { rh: h }, { merge: true }).catch(function (e) {
+              if (denied(e)) throw err('저장이 거절됐어요. 이미 보안 번호가 있으면 지금 보안 번호를 같이 넣어 주세요.');
+              throw e;
+            });
+          }).then(function () { return F.setDoc(MAIN('pub/config'), { secSet: true }, { merge: true }); }).then(function () { return unlockSec(ns).catch(function () {}); }).then(function () { return { ok: true }; });
         }
         throw err('알 수 없는 요청이에요: ' + a);
       });
