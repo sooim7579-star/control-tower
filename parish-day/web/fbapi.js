@@ -12,9 +12,14 @@
  *   qr/{토큰}      QR → 프로그램                                   한 개씩만 읽기
  *   sc/s0..s63     출석 기록 묶음(64개로 나눠 동시 쓰기 분산). 칸 '번호__프로그램' = {p,g,t,b}
  *   draws/*        경품 추첨 결과
- *   staff/{uid}, admins/{uid}  코드·비밀번호를 맞힌 기기
+ *   staff/{uid}, admins/{uid}  코드·비밀번호를 맞힌 기기 (청년용 코드로 들어오면 staff에 y: true)
+ *
+ * 청년 프로그램(본당과 따로 도는 칸): 같은 구조를 앞에 y를 붙인 곳에 저장해요.
+ *   y/config · y/tokens · y/rank · ysc/s0..s63 · ydraws/* · ytrash/* · ytrashp/*
+ *   명단(priv/roster)·비밀(priv/secrets)·기기(staff, admins)는 본당과 같이 써요.
+ *   FBAPI = 본당, FBAPI_Y = 청년.
  */
-var FBAPI = (function () {
+function makeFBAPI(Y) {
   'use strict';
   var SHARDS = 64;
   var KEYS_META = { last: 1, lh: 1, lt: 1, fx: 1 };
@@ -47,6 +52,8 @@ var FBAPI = (function () {
   // ---------- 연결 ----------
   function init(conf) {
     if (ready) return ready;
+    var sh = window.__PDFB;
+    if (sh) { F = sh.F; db = sh.db; auth = sh.auth; ready = sh.ready; return ready; }
     F = window.FB;
     var app = F.initializeApp(conf.firebase);
     var local = null;
@@ -63,9 +70,19 @@ var FBAPI = (function () {
       });
       F.signInAnonymously(auth).catch(function (e) { off(); rej(err('인터넷 연결을 확인해 주세요.')); });
     }));
+    window.__PDFB = { F: F, db: db, auth: auth, ready: ready };
     return ready;
   }
-  function D(path) { return F.doc(db, path); }
+  // 청년 쪽은 저장 위치 앞에 y를 붙여요(명단·비밀·기기는 같이 씀)
+  var YMAP = { 'pub/config': 'y/config', 'pub/rank': 'y/rank', 'priv/tokens': 'y/tokens' };
+  function R(path) {
+    if (!Y) return path;
+    if (YMAP[path]) return YMAP[path];
+    if (/^(sc|draws|trash|trashp)(\/|$)/.test(path)) return 'y' + path;
+    return path;
+  }
+  function D(path) { return F.doc(db, R(path)); }
+  function C(name) { return F.collection(db, R(name)); }
 
   // ---------- 읽기 ----------
   function loadCfg(force) {
@@ -106,27 +123,32 @@ var FBAPI = (function () {
     Object.keys(cache.shards).forEach(function (k) { out = out.concat(attOf(cache.shards[k])); });
     return out;
   }
+  // 일반 코드면 {code}, 청년용 코드면 {code, y: true}로 기기를 등록해요. 본당·청년이 같이 씀.
   function becomeStaff(code, pin) {
     return init(window.PD_CONFIG).then(function (u) {
       if (!s(code)) throw err('행사 코드를 넣어 주세요.');
-      return F.setDoc(D('staff/' + u.uid), { code: s(code), at: F.serverTimestamp() }).catch(function (e) {
-        if (denied(e)) throw err('행사 코드가 맞지 않아요.');
-        throw e;
+      var ref = D('staff/' + u.uid);
+      return F.setDoc(ref, { code: s(code), at: F.serverTimestamp() }).then(function () { window.__PDyouth = false; }, function (e) {
+        if (!denied(e)) throw e;
+        return F.setDoc(ref, { code: s(code), at: F.serverTimestamp(), y: true }).then(function () { window.__PDyouth = true; }, function (e2) {
+          if (denied(e2)) throw err('행사 코드가 맞지 않아요.');
+          throw e2;
+        });
       }).then(function () {
         if (!s(pin)) return false;
         return F.setDoc(D('admins/' + u.uid), { pin: s(pin), at: F.serverTimestamp() }).then(function () { return true; }, function () { return false; });
       });
     });
   }
-  var staffOk = null;
   function staff(req) {
-    var key = s(req.code) + '|' + s(req.pin);
-    if (staffOk && staffOk.key === key) return staffOk.p;
+    var key = s(req.code) + '|' + s(req.pin), m = window.__PDstaff;
+    if (m && m.key === key) return m.p;
     var p = becomeStaff(req.code, req.pin);
-    staffOk = { key: key, p: p };
-    p.catch(function () { staffOk = null; });
+    window.__PDstaff = { key: key, p: p };
+    p.catch(function () { window.__PDstaff = null; });
     return p;
   }
+  function resetStaff() { window.__PDstaff = null; }
   function live() {
     // 현황판용 실시간 연결: 출석 묶음 16개 + 추첨. 바뀐 문서만 다시 받아요.
     if (cache.live) return cache.livePromise;
@@ -142,7 +164,7 @@ var FBAPI = (function () {
         }, function (e) { rej(e); }));
       })('s' + i);
       var firstD = true;
-      cache.subs.push(F.onSnapshot(F.collection(db, 'draws'), function (qs) {
+      cache.subs.push(F.onSnapshot(C('draws'), function (qs) {
         cache.draws = qs.docs.map(function (d) {
           var x = d.data({ serverTimestamps: 'estimate' });
           return { ts: x.at && x.at.toDate ? kstStamp(x.at.toDate()) : '', label: x.label, id: x.id, name: x.name, zone: x.zone, _doc: d.id };
@@ -164,7 +186,7 @@ var FBAPI = (function () {
   }
   function maybeWriteRank(st) {
     // 참여자 화면용 순위 요약(이름 없음). 1분에 한 번만 씀.
-    if (Date.now() - cache.rankAt < 60000) return;
+    if (Y || Date.now() - cache.rankAt < 60000) return;
     cache.rankAt = Date.now();
     var p = {}, z = {};
     st.people.forEach(function (x) { p[x.id] = [x.points, x.rank]; });
@@ -268,7 +290,7 @@ var FBAPI = (function () {
     ch.drawAdd.forEach(function (x) { b.set(D('draws/' + x.doc), x.data); });
     var tid = null;
     if (meta) {
-      tid = F.doc(F.collection(db, 'trash')).id;
+      tid = F.doc(C('trash')).id;
       var parts = [], CH = 2000;
       for (var i = 0; i < inv.add.length; i += CH) parts.push({ add: inv.add.slice(i, i + CH) });
       parts.push({ rm: inv.rm.map(function (r) { return { s: r.s, k: r.k }; }), roster: inv.roster || null, rosterSet: inv.rosterSet || null, cfgSet: inv.cfgSet || null, drawAdd: inv.drawAdd, drawRm: inv.drawRm.map(function (x) { return { doc: x.doc }; }) });
@@ -298,7 +320,7 @@ var FBAPI = (function () {
     return out.length ? out.slice(0, 3).join(', ') + (out.length > 3 ? ' 외 ' + (out.length - 3) + '개' : '') : '';
   }
   function trashList() {
-    return F.getDocs(F.collection(db, 'trash')).then(function (qs) {
+    return F.getDocs(C('trash')).then(function (qs) {
       var cut = Date.now() - 30 * 864e5, old = [], items = [];
       qs.docs.forEach(function (d) {
         var x = d.data({ serverTimestamps: 'estimate' }), t = x.at && x.at.toDate ? x.at.toDate() : new Date();
@@ -492,13 +514,17 @@ var FBAPI = (function () {
 
       // 아래는 모두 행사 코드가 필요
       return staff(req).then(function (isAdmin) {
+        if (Y && !window.__PDyouth && !isAdmin) throw err('청년용 코드로 들어와야 볼 수 있어요.');
         if (a === 'boot') {
-          return Promise.all([loadCfg(true), F.getDoc(D('priv/roster')), F.getDoc(D('priv/tokens'))]).then(function (xs) {
+          return Promise.all([loadCfg(true).catch(function (e) {
+            if (Y && (denied(e) || e.userFacing)) throw err('청년 프로그램이 아직 준비되지 않았어요. 관리자 화면에서 청년용 코드를 정해 주세요.');
+            throw e;
+          }), F.getDoc(D('priv/roster')), F.getDoc(D('priv/tokens'))]).then(function (xs) {
             cache.roster = xs[1].exists() ? xs[1].data() : { people: {} };
             cache.tokens = xs[2].exists() ? xs[2].data() : {};
             // 예전 버전이 공개 문서에 넣어 둔 개인번호→구역 목록을 관리자가 들어올 때 지움
             if (isAdmin && xs[0].zones && Object.keys(xs[0].zones).length) F.setDoc(D('pub/config'), { zones: F.deleteField() }, { merge: true }).catch(function () {});
-            return { settings: settingsOf(xs[0]), programs: programsOf(xs[0], cache.tokens), roster: rosterOf(cache.roster), isAdmin: isAdmin, today: kstDate(new Date()) };
+            return { settings: settingsOf(xs[0]), programs: programsOf(xs[0], cache.tokens), roster: rosterOf(cache.roster), isAdmin: isAdmin, isYouth: window.__PDyouth === true, youthTrack: !!Y, today: kstDate(new Date()) };
           });
         }
         if (a === 'check' || a === 'cancel') {
@@ -560,7 +586,7 @@ var FBAPI = (function () {
             var arr = new Uint32Array(1); crypto.getRandomValues(arr);
             var w = pool[arr[0] % pool.length];
             var label = s(req.label) || '경품';
-            return F.setDoc(F.doc(F.collection(db, 'draws')), { at: F.serverTimestamp(), label: label, id: w.id, name: w.name, zone: w.zone }).then(function () {
+            return F.setDoc(F.doc(C('draws')), { at: F.serverTimestamp(), label: label, id: w.id, name: w.name, zone: w.zone }).then(function () {
               return { winner: { id: w.id, name: w.name, zone: w.zone, label: label }, poolSize: pool.length };
             });
           });
@@ -571,11 +597,41 @@ var FBAPI = (function () {
           return Promise.all([base2, loadCfg(), live()]).then(function () { return fixAction(a, req); });
         }
         if (a === 'resetDraws') {
-          return F.getDocs(F.collection(db, 'draws')).then(function (qs) {
+          return F.getDocs(C('draws')).then(function (qs) {
             var b = F.writeBatch(db);
             qs.docs.forEach(function (d) { b.delete(d.ref); });
             return b.commit();
           }).then(function () { return { ok: true }; });
+        }
+        if (a === 'setYouthCode') {
+          // 청년용 코드 정하기. 처음이면 청년 칸 저장 자리도 만들어요. 이 기기는 청년용으로 바뀌어요.
+          if (!isAdmin) throw err('관리자 비밀번호가 맞지 않아요.');
+          var yc = s(req.youthCode);
+          if (!/^\d{6}$/.test(yc)) throw err('청년용 코드는 숫자 6자리로 정해 주세요.');
+          if (yc === s(req.code) || yc === s(req.pin)) throw err('청년용 코드는 행사 코드·관리자 비밀번호와 달라야 해요.');
+          var yuid = auth.currentUser.uid;
+          return F.setDoc(F.doc(db, 'priv/secrets'), { ycode: yc }, { merge: true }).catch(function (e) {
+            if (denied(e)) throw err('청년용 코드는 행사 코드·관리자 비밀번호와 달라야 해요.');
+            throw e;
+          }).then(function () {
+            return F.getDoc(F.doc(db, 'y/config'));
+          }).then(function (yc0) {
+            if (yc0.exists()) return;
+            return F.getDoc(F.doc(db, 'pub/config')).then(function (pc) {
+              var c = pc.data() || {};
+              var b = F.writeBatch(db);
+              b.set(F.doc(db, 'y/config'), {
+                eventName: '청년 프로그램', parishName: c.parishName || '', start: c.start, end: c.end, startAt: c.startAt, endAt: c.endAt,
+                prizeLabels: '1등,2등,3등', qrOn: false, drawAll: true, drawPts: false, drawMin: 0, drawMode: 'all',
+                programs: [], active: {}, repeat: {}
+              });
+              b.set(F.doc(db, 'y/tokens'), {});
+              for (var i = 0; i < SHARDS; i++) b.set(F.doc(db, 'ysc/s' + i), { last: '' });
+              return b.commit();
+            });
+          }).then(function () {
+            return F.setDoc(F.doc(db, 'staff/' + yuid), { code: yc, at: F.serverTimestamp(), y: true });
+          }).then(function () { resetStaff(); window.__PDyouth = true; return { ok: true, youthCode: yc }; });
         }
         if (a === 'changeSecrets') {
           var nc = s(req.newCode), np = s(req.newPin);
@@ -583,12 +639,12 @@ var FBAPI = (function () {
           if (!/^\d{4,8}$/.test(np)) throw err('관리자 비밀번호는 숫자 4~8자리로 정해 주세요.');
           if (nc === np) throw err('행사 코드와 관리자 비밀번호는 달라야 해요.');
           var uid = auth.currentUser.uid;
-          return F.setDoc(D('priv/secrets'), { code: nc, pin: np }).then(function () {
+          return F.setDoc(D('priv/secrets'), { code: nc, pin: np }, { merge: true }).then(function () {
             return Promise.all([
               F.setDoc(D('admins/' + uid), { pin: np, at: F.serverTimestamp() }),
               F.setDoc(D('staff/' + uid), { code: nc, at: F.serverTimestamp() })
             ]);
-          }).then(function () { staffOk = null; return { ok: true }; });
+          }).then(function () { resetStaff(); return { ok: true }; });
         }
         if (a === 'saveSettings') {
           return loadCfg(true).then(function (c) {
@@ -709,4 +765,6 @@ var FBAPI = (function () {
   }
 
   return { call: call, setup: setup, shardOf: shardOf, personHash: personHash, _cache: cache };
-})();
+}
+var FBAPI = makeFBAPI('');
+var FBAPI_Y = makeFBAPI('y');

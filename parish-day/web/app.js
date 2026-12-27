@@ -5,12 +5,37 @@
   var FIRE = !!CFG.firebase;
   var DEMO = !CFG.apiUrl && !FIRE;
   var $app = document.getElementById('app');
+  // 앱으로 설치(안드로이드 크롬 등): 설치 창을 띄울 수 있을 때만 버튼을 보여 줌. 설치해서 연 화면에서는 안 보임
+  var installEv = null;
+  function standalone() { return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true; }
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); installEv = e; var el = document.getElementById('instbar'); if (el) el.innerHTML = installHtml(); bindInstall(); });
+  window.addEventListener('appinstalled', function () { installEv = null; var el = document.getElementById('instbar'); if (el) el.innerHTML = ''; });
+  function installHtml() {
+    if (standalone()) return '';
+    if (installEv) return '<button class="btn gold" id="instbtn">📲 휴대폰에 앱으로 설치</button><p class="muted" style="text-align:center;margin:4px 0 0">설치하면 홈 화면 아이콘으로 주소줄 없이 열려요.</p>';
+    if (/Android/i.test(navigator.userAgent)) return '<p class="muted inst">주소줄 없이 쓰려면 크롬 오른쪽 위 ⋮ → <b>앱 설치</b>(또는 홈 화면에 추가 → <b>설치</b>)를 눌러 주세요.</p>';
+    if (/iPhone|iPad/i.test(navigator.userAgent)) return '<p class="muted inst">사파리 아래 공유 버튼 → <b>홈 화면에 추가</b>를 누르면 주소줄 없이 열려요.</p>';
+    return '';
+  }
+  function bindInstall() {
+    var bt = document.getElementById('instbtn');
+    if (bt) bt.onclick = function () { if (!installEv) return; installEv.prompt(); installEv.userChoice.then(function () { installEv = null; var el = document.getElementById('instbar'); if (el) el.innerHTML = installHtml(); }); };
+  }
   var LS = {
     get: function (k, d) { try { var v = localStorage.getItem('pd_' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
     set: function (k, v) { localStorage.setItem('pd_' + k, JSON.stringify(v)); },
     del: function (k) { localStorage.removeItem('pd_' + k); }
   };
   var state = { boot: null, scanner: null, timers: [] };
+  // 청년 프로그램: 주소 #/y/… 로 열면 청년 칸(행사·점수·순위·추첨이 본당과 따로). 청년용 코드로 들어온 기기만 보여요.
+  var TRACK = '';
+  function H(p) { return '#' + (TRACK ? '/y' : '') + p; }
+  // 청년 칸 아이콘: 엠마오 길을 함께 걷는 두 청년 + 새싹 위 성령의 불꽃
+  var YICON = '<svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="yg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset=".55" stop-color="#f5c542"/><stop offset="1" stop-color="#c9952a"/></linearGradient><linearGradient id="yr" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#f5c542" stop-opacity=".55"/><stop offset="1" stop-color="#f5c542" stop-opacity="0"/></linearGradient><radialGradient id="yb" cx=".5" cy=".3" r=".8"><stop offset="0" stop-color="#22386e"/><stop offset="1" stop-color="#0b1530"/></radialGradient></defs>' +
+    '<rect width="100" height="100" rx="22" fill="url(#yb)"/><path d="M18 100 L44 58 L56 58 L82 100 Z" fill="url(#yr)"/>' +
+    '<path d="M50 10 C 61 23, 63 33, 57 42 C 60 35, 55 29, 50 25 C 45 31, 42 36, 45 42 C 37 34, 40 22, 50 10 Z" fill="url(#yg)"/>' +
+    '<path d="M50 62 L50 42" stroke="#7fd99a" stroke-width="4" stroke-linecap="round"/><path d="M50 54 C 42 54, 36 50, 34 44 C 42 44, 48 47, 50 52" fill="#7fd99a"/><path d="M50 50 C 58 50, 64 46, 66 40 C 58 40, 52 43, 50 48" fill="#7fd99a"/>' +
+    '<circle cx="36" cy="68" r="5" fill="#fff"/><path d="M31 90 L33 75 Q36 72 39 75 L41 90" fill="#fff"/><circle cx="64" cy="68" r="5" fill="#fff"/><path d="M59 90 L61 75 Q64 72 67 75 L69 90" fill="#fff"/></svg>';
 
   // ---------- 공통 ----------
   function esc(v) {
@@ -40,7 +65,7 @@
       });
     }
     if (FIRE) {
-      return FBAPI.call(action, req).catch(function (e) {
+      return (TRACK ? FBAPI_Y : FBAPI).call(action, req).catch(function (e) {
         if (e && e.userFacing) throw e;
         if (e && (e.code === 'unavailable' || e.code === 'deadline-exceeded')) throw new Error('인터넷 연결을 확인해 주세요.');
         if (e && e.code === 'permission-denied') throw new Error('권한이 없어요. 행사 코드를 다시 넣어 주세요.');
@@ -58,7 +83,16 @@
   function codeReq(extra) { return Object.assign({ code: LS.get('code', ''), pin: LS.get('pin', '') }, extra || {}); }
   function baseUrl() { return location.origin + location.pathname; }
   function programUrl(tok) { return baseUrl() + '#/me?p=' + encodeURIComponent(tok); }
-  function go(h) { location.hash = h; }
+  function go(h) { location.hash = (TRACK && /^#\//.test(h) && !/^#\/y\//.test(h)) ? '#/y' + h.slice(1) : h; }
+  // 청년 칸에서는 화면 안의 #/… 링크를 #/y/… 로 바꿔요(data-main 링크는 본당 쪽으로 그대로)
+  function fixLinks(root) {
+    if (!TRACK || !root.querySelectorAll) return;
+    Array.prototype.forEach.call(root.querySelectorAll('a[href^="#/"]:not([data-main])'), function (a) {
+      var h = a.getAttribute('href');
+      if (!/^#\/y\//.test(h)) a.setAttribute('href', '#/y' + h.slice(1));
+    });
+  }
+  new MutationObserver(function () { fixLinks($app); }).observe($app, { childList: true, subtree: true });
   var toastTimer = null;
   function toast(kind, title, sub, ms) {
     var t = document.getElementById('toast');
@@ -158,8 +192,11 @@
   // ---------- 첫 화면 ----------
   function viewHome() {
     withBoot(function (b) {
-      $app.innerHTML = '<div class="wrap xl home"><div class="top"><small>' + esc(b.settings.parishName || '본당 행사') + ' · ' + esc(b.settings.start) + ' ~ ' + esc(b.settings.end) + '</small><h1>' + esc(b.settings.eventName) + ' 출석체크</h1></div>' +
-        '<div class="body">' + demoNote() + '<div class="menu">' +
+      $app.innerHTML = '<div class="wrap xl home"><div class="top">' + (TRACK ? '<span class="yic">' + YICON + '</span>' : '') + '<small>' + esc(TRACK ? '청년 프로그램' : (b.settings.parishName || '본당 행사')) + ' · ' + esc(b.settings.start) + ' ~ ' + esc(b.settings.end) + '</small><h1>' + esc(b.settings.eventName) + ' 출석체크</h1>' + (TRACK ? '<a class="back" href="#/" data-main>본당 행사</a>' : '') + '</div>' +
+        '<div class="body">' + demoNote() + (TRACK ? '' : '<div id="instbar">' + installHtml() + '</div>') +
+        (!TRACK && b.isYouth ? '<div class="menu"><a class="ycard" href="#/y/"><div class="ic yi">' + YICON + '</div><div><b>청년 프로그램</b><p>청년 행사 · 점수 · 순위 · 추첨이 본당과 따로 돌아가요</p></div></a></div>' : '') +
+        (TRACK ? '<div class="note">청년 행사만 모아 따로 점수를 매기고 추첨해요. 본당 행사 출석은 <a href="#/" data-main>본당 행사</a> 쪽에서 찍으면 본당 점수에 한 번만 들어가요.</div>' : '') +
+        '<div class="menu">' +
         '<a href="#/scan"><div class="ic">▦</div><div><b>출석 찍기 (봉사자)</b><p>이름표 바코드 찍기 · 이름으로 찾기</p></div></a>' +
         '<a href="#/board"><div class="ic">▤</div><div><b>현황판</b><p>순위 · 프로그램별 인원 · 경품 추첨</p></div></a>' +
         '<a href="#/people"><div class="ic">☷</div><div><b>개인별 집계</b><p>날짜 있는 행사 참여 · 총점 · 몇 점 이상</p></div></a>' +
@@ -169,6 +206,7 @@
         '<a href="#/print/tags"><div class="ic">▥</div><div><b>이름표 바코드 인쇄</b><p>신자 개인번호 바코드</p></div></a>' +
         '</div><p class="muted" style="text-align:center;margin-top:8px"><a href="#" id="logout" style="color:inherit">행사 코드 다시 넣기</a></p></div></div>';
       document.getElementById('logout').onclick = function (e) { e.preventDefault(); LS.del('code'); LS.del('pin'); state.boot = null; route(); };
+      bindInstall();
     }, '#/');
   }
 
@@ -384,7 +422,7 @@
         navigator.wakeLock.request('screen').then(function (w) { state.wake = w; }).catch(function () {});
       }
       state.visHandler = function () {
-        if (location.hash.indexOf('#/scan') !== 0) return;
+        if (location.hash.replace('#/y/', '#/').indexOf('#/scan') !== 0) return;
         if (document.visibilityState === 'hidden') { if (tab === 'cam') stopScanner(); return; }
         keepAwake();
         if (tab === 'cam') { stopScanner(); renderPane(); }
@@ -643,7 +681,7 @@
     if (!LS.get('pin', '')) return pinScreen();
     ensureBoot(true).then(function (b) {
       if (!b.isAdmin) { LS.del('pin'); return pinScreen('관리자 비밀번호가 맞지 않아요.'); }
-      if (!DEMO && !b.programs.length) {   // 처음 들어오면 본당 50주년 목록을 자동으로 넣고 저장
+      if (!DEMO && !TRACK && !b.programs.length) {   // 처음 들어오면 본당 50주년 목록을 자동으로 넣고 저장(청년 칸은 빈 목록에서 시작)
         $app.innerHTML = '<div class="wrap"><div class="body"><p class="muted" style="text-align:center;margin-top:40px">본당 50주년 행사 목록을 넣는 중…</p></div></div>';
         var pre = PD.PRESET_50.map(function (x) { return { id: '', name: x.name, points: x.points, date: x.date || '', repeat: !!x.repeat, required: !!x.date && !x.repeat, note: x.note || '', coupon: !!x.coupon, couponText: x.couponText || '' }; });
         return api('savePrograms', codeReq({ programs: pre })).then(function () {
@@ -673,15 +711,18 @@
         '<div class="drw"><label class="chk"><input type="checkbox" id="da"' + (st.drawAll ? ' checked' : '') + '><span>날짜 있는 행사 모두 참여</span><b id="dac"></b></label>' +
         '<label class="chk"><input type="checkbox" id="dp"' + (st.drawPts ? ' checked' : '') + '><span>총점 <input class="inp pts" id="dmin" type="number" min="0" inputmode="numeric" placeholder="150" value="' + (st.drawMin || '') + '"> 점 이상</span><b id="dpc"></b></label>' +
         '<div class="dres" id="dres">추첨 대상 계산 중…</div></div>' +
-        '<label class="chk"><input type="checkbox" id="qron"' + (st.qrOn ? ' checked' : '') + '><span>참여자 QR 출석 쓰기 <span class="muted">(끄면 봉사자가 바코드로만 찍어요. 켜면 프로그램 QR 인쇄·참여자 직접 출석이 다시 나와요)</span></span></label>' +
+        '<label class="chk no-y"><input type="checkbox" id="qron"' + (st.qrOn ? ' checked' : '') + '><span>참여자 QR 출석 쓰기 <span class="muted">(끄면 봉사자가 바코드로만 찍어요. 켜면 프로그램 QR 인쇄·참여자 직접 출석이 다시 나와요)</span></span></label>' +
         '<button class="btn dark" id="saveS">행사 정보 저장</button></div>' +
         '<div class="card"><h2>프로그램 · 점수 <small>' + progs.length + '개</small></h2><div id="plist"></div>' +
-        '<button class="btn ghost" id="addP">＋ 프로그램 추가</button><button class="btn ghost" id="preset50">본당 50주년 목록 넣기 (' + PD.PRESET_50.length + '개)</button><button class="btn dark" id="saveP">프로그램 저장</button>' +
+        '<button class="btn ghost" id="addP">＋ 프로그램 추가</button><button class="btn ghost no-y" id="preset50">본당 50주년 목록 넣기 (' + PD.PRESET_50.length + '개)</button><button class="btn dark" id="saveP">프로그램 저장</button>' +
         '<p class="muted" style="margin-top:8px"><b>매번</b>: 참여할 때마다 점수(하루 1번). <b>완주</b>: 경품 추첨 대상이 되려면 꼭 참여해야 하는 행사. 점수를 바꾸면 이미 한 출석도 새 점수로 다시 계산돼요. 지운 프로그램의 기록은 지워지지 않고 남아요.</p></div>' +
-        '<div class="card"><h2>신자 명단 <small>지금 ' + fmt(b.roster.length) + '명</small></h2>' +
+        '<div class="card no-y"><h2>신자 명단 <small>지금 ' + fmt(b.roster.length) + '명</small></h2>' +
         '<div class="note">엑셀(.xlsx)이나 CSV 파일을 올리면 명단 전체가 바뀌어요. <b>자료 고치기에서 손으로 고친 이름·구역도 엑셀 내용으로 덮어써져요.</b> 이전 명단은 휴지통에 남아 되돌릴 수 있어요. 첫 줄에 <b>개인번호 · 이름 · 구역</b> 제목이 있으면 자동으로 찾아요.</div>' +
         '<input type="file" id="file" accept=".xlsx,.xls,.csv" class="inp"><div id="preview"></div></div>' +
-        '<div class="card"><h2>행사 코드 · 관리자 비밀번호 바꾸기</h2><div class="note">둘 다 새로 넣어 주세요(지금 값은 보안상 볼 수 없어요). 이미 들어와 있는 봉사자 폰은 그대로 쓸 수 있고, 새로 들어오는 사람만 새 코드가 필요해요.</div>' +
+        (TRACK ? '' : '<div class="card"><h2>청년 프로그램 <small>청년용 코드</small></h2><div class="note">청년 행사·점수·순위·추첨을 본당과 따로 운영해요. 청년용 코드로 들어온 기기에만 첫 화면에 <b>청년 프로그램</b> 칸이 보이고, 일반 코드로는 보이지 않아요. 명단과 이름표는 같이 써요.</div>' +
+        '<label class="l">청년용 코드 (숫자 6자리, 행사 코드와 다르게)</label><input class="inp" id="yc" inputmode="numeric" maxlength="6" autocomplete="off">' +
+        '<button class="btn dark" id="saveY">청년용 코드 정하기</button><p class="muted" style="margin-top:6px">정하면 이 기기도 청년용 코드로 바뀌어 본당과 청년 칸이 모두 보여요. 이미 정했으면 새 코드로 바뀌어요(이미 들어온 청년 기기는 그대로 쓸 수 있어요).</p></div>') +
+        '<div class="card no-y"><h2>행사 코드 · 관리자 비밀번호 바꾸기</h2><div class="note">둘 다 새로 넣어 주세요(지금 값은 보안상 볼 수 없어요). 이미 들어와 있는 봉사자 폰은 그대로 쓸 수 있고, 새로 들어오는 사람만 새 코드가 필요해요.</div>' +
         '<div class="row"><div><label class="l">새 행사 코드 (숫자 6자리)</label><input class="inp" id="nc" inputmode="numeric" maxlength="6" autocomplete="off"></div><div><label class="l">새 관리자 비밀번호 (숫자 4~8자리)</label><input class="inp" id="np" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"></div></div>' +
         '<button class="btn dark" id="saveK">바꾸기</button></div>' +
         '<div class="card"><h2>인쇄</h2>' + (st.qrOn ? '<a class="btn dark" href="#/print/qr">프로그램 QR 인쇄</a><p class="muted" style="margin:6px 2px 4px">참여자가 직접 찍는 프로그램 QR이에요. 행사장에 붙여 둬요.</p>' : '') +
@@ -750,6 +791,18 @@
         api('saveSettings', codeReq({ settings: { eventName: v('ev'), parishName: v('pa'), start: v('sd'), end: v('ed'), prizeLabels: v('pl'), qrOn: document.getElementById('qron').checked, drawAll: document.getElementById('da').checked, drawPts: document.getElementById('dp').checked, drawMin: v('dmin') } })).then(function () {
           btn.disabled = false; state.boot = null; toast('', '행사 정보 저장됨', '');
         }).catch(function (e) { btn.disabled = false; toast('bad', '저장 안 됨', e.message); });
+      };
+      var sy = document.getElementById('saveY');
+      if (sy) sy.onclick = function () {
+        var btn = this, yc = v('yc');
+        if (!/^\d{6}$/.test(yc)) { toast('bad', '청년용 코드는 숫자 6자리예요', ''); return; }
+        if (!confirm('청년용 코드를 ' + yc + '(으)로 정할까요?')) return;
+        btn.disabled = true;
+        api('setYouthCode', codeReq({ youthCode: yc })).then(function () {
+          LS.set('code', yc); state.boot = null; btn.disabled = false;
+          toast('', '청년용 코드를 정했어요', '이 기기는 이제 청년 칸도 보여요', 3500);
+          go('#/y/admin');
+        }).catch(function (e) { btn.disabled = false; toast('bad', '못 정했어요', e.message); });
       };
       document.getElementById('saveK').onclick = function () {
         var btn = this, nc = v('nc'), np = v('np');
@@ -1240,12 +1293,17 @@
     return { path: path || '/', params: params };
   }
   function route(h) {
+    if (h && TRACK && /^#\//.test(h) && !/^#\/y\//.test(h)) h = '#/y' + h.slice(1);
     if (h && h !== location.hash) { location.hash = h; return; }
     cleanup();
     closeModals();
     document.body.classList.remove('tvmode');
     window.scrollTo(0, 0);
     var r = parseHash(h);
+    var tr = (r.path === '/y' || r.path.indexOf('/y/') === 0) ? 'y' : '';
+    if (tr) r.path = r.path.slice(2) || '/';
+    if (tr !== TRACK) { TRACK = tr; state.boot = null; }
+    document.body.classList.toggle('yt', !!TRACK);
     switch (r.path) {
       case '/scan': return viewScan();
       case '/me': return viewMe(r.params);
