@@ -848,6 +848,25 @@
   // ---------- 관리자 ----------
   // 행사 잠그기: 잠근 행사는 봉사자 화면에 🔒로 보이기만 하고 찍을 수 없어요(보안 규칙도 막음).
   // 처음엔 대림특강 다음 행사들을 잠금. 더 잠그기는 관리자, 풀기는 보안 번호까지 있어야 해요.
+  // 휴대폰 관리자 화면: 칸을 접어 짧은 목록으로(누르면 그 칸만 열림). 보안 번호는 자료 고치기 바로 아래로.
+  function foldAdmin(st) {
+    var body = document.querySelector('.admin .body'); if (!body) return;
+    var phone = window.matchMedia && window.matchMedia('(max-width:760px)').matches;
+    var sec = document.getElementById('secCard'), fix = body.querySelector('.fixcard');
+    if (phone && sec && fix) fix.parentNode.insertBefore(sec, fix.nextSibling);
+    Array.prototype.forEach.call(body.querySelectorAll(':scope > .card:not(.fixcard)'), function (c) {
+      c.classList.add('fold');
+      if (c === sec && !st.secSet) c.classList.add('open', 'need');
+    });
+    if (!body.__fold) {
+      body.__fold = true;
+      body.addEventListener('click', function (e) {
+        var h = e.target.closest && e.target.closest('.card.fold > h2');
+        if (!h || e.target.closest('a,button,input,select,label')) return;
+        h.parentNode.classList.toggle('open');
+      });
+    }
+  }
   function lockDefault(list) {
     var i = -1; list.forEach(function (p, j) { if (/대림\s*특강/.test(p.name)) i = j; });
     var d = {}; if (i >= 0) list.slice(i + 1).forEach(function (p) { d[p.id] = true; });
@@ -919,7 +938,7 @@
       var st = b.settings;
       $app.innerHTML = '<div class="wrap xl admin"><div class="top"><small>관리자</small><h1>' + esc(st.eventName) + ' 설정</h1><a class="back" href="#/">처음</a></div><div class="body">' + demoNote() +
         '<div class="card fixcard"><h2>자료 고치기 · 지우기 · 복원</h2><p class="muted">신자 정보, 출석 기록, 추첨 기록을 고치거나 지우고, 휴지통에서 되돌려요.</p><a class="btn" href="#/fix">자료 고치기 열기</a></div>' +
-        '<div class="card"><h2>행사 정보</h2><label class="l">행사 이름</label><input class="inp" id="ev" value="' + esc(st.eventName) + '">' +
+        '<div class="card"><h2>행사 정보 <small>' + esc(st.start) + ' ~ ' + esc(st.end) + '</small></h2><label class="l">행사 이름</label><input class="inp" id="ev" value="' + esc(st.eventName) + '">' +
         '<label class="l">본당 이름</label><input class="inp" id="pa" value="' + esc(st.parishName) + '" placeholder="예: ○○본당">' +
         '<div class="row"><div><label class="l">시작 날짜</label><input class="inp" type="date" id="sd" value="' + esc(st.start) + '"></div><div><label class="l">끝 날짜</label><input class="inp" type="date" id="ed" value="' + esc(st.end) + '"></div></div>' +
         '<label class="l">경품 등수 (쉼표로 구분)</label><input class="inp" id="pl" value="' + esc(st.prizeLabels) + '">' +
@@ -933,14 +952,14 @@
         '<button class="btn ghost" id="addP">＋ 프로그램 추가</button><button class="btn ghost no-y" id="preset50">본당 50주년 목록 넣기 (' + PD.PRESET_50.length + '개)</button><button class="btn dark" id="saveP">프로그램 저장</button>' +
         '<p class="muted" style="margin-top:8px"><b>매번</b>: 참여할 때마다 점수(하루 1번). <b>완주</b>: 경품 추첨 대상이 되려면 꼭 참여해야 하는 행사. 점수를 바꾸면 이미 한 출석도 새 점수로 다시 계산돼요. 지운 프로그램의 기록은 지워지지 않고 남아요.</p></div>' +
         (TRACK || DEMO ? '' : '<div class="card no-y" id="lockCard"></div>') +
-        '<div class="card no-y"><h2>신자 명단 <small>지금 ' + fmt(b.roster.length) + '명</small></h2>' +
+        '<div class="card no-y" id="rosterCard"><h2>신자 명단 올리기 <small>지금 ' + fmt(b.roster.length) + '명</small></h2>' +
         '<div class="note">엑셀(.xlsx)이나 CSV 파일을 올리면 <b>새 신자는 더해지고, 같은 번호는 엑셀 내용으로 고쳐져요.</b> 엑셀에 없는 기존 신자는 지워지지 않고 그대로 남아요. 명단을 올리려면 보안 번호가 한 번 더 필요해요. 첫 줄에 <b>개인번호 · 이름 · 구역</b> 제목이 있으면 자동으로 찾아요.</div>' +
         '<input type="file" id="file" accept=".xlsx,.xls,.csv" class="inp"><div id="preview"></div></div>' +
 
         '<div class="card no-y"><h2>행사 코드 · 관리자 비밀번호 바꾸기</h2><div class="note">바꿀 것만 넣으세요. 빈 칸은 지금 값 그대로예요(지금 값은 보안상 볼 수 없어요). 코드를 바꾸면 봉사자 기기도 새 코드를 넣어야 해요.</div>' +
         '<div class="row"><div><label class="l">새 행사 코드 (숫자 6자리)</label><input class="inp" id="nc" inputmode="numeric" maxlength="6" autocomplete="off"></div><div><label class="l">새 관리자 비밀번호 (숫자 4~8자리)</label><input class="inp" id="np" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"></div></div>' +
         '<button class="btn dark" id="saveK">바꾸기</button><div id="kres"></div></div>' +
-        (TRACK || DEMO ? '' : '<div class="card"><h2>보안 번호 <small>' + (st.secSet ? '정해져 있음' : '아직 없음') + '</small></h2><div class="note">관리자들끼리만 아는 번호예요(숫자 6~8자리). <b>신자 명단 보기·고치기·올리기</b> 때 한 번 더 넣고, 관리자 비밀번호나 코드를 잊었을 때 <b>새로 정하기</b>에 써요. 암호화해서 저장해 아무도 볼 수 없어요. 10분 안에 5번 틀리면 10분 동안 막혀요.' + (st.secSet ? '' : ' <b>먼저 정해 두셔야 명단을 올리거나 고칠 수 있어요.</b>') + '</div>' +
+        (TRACK || DEMO ? '' : '<div class="card" id="secCard"><h2>보안 번호 <small>' + (st.secSet ? '정해져 있음' : '아직 없음') + '</small></h2><div class="note">관리자들끼리만 아는 번호예요(숫자 6~8자리). <b>신자 명단 보기·고치기·올리기</b> 때 한 번 더 넣고, 관리자 비밀번호나 코드를 잊었을 때 <b>새로 정하기</b>에 써요. 암호화해서 저장해 아무도 볼 수 없어요. 10분 안에 5번 틀리면 10분 동안 막혀요.' + (st.secSet ? '' : ' <b>먼저 정해 두셔야 명단을 올리거나 고칠 수 있어요.</b>') + '</div>' +
         '<div class="row">' + (st.secSet ? '<div><label class="l">지금 보안 번호</label><input class="inp" id="sc0" type="password" inputmode="numeric" maxlength="8" autocomplete="off"></div>' : '') + '<div><label class="l">새 보안 번호 (숫자 6~8자리)</label><input class="inp" id="sc1" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"></div><div><label class="l">새 보안 번호 한 번 더</label><input class="inp" id="sc2" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"></div></div>' +
         '<button class="btn dark" id="saveSec">' + (st.secSet ? '보안 번호 바꾸기' : '보안 번호 정하기') + '</button><div id="secres"></div></div>') +
         '<div class="card"><h2>인쇄</h2>' + (st.qrOn ? '<a class="btn dark" href="#/print/qr">프로그램 QR 인쇄</a><p class="muted" style="margin:6px 2px 4px">참여자가 직접 찍는 프로그램 QR이에요. 행사장에 붙여 둬요.</p>' : '') +
@@ -1005,6 +1024,7 @@
       document.getElementById('dmin').oninput = function () { if (this.value && !document.getElementById('dp').checked) document.getElementById('dp').checked = true; drawCount(); };
       api('stats', codeReq()).then(function (s) { dStats = s; drawCount(); }).catch(function () { document.getElementById('dres').textContent = ''; });
       if (document.getElementById('lockCard')) lockCard(b, st);
+      foldAdmin(st);
       document.getElementById('saveS').onclick = function () {
         var btn = this; btn.disabled = true;
         api('saveSettings', codeReq({ settings: { eventName: v('ev'), parishName: v('pa'), start: v('sd'), end: v('ed'), prizeLabels: v('pl'), qrOn: document.getElementById('qron').checked, drawAll: document.getElementById('da').checked, drawPts: document.getElementById('dp').checked, drawMin: v('dmin') } })).then(function () {

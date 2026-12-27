@@ -465,3 +465,14 @@ body{word-break:keep-all;overflow-wrap:anywhere}
 .ft td,.ft th{word-break:keep-all}
 @media (max-width:760px){.fix .ft td,.fix .ft td.l{white-space:nowrap}.fix .tw{-webkit-overflow-scrolling:touch}}
 .zcol>.card+.card{margin-top:14px}
+/* 휴대폰 관리자: 접는 칸(누르면 열림) */
+@media (max-width:760px){
+  .admin .card.fold{padding-top:14px;padding-bottom:14px;margin-bottom:10px}
+  .admin .card.fold > h2{cursor:pointer;margin:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-right:28px;position:relative;min-height:28px}
+  .admin .card.fold > h2::after{content:'';position:absolute;right:4px;top:50%;width:9px;height:9px;border-right:2.5px solid #8a93a6;border-bottom:2.5px solid #8a93a6;transform:translateY(-70%) rotate(45deg);transition:transform .15s}
+  .admin .card.fold.open > h2::after{transform:translateY(-30%) rotate(-135deg)}
+  .admin .card.fold > h2 small{margin-left:auto;font-weight:600}
+  .admin .card.fold:not(.open) > :not(h2){display:none !important}
+  .admin .card.fold.open > h2{margin-bottom:12px}
+  .admin .card.fold.need{border:2px solid #f2b705}
+}
