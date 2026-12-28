@@ -434,7 +434,7 @@
           btn.onclick = function () {
             pid = btn.getAttribute('data-p'); LS.set('pid', pid); LS.set('pidDay', b.today); btn.blur();
             document.getElementById('psel').value = pid;
-            var pt = document.getElementById('ptitle'); if (pt) pt.innerHTML = esc(pLabel(prog())) + ' <span style="opacity:.7;font-size:18px">' + prog().points + '점</span>';
+            var pt = document.getElementById('ptitle'); if (pt) pt.innerHTML = esc(pLabel(prog())) + ' <span style="opacity:.7;font-size:20px">' + prog().points + '점</span>';
             var pb = document.getElementById('pbtn'); if (pb) pb.innerHTML = pbtnHtml();
             Array.prototype.forEach.call(document.querySelectorAll('.pradio button'), function (x) { x.classList.toggle('on', x.getAttribute('data-p') === pid); x.setAttribute('aria-checked', x.getAttribute('data-p') === pid); });
             renderBig();
@@ -445,7 +445,7 @@
       function render() {
         var p = prog();
         $app.innerHTML = '<div class="wrap xl scan"><div class="top"><small>지금 체크하는 프로그램</small>' +
-          (isPC ? '<h1 id="ptitle">' + esc(pLabel(p)) + ' <span style="opacity:.7;font-size:18px">' + p.points + '점</span></h1>' :
+          (isPC ? '<h1 id="ptitle">' + esc(pLabel(p)) + ' <span style="opacity:.7;font-size:20px">' + p.points + '점</span></h1>' :
             '<button type="button" id="pbtn" class="pbtn">' + pbtnHtml() + '</button>') +
           '<select id="psel" class="inp pc-hide" style="margin:6px 0 0;width:calc(100% - 64px);background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.25);font-weight:700">' +
           progs.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === pid ? ' selected' : '') + (x.locked ? ' disabled' : '') + ' style="color:#000">' + (x.locked ? '🔒 ' : '') + esc(pLabel(x)) + ' (' + (x.locked ? '잠김' : x.points + '점' + (x.repeat ? '·매번' : '')) + ')</option>'; }).join('') +
@@ -556,7 +556,7 @@
             if (h && !isPC) {
               h.innerHTML = '카메라를 켜지 못했어요. 아래 버튼을 눌러 다시 켜 주세요.<br><span style="opacity:.75">(처음이면 "카메라 허용"을 눌러 주세요)</span>' +
                 '<button class="btn" id="camretry" style="margin-top:10px">📷 카메라 다시 켜기</button>' +
-                '<label style="display:inline-block;margin-top:12px;font-size:12px;opacity:.8;text-decoration:underline;cursor:pointer">그래도 안 되면 바코드를 사진으로 찍기<input type="file" accept="image/*" capture="environment" id="snap" style="display:none"></label>';
+                '<label style="display:inline-block;margin-top:12px;font-size:15px;opacity:.8;text-decoration:underline;cursor:pointer">그래도 안 되면 바코드를 사진으로 찍기<input type="file" accept="image/*" capture="environment" id="snap" style="display:none"></label>';
               document.getElementById('camretry').onclick = function () { stopScanner(); renderPane(); };
             }
             if (h && isPC) { h.innerHTML = '이 컴퓨터에서는 카메라를 켤 수 없어요.<br>바코드 기기는 "스캐너 기기" 탭에서 찍어 주세요.' + '<button class="btn" id="todev" style="margin-top:10px">스캐너 기기로 찍기</button>'; document.getElementById('todev').onclick = function () { tab = 'dev'; LS.set(tabKey, tab); offPane(); render(); }; return; }
@@ -708,7 +708,7 @@
           '<div class="drawbox">' + '<div class="draw"><p>추첨 대상(' + esc(t.drawRule) + ') ' + fmt(t.completers) + '명 중 아직 안 뽑힌 ' + fmt(pool) + '명에서 추첨</p>' +
           '<div class="w" id="wname">' + (drawMsg || '&nbsp;') + '</div>' +
           '<select id="lbl">' + labels.map(function (l) { return '<option' + (l === nextLabel ? ' selected' : '') + '>' + esc(l) + '</option>'; }).join('') + '</select><br>' +
-          '<button class="btn gold sm" id="draw" style="margin-top:12px;padding:12px 22px;font-size:15px">추첨하기</button></div>' +
+          '<button class="btn gold sm" id="draw" style="margin-top:12px;padding:12px 22px;font-size:17px">추첨하기</button></div>' +
           '<div style="margin-top:12px">' + (s.draws.length ? s.draws.map(function (d) {
             return '<div class="it"><b>' + esc(d.label) + ' · ' + esc(d.name) + '</b><span class="muted">' + esc(d.zone) + '</span></div>';
           }).join('') : '<p class="muted">아직 추첨 전이에요.</p>') + '</div>' + '</div></div>' +
@@ -730,7 +730,7 @@
             setTimeout(function () {
               clearInterval(spin);
               var li = labels.indexOf(label); nextLabel = labels[Math.min(li + 1, labels.length - 1)];
-              drawMsg = '🎉 ' + esc(r.winner.name) + ' · ' + esc(r.winner.zone) + '<p style="font-size:14px;margin-top:4px">' + esc(r.winner.label) + ' 당첨</p>';
+              drawMsg = '🎉 ' + esc(r.winner.name) + ' · ' + esc(r.winner.zone) + '<p style="font-size:16px;margin-top:4px">' + esc(r.winner.label) + ' 당첨</p>';
               load();
             }, 1600);
           }).catch(function (e) {
