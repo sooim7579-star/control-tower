@@ -709,7 +709,7 @@
       var a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
       a.download = '50주년_출석통계_' + s.today + '.xlsx';
-      document.body.appendChild(a); a.click(); a.remove();
+      document.body.appendChild(a); a.click(); setTimeout(function () { a.remove(); }, 1500);
       return true;
     }).catch(function (e) { toast('bad', '내려받기 실패', e.message); return false; });
   }
@@ -1114,7 +1114,7 @@
               return wb.xlsx.writeBuffer().then(function (buf) {
                 var a = document.createElement('a');
                 a.href = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
-                a.download = '50주년_신자연락처_' + (xs[0].today || '') + '.xlsx'; document.body.appendChild(a); a.click(); a.remove();
+                a.download = '50주년_신자연락처_' + (xs[0].today || '') + '.xlsx'; document.body.appendChild(a); a.click(); setTimeout(function () { a.remove(); }, 1500);
                 resultBox('phRes', true, r.phones.length + '명', '엑셀을 내려받았어요.');
               });
             });
