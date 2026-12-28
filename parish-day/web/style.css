@@ -498,3 +498,57 @@ body{word-break:keep-all;overflow-wrap:anywhere}
   .agg .at th,.agg th.tot{font-size:16px}
 }
 small{font-size:max(15px,.85em)}
+
+/* 참여자 QR 출석 화면(12/28 시안): 남색 색유리 머리 + 큰 행사명, 출석 완료만 */
+.qa{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;background:#f3f6fb;max-width:560px;margin:0 auto}
+.qa-ev{position:relative;color:#fff;text-align:center;padding:40px 22px 44px;background:radial-gradient(120% 90% at 85% 0%,rgba(120,170,255,.35),transparent 55%),radial-gradient(90% 80% at 0% 100%,rgba(245,197,66,.25),transparent 60%),linear-gradient(165deg,#1b2d5e,#0f1a3a);overflow:hidden}
+.qa-ev:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg,rgba(255,255,255,.05) 0 2px,transparent 2px 46px),repeating-linear-gradient(25deg,rgba(255,255,255,.04) 0 2px,transparent 2px 58px)}
+.qa-ev>*{position:relative}
+.qa-emb{width:76px;height:76px;border-radius:50%;border:2px solid #f5c542;box-shadow:0 0 0 4px rgba(245,197,66,.18);display:block;margin:0 auto 10px}
+.qa-kk{font-size:20px;letter-spacing:.12em;color:#f5d77a;font-weight:700;word-break:keep-all}
+.qa-dt{display:inline-block;margin:16px 0 14px;padding:8px 20px;border-radius:99px;background:linear-gradient(135deg,#f7d670,#d9a52b);color:#3b2a00;font-weight:900;font-size:22px}
+.qa-ev h1{font-size:54px;line-height:1.18;font-weight:900;word-break:keep-all;overflow-wrap:anywhere;margin:0;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.25);letter-spacing:-.01em}
+.qa-ev h1.l{font-size:36px}
+.qa-rule{width:64px;height:3px;border-radius:2px;background:#f5c542;margin:14px auto 0}
+.qa-bd{flex:1;display:flex;flex-direction:column;padding:16px 16px 18px;gap:12px;min-height:0}
+.qa-st{flex:1;background:#fff;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:16px;box-shadow:0 2px 10px rgba(15,27,51,.06)}
+.qa-st.warn{background:#fff8e8}
+.qa-ic{width:132px;height:132px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:72px;font-weight:900;margin-bottom:14px}
+.qa-ic.g{background:#12b981}.qa-ic.y{background:#8a93a6}.qa-ic.o{background:#e8a500}
+.qa-st h2{font-size:38px;font-weight:900;color:#13214a;margin:0 0 8px;word-break:keep-all;line-height:1.2}
+.qa-who{font-size:44px;font-weight:900;line-height:1.15;margin:4px 0 2px;background:linear-gradient(120deg,#1d4fa8,#6a3db8 55%,#b0367a);-webkit-background-clip:text;background-clip:text;color:transparent;word-break:keep-all}
+.qa-who small{font-size:30px;font-weight:800}
+.qa-pg{font-size:24px;color:#2b3550;font-weight:700;margin-top:6px;line-height:1.45;word-break:keep-all}
+.qa-tip{font-size:22px;color:#2b3550;font-weight:700;text-align:center;line-height:1.45;word-break:keep-all}
+.qa-tip a{display:inline-block;margin-top:6px;font-size:21px;color:#1d4fa8;font-weight:800}
+.qa-msg{background:#fff3cd;color:#6b4e00;border-radius:14px;padding:12px 14px;font-size:20px;font-weight:700;line-height:1.4;word-break:keep-all}
+.qa-sc{background:#fff;border-radius:20px;padding:14px 16px;box-shadow:0 2px 10px rgba(15,27,51,.06)}
+.qa-sn{display:flex;align-items:center;gap:10px;font-size:24px;font-weight:900;color:#13214a;margin-bottom:10px}
+.qa-sn i{font-style:normal;width:32px;height:32px;border-radius:50%;background:#13214a;color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px;flex:none}
+.qa-vf{height:170px;border-radius:16px;overflow:hidden;background:linear-gradient(160deg,#2b3a5e,#141f3b);position:relative}
+.qa-vf .fsc,.qa-vf video{width:100%;height:100%;object-fit:cover}
+.qa-vfmsg{color:#fff;font-size:20px;font-weight:700;display:flex;align-items:center;justify-content:center;height:100%}
+.qa-ok{background:#e7f8f0;color:#0d7a52;border-radius:14px;padding:14px;text-align:center;font-size:24px;font-weight:900}
+.qa-photo{display:block;margin-top:10px;font-size:20px;font-weight:700;color:#2b3550;text-align:center}
+.qa-photo u{color:#1d4fa8}
+.qa-in{width:100%;box-sizing:border-box;border:2px solid #dfe5ee;border-radius:14px;padding:13px 14px;font-size:26px;color:#13214a;font-family:inherit}
+.qa-go{display:block;width:100%;margin-top:10px;border:0;background:linear-gradient(150deg,#1d8f5a,#14734a);color:#fff;border-radius:16px;padding:16px;text-align:center;font-size:27px;font-weight:800;font-family:inherit}
+.qa-go:disabled{opacity:.45}
+@media (max-height:780px){
+  .qa-ev{padding:20px 18px 22px}.qa-emb{width:54px;height:54px;margin-bottom:6px}.qa-dt{margin:10px 0 8px}.qa-ev h1{font-size:46px}.qa-ev h1.l{font-size:32px}.qa-rule{margin-top:10px}
+  .qa-ic{width:100px;height:100px;font-size:54px;margin-bottom:10px}.qa-st h2{font-size:33px}.qa-who{font-size:40px}.qa-tip{font-size:20px}
+  .qa-bd{padding:12px 14px 14px;gap:10px}.qa-sc{padding:12px 14px}.qa-sn{font-size:22px;margin-bottom:8px}.qa-vf{height:110px}.qa-in{font-size:24px;padding:10px 12px}.qa-go{padding:13px;font-size:25px}
+}
+.qa-ps{font-size:21px;color:#2b3550;font-weight:700;line-height:1.45;word-break:keep-all;margin-bottom:10px}
+.qa-ps span{color:#5b6478}
+.qa-ck{display:flex;gap:12px;align-items:flex-start;margin-top:12px;font-size:21px;font-weight:800;color:#13214a;line-height:1.4;word-break:keep-all;cursor:pointer}
+.qa-ck input{position:absolute;opacity:0;width:1px;height:1px}
+.qa-ck i{flex:none;width:34px;height:34px;border:3px solid #8a93a6;border-radius:9px;background:#fff;display:flex;align-items:center;justify-content:center;font-style:normal;color:#fff;font-size:24px;margin-top:1px;box-sizing:border-box}
+.qa-ck input:checked+i{background:#12b981;border-color:#12b981}
+.qa-ck input:checked+i:after{content:"✓"}
+.qa-ck input:focus-visible+i{outline:3px solid #1d4fa8;outline-offset:2px}
+.qa-ck small{display:block;font-size:17px;color:#5b6478;font-weight:700}
+.qa-more{margin-top:12px}
+.qa-more summary{font-size:20px;font-weight:800;color:#1d4fa8;cursor:pointer}
+.qa-det{margin-top:10px;background:#f3f6fb;border-radius:14px;padding:12px 14px;font-size:20px;color:#2b3550;font-weight:700;line-height:1.5;word-break:keep-all}
+.qa-det div{display:flex;gap:8px;margin:4px 0}.qa-det b{flex:none;color:#13214a;width:70px}

@@ -297,6 +297,13 @@ function makeFBAPI(Y) {
       return { queued: timedOut, commit: commit };
     }, function (e) { throw e; });
   }
+  // 본인 QR 출석이 되는 날(보안 규칙이 봄): 날짜 있는 행사는 그 날 YYYYMMDD, 날짜 없거나 매번 인정이면 0(기간 안 아무 날)
+  function dayMapOf(programs) {
+    var m = {};
+    (programs || []).forEach(function (p) { var d = PD.normProgram(p); m[p.id] = d.date && !d.repeat ? Number(d.date.replace(/-/g, '')) : 0; });
+    return m;
+  }
+  function sameMap(a, b) { a = a || {}; b = b || {}; var ka = Object.keys(a), kb = Object.keys(b); return ka.length === kb.length && ka.every(function (k) { return a[k] === b[k]; }); }
   function hasCheck(personId, prog) {
     return F.getDoc(D('sc/' + shardOf(personId))).then(function (snap) {
       var d = snap.exists() ? snap.data() : {};
@@ -374,7 +381,7 @@ function makeFBAPI(Y) {
     });
     if (ch.rosterSet) { var rs = Object.assign({}, ch.rosterSet); Object.keys(people).forEach(function (id) { if (!rs[id]) rs[id] = people[id]; }); ch.rosterSet = rs; }
     var b = F.writeBatch(db), byShard = {};
-    if (ch.cfgSet) b.set(D('pub/config'), ch.cfgSet, { mergeFields: ['programs', 'active', 'repeat'] });
+    if (ch.cfgSet) { ch.cfgSet.day = dayMapOf(ch.cfgSet.programs); b.set(D('pub/config'), ch.cfgSet, { mergeFields: ['programs', 'active', 'repeat', 'day'] }); }
     ch.rm.forEach(function (r) { (byShard[r.s] = byShard[r.s] || {})[r.k] = null; });
     ch.add.forEach(function (r) { (byShard[r.s] = byShard[r.s] || {})[r.k] = cleanV(r.v); });
     Object.keys(byShard).forEach(function (sid) {
@@ -608,42 +615,62 @@ function makeFBAPI(Y) {
           return loadCfg(true).then(function (c) {
             var pr = programsOf(c).filter(function (p) { return p.id === q.data().prog && p.active; })[0];
             if (!pr || c.qrOn !== true) throw err('이 QR은 지금 쓸 수 없어요. 봉사자에게 이름표 바코드를 보여 주세요.');
-            return { settings: settingsOf(c), program: { name: pr.name, points: pr.points, date: pr.date, repeat: pr.repeat, note: pr.note } };
+            return { settings: settingsOf(c), today: kstDate(new Date()), program: { id: pr.id, name: pr.name, points: pr.points, date: pr.date, repeat: pr.repeat, note: pr.note, locked: !!pr.locked } };
           });
         });
       }
+      // 본인 확인(처음 한 번): 이름표 번호+이름이 명단과 맞는지 보안 규칙이 검사(명단은 읽지 않음)
+      if (a === 'verifyMe') {
+        var vid = PD.personKey(req.personId), vnm = s(req.name);
+        if (!vid || !vnm) return Promise.reject(err('이름표와 이름을 넣어 주세요.'));
+        return personHash(vid, vnm).then(function (h) {
+          return F.setDoc(D('sv/' + auth.currentUser.uid), { p: vid, lh: h, at: F.serverTimestamp() });
+        }).then(function () { return { ok: true, id: vid }; }, function (e) {
+          if (denied(e)) throw err('이름표와 이름이 명단과 맞지 않아요. 이름을 다시 확인해 주세요.');
+          throw e;
+        });
+      }
+      // 연락처 남기기(교적 연락처 고치기용, 동의한 분만). 명단과 맞아야 보안 규칙이 받아 줌
+      if (a === 'savePhone') {
+        var fid = PD.personKey(req.personId), fnm = s(req.name), ft = s(req.phone).replace(/\D/g, '');
+        if (!req.consent) return Promise.reject(err('연락처를 남기시려면 동의 칸을 눌러 주세요.'));
+        if (!/^01\d{8,9}$/.test(ft)) return Promise.reject(err('휴대폰 번호를 다시 확인해 주세요. (예: 010-1234-5678)'));
+        return personHash(fid, fnm).then(function (h) {
+          return F.setDoc(MAIN('ph/' + fid), { t: ft, at: F.serverTimestamp(), lh: h, ok: true });
+        }).then(function () { return { ok: true }; });
+      }
+      // 관리자: 남긴 연락처 보기·모두 지우기(보안 번호 필요)
+      if (a === 'phoneList' || a === 'phoneWipe') {
+        return F.getDocs(F.collection(db, 'ph')).then(function (qs) {
+          var list = []; qs.forEach(function (d) { var v = d.data(); list.push({ id: d.id, phone: v.t, at: v.at && v.at.toDate ? kstDate(v.at.toDate()) : '' }); });
+          if (a === 'phoneList') return { phones: list };
+          var chunks = []; for (var i = 0; i < list.length; i += 400) chunks.push(list.slice(i, i + 400));
+          return chunks.reduce(function (pr, ch) { return pr.then(function () { var b = F.writeBatch(db); ch.forEach(function (x) { b.delete(MAIN('ph/' + x.id)); }); return b.commit(); }); }, Promise.resolve()).then(function () { return { removed: list.length }; });
+        }, function (e) { if (denied(e)) throw needSecErr(); throw e; });
+      }
+      // 본인 QR 출석: 출석 기록은 읽지 않고 쓰기만(이미 있으면 보안 규칙이 막음 → 본인 확인이 맞으면 '이미 출석')
       if (a === 'self') {
         var id = PD.personKey(req.personId), nm = s(req.name), tok = s(req.token);
         var c0, prog0;
-        return loadCfg().then(function (c) {
+        return loadCfg(true).then(function (c) {
           c0 = c;
           return F.getDoc(D('qr/' + tok));
         }).then(function (q) {
           prog0 = q.exists() ? programsOf(c0).filter(function (p) { return p.id === q.data().prog && p.active; })[0] : null;
-          if (!prog0) throw err('이 QR은 지금 쓸 수 없어요.');
+          if (!prog0 || c0.qrOn !== true) throw err('이 QR은 지금 쓸 수 없어요. 봉사자에게 이름표 바코드를 보여 주세요.');
           checkPeriod(c0);
+          if (prog0.date && !prog0.repeat && prog0.date !== kstDate(new Date())) { var e1 = err('오늘은 출석이 안 돼요'); e1.notToday = prog0.date; throw e1; }
+          if (prog0.locked) throw err('이 행사는 출석이 마감됐어요.');
           return personHash(id, nm);
         }).then(function (h) {
+          var program = { id: prog0.id, name: prog0.name, date: prog0.date };
           return writeCheck(id, prog0, '본인QR', { lh: h, lt: tok }).then(function (w) {
-            return { already: false, queued: w.queued };
+            return { already: false, queued: w.queued, program: program, at: Date.now() };
           }, function (e) {
             if (!denied(e)) throw e;
-            return hasCheck(id, prog0).then(function (x) {
-              if (x.exists) return { already: true };
-              throw err('개인번호와 이름이 명단과 맞지 않아요.');
-            });
-          });
-        }).then(function (r) {
-          return Promise.all([hasCheck(id, prog0), F.getDoc(D('pub/rank')).catch(function () { return null; })]).then(function (xs) {
-            var shard = xs[0].data, rank = xs[1] && xs[1].exists() ? xs[1].data() : {};
-            if (r.queued) { shard = Object.assign({}, shard); shard[checkKey(id, prog0)] = { p: id, g: prog0.id, t: null, b: '본인QR' }; }
-            var pr = progressFrom(c0, shard, id), zone = '';
-            var my = (rank.p || {})[id];
-            return {
-              check: { already: r.already, queued: !!r.queued, person: { id: id, name: nm, zone: zone }, program: { id: prog0.id, name: prog0.name, points: prog0.points, repeat: prog0.repeat, coupon: prog0.coupon, couponText: prog0.couponText } },
-              settings: settingsOf(c0),
-              me: { id: id, name: nm, zone: zone, points: pr.points, rank: my ? my[1] : null, rankOf: rank.n || 0, zoneRank: (rank.z || {})[zone] || null, stamps: pr.stamps }
-            };
+            return call('verifyMe', { personId: id, name: nm }).then(function () {
+              return { already: true, program: program };
+            }, function (e2) { e2.badMe = true; throw e2; });
           });
         });
       }
@@ -663,6 +690,7 @@ function makeFBAPI(Y) {
             // 예전 버전이 공개 문서에 넣어 둔 개인번호→구역 목록을 관리자가 들어올 때 지움
             if (isAdmin && xs[0].zones && Object.keys(xs[0].zones).length) F.setDoc(D('pub/config'), { zones: F.deleteField() }, { merge: true }).catch(function () {});
             if (isAdmin && !Y) ensureY();
+            if (isAdmin && !Y && !sameMap(xs[0].day, dayMapOf(xs[0].programs))) F.setDoc(D('pub/config'), { day: dayMapOf(xs[0].programs) }, { merge: true }).catch(function () {});
             return { settings: settingsOf(xs[0]), programs: programsOf(xs[0], cache.tokens), roster: rosterOf(cache.roster), isAdmin: isAdmin, isYouth: true, youthTrack: !!Y, today: kstDate(new Date()) };
           });
         }
