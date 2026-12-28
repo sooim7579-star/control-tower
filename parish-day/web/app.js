@@ -624,25 +624,26 @@
       page(info, '<div class="qa-st warn"><div class="qa-ic o">!</div><h2>오늘은 출석이<br>안 돼요</h2><div class="qa-pg">이 QR은 <b>' + korDate(info.program.date) + '</b><br>행사 날에만 찍혀요.</div></div><div class="qa-tip">행사장에 오셔서 찍어 주세요.</div>');
     }
     function form(info, msg) {
-      var pid = '';
+      var pid = '', asked = false;
       page(info, (msg ? '<div class="qa-msg">' + esc(msg) + '</div>' : '') +
         '<div class="qa-sc"><div class="qa-sn"><i>1</i>내 이름표를 찍어요</div><div class="qa-vf" id="vf"></div><div class="qa-ok" id="okid" hidden>✓ 이름표를 읽었어요</div>' +
         '<label class="qa-photo" id="phl" hidden>카메라가 안 켜지면 <u>이름표 사진 찍기</u><input type="file" accept="image/*" capture="environment" id="ph" hidden></label></div>' +
         '<div class="qa-sc"><div class="qa-sn"><i>2</i>이름을 넣어요</div><input class="qa-in" id="pname" autocomplete="name" placeholder="이름"></div>' +
-        '<div class="qa-sc"><div class="qa-sn"><i>3</i>연락처가 바뀌셨나요?</div><div class="qa-ps"><span>넣고 싶을 때만 넣어 주세요.</span><br>남겨 주시면 성당 교적의 연락처를 새로 고쳐 드릴게요.</div>' +
+        '<div class="qa-sc" id="phc"><div class="qa-sn"><i>3</i>휴대폰 번호를 넣어 주세요</div><div class="qa-ps">성당 교적의 연락처를<br>새로 고쳐 드릴게요.<br>소식이 빠짐없이 닿도록<br>꼭 부탁드려요.</div>' +
         '<input class="qa-in" id="pphone" type="tel" inputmode="tel" autocomplete="tel" placeholder="휴대폰 번호">' +
         '<label class="qa-ck"><input type="checkbox" id="pok"><i></i><span>네, 제 연락처를 교적에 고쳐 주세요<small>개인정보 수집·이용 동의</small></span></label>' +
-        '<details class="qa-more"><summary>어디에 쓰나요?</summary><div class="qa-det"><div><b>받는 것</b><span>휴대폰 번호</span></div><div><b>쓰는 곳</b><span>교적 연락처를 고치는 데만 쓰고, 다른 곳에는 알리지 않아요.</span></div><div><b>보관</b><span>' + PHONE_KEEP + '</span></div><div><b>선택</b><span>원하지 않으시면 비워 두셔도 돼요. 출석은 그대로 돼요.</span></div></div></details></div>' +
+        '<details class="qa-more"><summary>어디에 쓰나요?</summary><div class="qa-det"><div><b>받는 것</b><span>휴대폰 번호</span></div><div><b>쓰는 곳</b><span>교적 연락처를 고치는 데만 쓰고, 다른 곳에는 알리지 않아요.</span></div><div><b>보관</b><span>' + PHONE_KEEP + '</span></div><div><b>동의</b><span>동의하지 않으실 수 있고, 그래도 출석은 돼요.</span></div></div></details></div>' +
+        '<div class="qa-msg" id="askph" hidden>휴대폰 번호를 넣어 주시면 교적 연락처를 바로 고쳐 드릴 수 있어요. 번호를 넣고 동의 칸을 눌러 주세요.</div>' +
         '<button class="qa-go" id="go" disabled>출석하기</button>' +
         '<div class="qa-tip">이름표가 없으면<br>봉사자에게 말씀해 주세요.</div>');
       var vf = document.getElementById('vf'), okid = document.getElementById('okid'), go = document.getElementById('go'), nmI = document.getElementById('pname');
-      function upd() { go.disabled = !(pid && nmI.value.trim()); }
+      function upd() { go.disabled = !(pid && nmI.value.trim()); if (asked) go.textContent = document.getElementById('pphone').value.replace(/\D/g, '') ? '출석하기' : '번호 없이 출석하기'; }
       function got(t) {
         var k = PD.personKey(t);
         if (!/^\d{5,}$/.test(k)) { toast('bad', '이름표 바코드를 찍어 주세요', '행사 QR이 아니라 내 이름표예요'); return; }
         pid = k; stopScanner(); vf.hidden = true; okid.hidden = false; document.getElementById('phl').hidden = true; beep(true); upd(); nmI.focus();
       }
-      nmI.oninput = upd;
+      nmI.oninput = upd; document.getElementById('pphone').oninput = upd;
       nmI.onkeydown = function (e) { if (e.key === 'Enter' && !go.disabled) go.click(); };
       fastScanner(vf, got).catch(function () { vf.innerHTML = '<div class="qa-vfmsg">카메라를 켤 수 없어요</div>'; document.getElementById('phl').hidden = false; });
       document.getElementById('ph').onchange = function (e) {
@@ -654,6 +655,10 @@
         var ph = document.getElementById('pphone').value.replace(/\D/g, ''), okc = document.getElementById('pok').checked;
         if (ph && !okc) return toast('bad', '동의 칸을 눌러 주세요', '연락처 없이 출석하시려면 번호 칸을 비워 주세요');
         if (ph && !/^01\d{8,9}$/.test(ph)) return toast('bad', '휴대폰 번호를 확인해 주세요', '예: 010-1234-5678');
+        if (!ph && !asked) {   // 번호 없이 누르면 한 번만 부드럽게 다시 부탁(그래도 누르면 출석은 됨)
+          asked = true; var ak = document.getElementById('askph'); ak.hidden = false; go.textContent = '번호 없이 출석하기';
+          document.getElementById('phc').scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(function () { document.getElementById('pphone').focus(); }, 400); return;
+        }
         go.disabled = true; go.textContent = '확인하는 중…';
         api('verifyMe', { personId: pid, name: nm }).then(function () {
           LS.set('me', { id: pid, name: nm });

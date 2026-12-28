@@ -552,3 +552,4 @@ small{font-size:max(15px,.85em)}
 .qa-more summary{font-size:20px;font-weight:800;color:#1d4fa8;cursor:pointer}
 .qa-det{margin-top:10px;background:#f3f6fb;border-radius:14px;padding:12px 14px;font-size:20px;color:#2b3550;font-weight:700;line-height:1.5;word-break:keep-all}
 .qa-det div{display:flex;gap:8px;margin:4px 0}.qa-det b{flex:none;color:#13214a;width:70px}
+.qa-photo[hidden],.qa-vf[hidden]{display:none}
