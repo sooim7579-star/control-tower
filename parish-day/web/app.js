@@ -614,6 +614,7 @@
     page(null, '<div class="qa-st"><div class="qa-pg">불러오는 중…</div></div>');
     api('publicProgram', { token: tok }).then(function (info) {
       var pr = info.program;
+      if (info.ready === false) return page(info, '<div class="qa-st warn"><div class="qa-ic o">!</div><h2>QR 출석을<br>준비하고 있어요</h2><div class="qa-pg">오늘은 봉사자에게<br>이름표를 보여 주세요.</div></div>');
       if (pr.date && !pr.repeat && info.today && pr.date !== info.today) return notToday(info);
       var me = LS.get('me', null);
       if (me && me.id && me.name) return submit(me.id, me.name, info);

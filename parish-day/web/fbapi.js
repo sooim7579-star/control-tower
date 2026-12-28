@@ -615,7 +615,7 @@ function makeFBAPI(Y) {
           return loadCfg(true).then(function (c) {
             var pr = programsOf(c).filter(function (p) { return p.id === q.data().prog && p.active; })[0];
             if (!pr || c.qrOn !== true) throw err('이 QR은 지금 쓸 수 없어요. 봉사자에게 이름표 바코드를 보여 주세요.');
-            return { settings: settingsOf(c), today: kstDate(new Date()), program: { id: pr.id, name: pr.name, points: pr.points, date: pr.date, repeat: pr.repeat, note: pr.note, locked: !!pr.locked } };
+            return { settings: settingsOf(c), today: kstDate(new Date()), ready: !!c.day, program: { id: pr.id, name: pr.name, points: pr.points, date: pr.date, repeat: pr.repeat, note: pr.note, locked: !!pr.locked } };
           });
         });
       }
@@ -658,6 +658,7 @@ function makeFBAPI(Y) {
         }).then(function (q) {
           prog0 = q.exists() ? programsOf(c0).filter(function (p) { return p.id === q.data().prog && p.active; })[0] : null;
           if (!prog0 || c0.qrOn !== true) throw err('이 QR은 지금 쓸 수 없어요. 봉사자에게 이름표 바코드를 보여 주세요.');
+          if (!c0.day) throw err('QR 출석을 준비하고 있어요. 오늘은 봉사자에게 이름표를 보여 주세요.');   // 관리자 화면을 한 번 열면 준비됨
           checkPeriod(c0);
           if (prog0.date && !prog0.repeat && prog0.date !== kstDate(new Date())) { var e1 = err('오늘은 출석이 안 돼요'); e1.notToday = prog0.date; throw e1; }
           if (prog0.locked) throw err('이 행사는 출석이 마감됐어요.');
