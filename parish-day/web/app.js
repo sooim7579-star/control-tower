@@ -504,13 +504,15 @@
           };
         });
       }
-      var busy = false, lastCode = '', lastAt = 0;
+      var busy = false, lastCode = '', lastAt = 0, waitQ = [];
+      // 앞 사람 저장이 늦어도(느린 데이터) 다음 사람을 버리지 않고 차례로 저장(12/29)
+      function nextQ() { busy = false; if (waitQ.length) { var n = waitQ.shift(); setTimeout(function () { doCheck(n[0], n[1]); }, 0); } }
       function doCheck(personId, method) {
-        if (busy) return;
+        if (busy) { if (!waitQ.some(function (w) { return w[0] === personId; })) waitQ.push([personId, method]); return; }
         busy = true;
         var p = prog();
         api('check', codeReq({ pid: p.id, personId: personId, method: method })).then(function (r) {
-          busy = false;
+          nextQ();
           beep(!r.already);
           var dn = r.person.name + (r.person.bap ? ' ' + r.person.bap : '');   // 이름 + 세례명
           var sub = r.already ? (r.program.repeat ? '오늘 이미 ' : '이미 ') + r.program.name + ' 출석했어요'
@@ -524,7 +526,7 @@
           last = r.already ? { kind: 'dup', head: '이미 출석했어요', name: dn, zone: zb, sub: sub }
             : { kind: r.program.coupon ? 'cpn' : 'ok', head: '출석 완료', name: dn, zone: zb, sub: r.progress ? '누적 ' + r.progress.points + '점 · 프로그램 ' + r.progress.done + '/' + r.progress.total + (r.program.coupon ? ' · 🎟 ' + (r.program.couponText || '쿠폰') : '') : (r.queued ? '접수됨 · 신호가 잡히면 저장돼요' : ''), pts: '+' + r.program.points + '점' };
           renderRecent(); renderBig();
-        }).catch(function (e) { busy = false; beep(false); toast('bad', '체크 안 됨', e.message, 3500); last = { kind: 'bad', head: '체크 안 됨', name: personId, zone: '', sub: e.message }; renderBig(); });
+        }).catch(function (e) { nextQ(); beep(false); toast('bad', '체크 안 됨', e.message, 3500); last = { kind: 'bad', head: '체크 안 됨', name: personId, zone: '', sub: e.message }; renderBig(); });
       }
       function onCode(text, how) {
         var t = String(text || '').trim();
@@ -705,7 +707,14 @@
       function reset() { go.disabled = false; go.textContent = asked && !el('pphone').value.replace(/\D/g, '') ? '번호 없이 출석하기' : '출석하기'; }
       function find(nm) {   // 이름·생년월일 → 개인번호 한 분
         if (mode !== 'nb') return Promise.resolve(true);
-        return api('findMe', { name: nm, birth: bd() }).then(function (r) {
+        var t0 = Date.now();
+        function tryFind() {   // 신호가 잠깐 끊기면 20초 동안 저절로 다시 시도
+          return api('findMe', { name: nm, birth: bd() }).catch(function (e) {
+            if (!isNet(e) || Date.now() - t0 > 20000) throw e;
+            return new Promise(function (r) { setTimeout(r, 1500); }).then(tryFind);
+          });
+        }
+        return tryFind().then(function (r) {
           var w = el('dupw');
           if (r.ids.length === 1) { pid = r.ids[0]; bap = r.bap[0] || ''; return true; }
           if (!r.ids.length) w.innerHTML = '<div class="qa-warn">명단에서 찾지 못했어요.<br>이름과 생년월일을 다시 확인해 주세요.<br>계속 안 되면 봉사자에게 말씀해 주세요.</div>';
@@ -714,6 +723,7 @@
           return false;
         });
       }
+      function isNet(e) { return navigator.onLine === false || (e && e.message === 'net') || /offline|network|unavailable|deadline/i.test((e && (e.code || e.message)) || ''); }
       function need(msg, focusId) { var f = el('fmsg'); f.textContent = msg; f.hidden = false; f.scrollIntoView({ behavior: 'smooth', block: 'center' }); if (focusId && el(focusId)) el(focusId).focus(); }
       go.onclick = function () {
         var nm = el('pname').value.trim();
@@ -729,10 +739,15 @@
         }
         if (navigator.onLine === false) return need('인터넷이 끊겼어요. 와이파이나 데이터를 켠 뒤 다시 눌러 주세요.');
         go.disabled = true; go.textContent = '확인하는 중…';
-        var slow = new Promise(function (_, rej) { setTimeout(function () { rej(new Error('net')); }, 15000); });
-        Promise.race([find(nm), slow]).then(function (ok) {
+        var settled = false, waitT = setTimeout(function () { if (!settled) need('신호가 약해서 조금 걸려요. 잡히면 저절로 이어져요. 창을 닫지 말고 기다려 주세요.'); }, 6000);
+        var slow = new Promise(function (_, rej) { setTimeout(function () { rej(new Error('net')); }, 30000); });
+        Promise.race([find(nm).then(function (ok) {
+          if (!ok) return false;
+          return api('verifyMe', { personId: pid, name: nm }).then(function () { return true; });
+        }), slow]).then(function (ok) {
+          settled = true; clearTimeout(waitT); el('fmsg').hidden = true;
           if (!ok) return reset();
-          return api('verifyMe', { personId: pid, name: nm }).then(function () {
+          return Promise.resolve().then(function () {
             return mode === 'tag' ? api('bapOf', { personId: pid, name: nm }).then(function (r) { bap = r.bap; }, function () {}) : null;
           }).then(function () {
             LS.set('me', bap ? { id: pid, name: nm, bap: bap } : { id: pid, name: nm });
@@ -740,8 +755,8 @@
             return p.then(function () { submit(pid, nm, info, bap); });
           });
         }).catch(function (e) {
-          reset();
-          if (navigator.onLine === false || (e && e.message === 'net') || /offline|network|unavailable/i.test((e && (e.code || e.message)) || '')) return need('인터넷이 약하거나 끊겼어요. 와이파이나 데이터를 확인하고 다시 눌러 주세요.');
+          settled = true; clearTimeout(waitT); reset();
+          if (isNet(e)) return need('인터넷이 약하거나 끊겼어요. 와이파이나 데이터를 확인하고 다시 눌러 주세요.');
           if (mode === 'nb' && el('dupw')) { el('dupw').innerHTML = '<div class="qa-warn">확인이 안 됐어요.<br>봉사자에게 말씀해 주세요.</div>'; return; }
           need('확인이 안 됐어요. 이름을 이름표와 똑같이 넣으셨는지 봐 주시고, 그래도 안 되면 봉사자에게 말씀해 주세요.'); try { console.warn('verify', e && (e.code || e.message)); } catch (_) {}
         });
