@@ -49,19 +49,23 @@ function makeFBAPI(Y) {
   function fdKey(name, birth) { return sha256hex('fd|' + nameKey(name) + '|' + birth8(birth)); }
   // 명단 올릴 때: 이름·생년월일 열쇠(fd)와 세례명(pn) 문서 만들기. 숨긴 분은 빼요
   function lookupDocs(rows, people, hs, has) {
-    if (!has.birth && !has.bap) return Promise.resolve();
-    var fd = {}, pn = [];
+    if (!has.birth && !has.bap) return Promise.resolve(false);
+    var fd = {}, pn = [], nfd = 0;
     return Promise.all(rows.map(function (r) { return has.birth && r[6] && !(people[r[0]] || {}).x ? fdKey(r[1], r[6]) : null; })).then(function (ks) {
       rows.forEach(function (r, i) {
         var pe = people[r[0]] || {};
         if (pe.x) return;
+        if (ks[i]) nfd++;
         if (ks[i]) { var f = fd[ks[i]] || (fd[ks[i]] = { p: [], s: [] }); f.p.push(r[0]); f.s.push(pe.s || ''); }
         if (has.bap && pe.s) pn.push({ path: 'pn/' + hs[i], data: { s: pe.s } });
       });
       var items = Object.keys(fd).map(function (k) { return { path: 'fd/' + k, data: fd[k] }; }).concat(pn);
       return batchWrite(items);
     }).then(function () {
-      if (has.birth) return F.setDoc(MAIN('pub/config'), { fdOn: true }, { merge: true });
+      // 이름·생년월일 칸은 교적 원본처럼 대부분의 분이 들어 있는 파일을 올렸을 때만 켜요(테스트 몇 명만 올려도 켜지지 않게)
+      var vis = Object.keys(people).filter(function (id) { return !people[id].x; }).length;
+      if (has.birth && nfd >= Math.max(1, vis * 0.7)) return F.setDoc(MAIN('pub/config'), { fdOn: true }, { merge: true }).then(function () { return true; });
+      return false;
     });
   }
   function batchWrite(items) {   // [{path, data}] 를 450개씩 나눠 저장
@@ -183,7 +187,7 @@ function makeFBAPI(Y) {
     });
   }
   function settingsOf(c) {
-    return { eventName: (!c.eventName || c.eventName === '본당의 날') ? '본당설립 50주년 기념행사' : c.eventName, parishName: c.parishName || '', start: c.start || '', end: c.end || '', prizeLabels: c.prizeLabels || '1등,2등,3등', qrOn: c.qrOn === true, drawMode: c.drawMode === 'points' ? 'points' : 'all', drawMin: Math.max(0, Math.round(Number(c.drawMin) || 0)), drawAll: c.drawAll != null ? c.drawAll === true : c.drawMode !== 'points', drawPts: c.drawPts != null ? c.drawPts === true : c.drawMode === 'points', secSet: c.secSet === true, lockSet: c.lock != null, yMin: c.yAge && c.yAge.min != null ? Number(c.yAge.min) : 19, yMax: c.yAge && c.yAge.max != null ? Number(c.yAge.max) : 45 };
+    return { eventName: (!c.eventName || c.eventName === '본당의 날') ? '본당설립 50주년 기념행사' : c.eventName, parishName: c.parishName || '', start: c.start || '', end: c.end || '', prizeLabels: c.prizeLabels || '1등,2등,3등', qrOn: c.qrOn === true, drawMode: c.drawMode === 'points' ? 'points' : 'all', drawMin: Math.max(0, Math.round(Number(c.drawMin) || 0)), drawAll: c.drawAll != null ? c.drawAll === true : c.drawMode !== 'points', drawPts: c.drawPts != null ? c.drawPts === true : c.drawMode === 'points', secSet: c.secSet === true, fdOn: c.fdOn === true, lockSet: c.lock != null, yMin: c.yAge && c.yAge.min != null ? Number(c.yAge.min) : 19, yMax: c.yAge && c.yAge.max != null ? Number(c.yAge.max) : 45 };
   }
   function programsOf(c, tokens) {
     var lk = c.lock || {};
@@ -958,10 +962,11 @@ function makeFBAPI(Y) {
                 var bn = has.ban === false && o ? (o.b || '') : r[3]; if (bn) e.b = bn;
                 var gl = has.groups ? r[4] : groupsOf(o); if (gl.length) e.g = gl;
                 var sb = has.bap ? r[5] : (o && o.s) || ''; if (sb) e.s = sb;   // 세례명(봉사자만 보는 명단에만)
+                if (o && o.x) e.x = o.x;   // 12/29: 숨긴 분은 명단을 다시 올려도 숨긴 그대로(다시 보이기는 자료 고치기에서)
                 if (o && o.y) e.y = o.y;   // 예전에 저장된 값은 지우지 않고 그대로 둠(새로 저장하지는 않음)
                 if (o && o.m) e.m = o.m;
                 if (!o) added++;
-                else if (o.n !== e.n || (o.s || '') !== (e.s || '') || (o.z || '') !== e.z || (o.b || '') !== (e.b || '') || groupsOf(o).join() !== groupsOf(e).join() || o.x) changed++;
+                else if (o.n !== e.n || (o.s || '') !== (e.s || '') || (o.z || '') !== e.z || (o.b || '') !== (e.b || '') || groupsOf(o).join() !== groupsOf(e).join()) changed++;
                 people[r[0]] = e;
               });
               var kept = oldN - (rows.length - added);
@@ -970,8 +975,8 @@ function makeFBAPI(Y) {
               }).then(function () {
                 cache.roster = { people: people };
                 return lookupDocs(rows, people, hs, has);
-              }).then(function () {
-                return { count: rows.length, added: added, changed: changed, kept: kept, total: Object.keys(people).length, duplicates: dup };
+              }).then(function (fon) {
+                return { count: rows.length, added: added, changed: changed, kept: kept, total: Object.keys(people).length, duplicates: dup, fdOn: !!fon, birth: !!has.birth };
               });
             });
           });

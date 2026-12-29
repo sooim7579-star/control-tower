@@ -644,24 +644,24 @@
       page(info, '<div class="qa-st warn"><div class="qa-ic o">!</div><h2>오늘은 출석이<br>안 돼요</h2><div class="qa-pg">이 QR은 <b>' + korDate(info.program.date) + '</b><br>행사 날에만 찍혀요.</div></div><div class="qa-tip">행사장에 오셔서 찍어 주세요.</div>');
     }
     function form(info, msg) {
-      var pid = '', bap = '', asked = false, mode = info.fd ? 'nb' : 'tag', keepName = '';
+      var pid = '', bap = '', asked = false, mode = 'nb', keepName = '';   // 12/29 대표님: 언제나 이름·생년월일·휴대폰 칸이 먼저(바코드는 누른 분만)
       page(info, (msg ? '<div class="qa-msg">' + esc(msg) + '</div>' : '') +
         '<div class="qa-first">처음 한 번만 확인하시면<br><b>다음 행사부터는 <span>QR만 찍으면 돼요</span></b></div>' +
         '<div class="qa-sc qa-me"><div class="qa-sn"><i>1</i>나를 확인해요</div><div id="who"></div>' +
-        (info.fd ? '<a href="#" class="qa-sw" id="sw"></a>' : '') + '</div>' +
+        '<div class="qa-fmsg" id="fmsg" hidden></div><a href="#" class="qa-sw" id="sw"></a></div>' +
         '<div class="qa-sc" id="phc"><div class="qa-sn"><i>2</i>휴대폰 번호를 넣어 주세요</div><div class="qa-ps">성당 교적의 연락처를<br>새로 고쳐 드릴게요.<br>소식이 빠짐없이 닿도록<br>꼭 부탁드려요.</div>' +
         '<input class="qa-in" id="pphone" type="tel" inputmode="tel" autocomplete="tel" placeholder="휴대폰 번호">' +
         '<label class="qa-ck"><input type="checkbox" id="pok"><i></i><span>네, 제 연락처를 교적에 고쳐 주세요<small>개인정보 수집·이용 동의</small></span></label>' +
         '<details class="qa-more"><summary>어디에 쓰나요?</summary><div class="qa-det"><div><b>받는 것</b><span>휴대폰 번호</span></div><div><b>쓰는 곳</b><span>교적 연락처를 고치는 데만 쓰고, 다른 곳에는 알리지 않아요.</span></div><div><b>보관</b><span>' + PHONE_KEEP + '</span></div><div><b>동의</b><span>동의하지 않으실 수 있고, 그래도 출석은 돼요.</span></div></div></details></div>' +
         '<div class="qa-msg" id="askph" hidden>휴대폰 번호를 넣어 주시면 교적 연락처를 바로 고쳐 드릴 수 있어요. 번호를 넣고 동의 칸을 눌러 주세요.</div>' +
-        '<button class="qa-go" id="go" disabled>출석하기</button>' +
+        '<button class="qa-go" id="go">출석하기</button>' +
         '<div class="qa-tip">어려우시면<br>봉사자에게 말씀해 주세요.</div>');
       var go = document.getElementById('go'), whoEl = document.getElementById('who'), sw = document.getElementById('sw');
       function el(id) { return document.getElementById(id); }
       function bd() { var b = el('pbirth'); return b ? b.value.replace(/\D/g, '') : ''; }
       function upd() {
         var nm = el('pname') ? el('pname').value.trim() : '';
-        go.disabled = !(nm && (mode === 'nb' ? bd().length === 8 : pid));
+        go.disabled = false; el('fmsg').hidden = true;
         if (asked) go.textContent = el('pphone').value.replace(/\D/g, '') ? '출석하기' : '번호 없이 출석하기';
       }
       function got(t) {
@@ -682,7 +682,7 @@
             el('dupw').innerHTML = ''; upd();
           };
           el('pbirth').onkeydown = function (e) { if (e.key === 'Enter' && !go.disabled) go.click(); };
-          if (sw) sw.textContent = '이름표 바코드로 찾기';
+          if (sw) { sw.textContent = '이름표 바코드로 찾기'; sw.className = 'qa-sw'; }
         } else {
           whoEl.innerHTML = '<div class="qa-vf" id="vf"></div><div class="qa-ok" id="okid" hidden>✓ 이름표를 읽었어요</div>' +
             '<label class="qa-photo" id="phl" hidden>카메라가 안 켜지면 <u>이름표 사진 찍기</u><input type="file" accept="image/*" capture="environment" id="ph" hidden></label>' +
@@ -692,7 +692,7 @@
             var f = e.target.files && e.target.files[0]; if (!f) return;
             readImageFile(f).then(got, function () { toast('bad', '바코드를 못 읽었어요', '이름표를 밝은 곳에서 크게 찍어 주세요'); });
           };
-          if (sw) sw.textContent = '이름·생년월일로 찾기';
+          if (sw) { sw.textContent = '← 바코드 끄고 이름·생년월일로 찾기'; sw.className = 'qa-sw big'; }
         }
         el('pname').value = keepName;
         el('pname').oninput = function () { if (el('dupw')) el('dupw').innerHTML = ''; upd(); };
@@ -708,14 +708,18 @@
         return api('findMe', { name: nm, birth: bd() }).then(function (r) {
           var w = el('dupw');
           if (r.ids.length === 1) { pid = r.ids[0]; bap = r.bap[0] || ''; return true; }
-          if (!r.ids.length) w.innerHTML = '<div class="qa-warn">명단에서 찾지 못했어요.<br>이름과 생년월일을 다시 확인해 주세요.</div>';
+          if (!r.ids.length) w.innerHTML = '<div class="qa-warn">명단에서 찾지 못했어요.<br>이름과 생년월일을 다시 확인해 주세요.<br>계속 안 되면 봉사자에게 말씀해 주세요.</div>';
           else { w.innerHTML = '<div class="qa-warn">이름과 생년월일이 같은 분이 계세요.<br>이름표 바코드를 찍어 주시거나<br>봉사자에게 말씀해 주세요.</div><button class="qa-go" id="totag">이름표 찍기</button>'; el('totag').onclick = function () { show('tag'); }; }
           w.scrollIntoView({ behavior: 'smooth', block: 'center' });
           return false;
         });
       }
+      function need(msg, focusId) { var f = el('fmsg'); f.textContent = msg; f.hidden = false; f.scrollIntoView({ behavior: 'smooth', block: 'center' }); if (focusId && el(focusId)) el(focusId).focus(); }
       go.onclick = function () {
-        var nm = el('pname').value.trim(); if (!nm) return;
+        var nm = el('pname').value.trim();
+        if (mode === 'tag' && !pid) return need('이름표 바코드를 먼저 찍어 주세요. 바코드가 없으면 아래 버튼으로 이름·생년월일로 찾아 주세요.');
+        if (!nm) return need('이름을 넣어 주세요.', 'pname');
+        if (mode === 'nb' && bd().length !== 8) return need('생년월일 8자리를 넣어 주세요. (예: 1985 03 14)', 'pbirth');
         var ph = el('pphone').value.replace(/\D/g, ''), okc = el('pok').checked;
         if (ph && !okc) return toast('bad', '동의 칸을 눌러 주세요', '연락처 없이 출석하시려면 번호 칸을 비워 주세요');
         if (ph && !/^01\d{8,9}$/.test(ph)) return toast('bad', '휴대폰 번호를 확인해 주세요', '예: 010-1234-5678');
@@ -723,8 +727,10 @@
           asked = true; el('askph').hidden = false; go.textContent = '번호 없이 출석하기';
           el('phc').scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(function () { el('pphone').focus(); }, 400); return;
         }
+        if (navigator.onLine === false) return need('인터넷이 끊겼어요. 와이파이나 데이터를 켠 뒤 다시 눌러 주세요.');
         go.disabled = true; go.textContent = '확인하는 중…';
-        find(nm).then(function (ok) {
+        var slow = new Promise(function (_, rej) { setTimeout(function () { rej(new Error('net')); }, 15000); });
+        Promise.race([find(nm), slow]).then(function (ok) {
           if (!ok) return reset();
           return api('verifyMe', { personId: pid, name: nm }).then(function () {
             return mode === 'tag' ? api('bapOf', { personId: pid, name: nm }).then(function (r) { bap = r.bap; }, function () {}) : null;
@@ -735,8 +741,9 @@
           });
         }).catch(function (e) {
           reset();
+          if (navigator.onLine === false || (e && e.message === 'net') || /offline|network|unavailable/i.test((e && (e.code || e.message)) || '')) return need('인터넷이 약하거나 끊겼어요. 와이파이나 데이터를 확인하고 다시 눌러 주세요.');
           if (mode === 'nb' && el('dupw')) { el('dupw').innerHTML = '<div class="qa-warn">확인이 안 됐어요.<br>봉사자에게 말씀해 주세요.</div>'; return; }
-          toast('bad', '확인이 안 돼요', e.message);
+          need('확인이 안 됐어요. 이름을 이름표와 똑같이 넣으셨는지 봐 주시고, 그래도 안 되면 봉사자에게 말씀해 주세요.'); try { console.warn('verify', e && (e.code || e.message)); } catch (_) {}
         });
       };
     }
@@ -1074,6 +1081,8 @@
         (TRACK || DEMO ? '' : '<div class="card no-y" id="lockCard"></div>') +
         '<div class="card no-y" id="rosterCard"><h2>신자 명단 올리기 <small>지금 ' + fmt(b.roster.length) + '명</small></h2>' +
         '<div class="note">엑셀(.xlsx)이나 CSV 파일을 올리면 <b>새 신자는 더해지고, 같은 번호는 엑셀 내용으로 고쳐져요.</b> 엑셀에 없는 기존 신자는 지워지지 않고 그대로 남아요. 명단을 올리려면 보안 번호가 한 번 더 필요해요. 첫 줄에 <b>개인번호 · 이름 · 구역</b> 제목이 있으면 자동으로 찾아요.</div>' +
+        (st.fdOn ? '<div class="note ok">✓ 신자 QR의 <b>이름·생년월일로 찾기</b>가 켜져 있어요.</div>'
+          : '<div class="note warn fdwarn"><b>명찰 없이 이름·생년월일로 찾기: 아직 꺼져 있어요</b><br>교적 원본 엑셀(생년월일 칸이 있는 \'봉헌금 양식바코드 출력 목록.xls\')을 아래에 올리면 바로 켜져요. 그 전에는 신자 QR에서 명찰 바코드로만 확인해요.</div>') +
         '<input type="file" id="file" accept=".xlsx,.xls,.csv" class="inp"><div id="preview"></div></div>' +
 
         (TRACK || DEMO ? '' : '<div class="card no-y" id="phoneCard"><h2>신자 연락처 <small>교적 고치기용</small></h2><div class="note">QR 출석 처음 본인 확인 때 <b>동의하고 남긴 휴대폰 번호</b>예요. 관리자 + 보안 번호로만 볼 수 있어요. 교적에 옮긴 뒤에는 <b>모두 지우기</b>를 눌러 주세요(신자분들께 그렇게 안내돼 있어요).</div>' +
@@ -1238,7 +1247,7 @@
             var btn = this; btn.disabled = true; btn.textContent = '올리는 중… 창을 닫지 마세요';
             withSec(function () { return api('saveRoster', codeReq({ rows: parsed.rows, has: parsed.has })); }, '신자 명단을 올리려면 관리자들끼리 정한 보안 번호가 한 번 더 필요해요.').then(function (r) {
               state.boot = null;
-              toast('', '성공: 명단 저장됨 (전체 ' + fmt(r.total) + '명)', '새로 ' + r.added + '명 · 고침 ' + r.changed + '명 · 엑셀에 없어 그대로 둔 기존 신자 ' + r.kept + '명' + (r.duplicates.length ? ' · 중복 번호 ' + r.duplicates.length + '개는 뺐어요' : ''), 8000);
+              toast('', '성공: 명단 저장됨 (전체 ' + fmt(r.total) + '명)', '새로 ' + r.added + '명 · 고침 ' + r.changed + '명 · 엑셀에 없어 그대로 둔 기존 신자 ' + r.kept + '명' + (r.duplicates.length ? ' · 중복 번호 ' + r.duplicates.length + '개는 뺐어요' : '') + (r.fdOn ? ' · 이름·생년월일로 찾기 켜짐' : ''), 8000);
               viewAdmin();
             }).catch(function (e2) { btn.disabled = false; btn.textContent = '이 명단 올리기 (더하고 고치기만)'; toast('bad', '실패: 명단 저장 안 됨', e2.message, 6000); });
           };
