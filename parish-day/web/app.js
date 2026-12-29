@@ -199,7 +199,10 @@
   function withSec(fn, why) {
     return fn().catch(function (e) {
       if (!e || !e.needSec) throw e;
-      return askSec(why).then(fn);
+      return askSec(why).then(fn).catch(function (e2) {
+        if (e2 && e2.needSec) e2.message = '보안 번호가 맞지 않거나 확인이 풀렸어요. 정해 두신 보안 번호(숫자 6~8자리)를 다시 넣어 주세요.';
+        throw e2;
+      });
     });
   }
   var actx = null;

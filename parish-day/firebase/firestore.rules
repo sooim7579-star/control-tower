@@ -51,7 +51,7 @@ service cloud.firestore {
       allow create, update: if signedIn()
         && request.resource.data.keys().hasOnly(['n', 'at'])
         && request.resource.data.at == request.time && request.resource.data.n is int
-        && ((request.resource.data.n == 0 && (isAdmin() || secOk()))
+        && ((request.resource.data.n == 0 && secOk())   // 12/29: 관리자라도 맞는 보안 번호일 때만 0으로(틀린 번호가 '맞음'으로 보이던 문제)
             || (request.resource.data.n == 1 && (resource == null || resource.data.at < request.time - duration.value(10, 'm')))
             || (resource != null && resource.data.n < 5 && request.resource.data.n == resource.data.n + 1));
       allow delete: if false;
