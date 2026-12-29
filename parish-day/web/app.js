@@ -477,6 +477,7 @@
         el.innerHTML = '<div class="bk">' + esc(last.head) + '</div><div class="bn">' + esc(last.name) + '</div>' +
           (last.zone ? '<div class="bz">' + esc(last.zone) + '</div>' : '') + '<div class="bs">' + esc(last.sub) + '</div>' +
           (last.pts ? '<div class="bp">' + esc(last.pts) + '</div>' : '');
+        fitLine(el.querySelector('.bn'), 30, last.pts ? 200 : 0);
       }
       function renderRecent() {
         var el = document.getElementById('recent');
@@ -508,16 +509,17 @@
         api('check', codeReq({ pid: p.id, personId: personId, method: method })).then(function (r) {
           busy = false;
           beep(!r.already);
+          var dn = r.person.name + (r.person.bap ? ' ' + r.person.bap : '');   // 이름 + 세례명
           var sub = r.already ? (r.program.repeat ? '오늘 이미 ' : '이미 ') + r.program.name + ' 출석했어요'
             : r.queued ? '+' + r.program.points + '점 · 접수됨 (신호가 잡히면 저절로 저장돼요)'
             : '+' + r.program.points + '점' + (r.progress ? ' · 누적 ' + r.progress.points + '점 · 프로그램 ' + r.progress.done + '/' + r.progress.total : '');
           if (!r.already && r.program.coupon) sub += ' · 🎟 ' + (r.program.couponText || '쿠폰') + ' 드려 주세요';
-          toast(r.already ? 'dup' : (r.program.coupon ? 'cpn' : ''), r.person.name + ' · ' + r.person.zone, sub, r.program.coupon && !r.already ? 4500 : undefined);
+          toast(r.already ? 'dup' : (r.program.coupon ? 'cpn' : ''), dn + ' · ' + r.person.zone, sub, r.program.coupon && !r.already ? 4500 : undefined);
           var pz = byId[r.person.id] || {}, zb = (r.person.zone || pz.zone || '') + (pz.ban ? ' ' + pz.ban : ''), d = new Date();
           var at = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
-          recent.unshift({ id: r.person.id, name: r.person.name, zone: zb, pid: p.id, prog: p.name, points: r.program.points, already: r.already, at: at });
-          last = r.already ? { kind: 'dup', head: '이미 출석했어요', name: r.person.name, zone: zb, sub: sub }
-            : { kind: r.program.coupon ? 'cpn' : 'ok', head: '출석 완료', name: r.person.name, zone: zb, sub: r.progress ? '누적 ' + r.progress.points + '점 · 프로그램 ' + r.progress.done + '/' + r.progress.total + (r.program.coupon ? ' · 🎟 ' + (r.program.couponText || '쿠폰') : '') : (r.queued ? '접수됨 · 신호가 잡히면 저장돼요' : ''), pts: '+' + r.program.points + '점' };
+          recent.unshift({ id: r.person.id, name: dn, zone: zb, pid: p.id, prog: p.name, points: r.program.points, already: r.already, at: at });
+          last = r.already ? { kind: 'dup', head: '이미 출석했어요', name: dn, zone: zb, sub: sub }
+            : { kind: r.program.coupon ? 'cpn' : 'ok', head: '출석 완료', name: dn, zone: zb, sub: r.progress ? '누적 ' + r.progress.points + '점 · 프로그램 ' + r.progress.done + '/' + r.progress.total + (r.program.coupon ? ' · 🎟 ' + (r.program.couponText || '쿠폰') : '') : (r.queued ? '접수됨 · 신호가 잡히면 저장돼요' : ''), pts: '+' + r.program.points + '점' };
           renderRecent(); renderBig();
         }).catch(function (e) { busy = false; beep(false); toast('bad', '체크 안 됨', e.message, 3500); last = { kind: 'bad', head: '체크 안 됨', name: personId, zone: '', sub: e.message }; renderBig(); });
       }
@@ -597,6 +599,17 @@
   // 처음 한 번: 내 이름표 바코드를 폰으로 찍고 이름을 넣음 → 이 폰이 기억. 다음부터는 QR만 찍으면 '출석 완료'.
   // 점수·순위는 보여 주지 않음. 날짜 있는 행사는 그 날에만(보안 규칙도 같은 검사).
   var PHONE_KEEP = '교적 정리가 끝나면 이 앱에서는 지워요.';
+  // 긴 이름도 한 줄에: 넘치면 글자를 조금씩 줄임(최소 minPx). reserve = 오른쪽에 비워 둘 너비
+  function fitLine(el, minPx, reserve) {
+    if (!el) return;
+    var par = el.parentNode, cs = getComputedStyle(par), d0 = el.style.display;
+    var w = par.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - (reserve || 0) - 4;
+    el.style.fontSize = ''; el.style.whiteSpace = 'nowrap'; el.style.display = 'inline-block';
+    var f = parseFloat(getComputedStyle(el).fontSize) || 40;
+    while (el.offsetWidth > w && f > minPx) { f -= 1; el.style.fontSize = f + 'px'; }
+    if (el.offsetWidth > w) el.style.whiteSpace = 'normal';
+    el.style.display = d0;
+  }
   function viewMe(params) {
     var tok = params.p || '';
     function korDate(d) { if (!d) return ''; var m = d.split('-').map(Number), w = new Date(Date.UTC(m[0], m[1] - 1, m[2])).getUTCDay(); return m[1] + '월 ' + m[2] + '일 (' + '일월화수목금토'.charAt(w) + ')'; }
@@ -617,7 +630,10 @@
       if (info.ready === false) return page(info, '<div class="qa-st warn"><div class="qa-ic o">!</div><h2>QR 출석을<br>준비하고 있어요</h2><div class="qa-pg">오늘은 봉사자에게<br>이름표를 보여 주세요.</div></div>');
       if (pr.date && !pr.repeat && info.today && pr.date !== info.today) return notToday(info);
       var me = LS.get('me', null);
-      if (me && me.id && me.name) return submit(me.id, me.name, info);
+      if (me && me.id && me.name) {
+        if (me.bap) return submit(me.id, me.name, info, me.bap);
+        return api('bapOf', { personId: me.id, name: me.name }).then(function (r) { if (r.bap) { me.bap = r.bap; LS.set('me', me); } return r.bap; }, function () { return ''; }).then(function (b) { submit(me.id, me.name, info, b); });
+      }
       form(info);
     }).catch(function (e) { msgPage('출석할 수 없어요', esc(e.message)); });
 
@@ -625,60 +641,114 @@
       page(info, '<div class="qa-st warn"><div class="qa-ic o">!</div><h2>오늘은 출석이<br>안 돼요</h2><div class="qa-pg">이 QR은 <b>' + korDate(info.program.date) + '</b><br>행사 날에만 찍혀요.</div></div><div class="qa-tip">행사장에 오셔서 찍어 주세요.</div>');
     }
     function form(info, msg) {
-      var pid = '', asked = false;
+      var pid = '', bap = '', asked = false, mode = info.fd ? 'nb' : 'tag', keepName = '';
       page(info, (msg ? '<div class="qa-msg">' + esc(msg) + '</div>' : '') +
-        '<div class="qa-sc"><div class="qa-sn"><i>1</i>내 이름표를 찍어요</div><div class="qa-vf" id="vf"></div><div class="qa-ok" id="okid" hidden>✓ 이름표를 읽었어요</div>' +
-        '<label class="qa-photo" id="phl" hidden>카메라가 안 켜지면 <u>이름표 사진 찍기</u><input type="file" accept="image/*" capture="environment" id="ph" hidden></label></div>' +
-        '<div class="qa-sc"><div class="qa-sn"><i>2</i>이름을 넣어요</div><input class="qa-in" id="pname" autocomplete="name" placeholder="이름"></div>' +
-        '<div class="qa-sc" id="phc"><div class="qa-sn"><i>3</i>휴대폰 번호를 넣어 주세요</div><div class="qa-ps">성당 교적의 연락처를<br>새로 고쳐 드릴게요.<br>소식이 빠짐없이 닿도록<br>꼭 부탁드려요.</div>' +
+        '<div class="qa-first">처음 한 번만 확인하시면<br><b>다음 행사부터는 <span>QR만 찍으면 돼요</span></b></div>' +
+        '<div class="qa-sc qa-me"><div class="qa-sn"><i>1</i>나를 확인해요</div><div id="who"></div>' +
+        (info.fd ? '<a href="#" class="qa-sw" id="sw"></a>' : '') + '</div>' +
+        '<div class="qa-sc" id="phc"><div class="qa-sn"><i>2</i>휴대폰 번호를 넣어 주세요</div><div class="qa-ps">성당 교적의 연락처를<br>새로 고쳐 드릴게요.<br>소식이 빠짐없이 닿도록<br>꼭 부탁드려요.</div>' +
         '<input class="qa-in" id="pphone" type="tel" inputmode="tel" autocomplete="tel" placeholder="휴대폰 번호">' +
         '<label class="qa-ck"><input type="checkbox" id="pok"><i></i><span>네, 제 연락처를 교적에 고쳐 주세요<small>개인정보 수집·이용 동의</small></span></label>' +
         '<details class="qa-more"><summary>어디에 쓰나요?</summary><div class="qa-det"><div><b>받는 것</b><span>휴대폰 번호</span></div><div><b>쓰는 곳</b><span>교적 연락처를 고치는 데만 쓰고, 다른 곳에는 알리지 않아요.</span></div><div><b>보관</b><span>' + PHONE_KEEP + '</span></div><div><b>동의</b><span>동의하지 않으실 수 있고, 그래도 출석은 돼요.</span></div></div></details></div>' +
         '<div class="qa-msg" id="askph" hidden>휴대폰 번호를 넣어 주시면 교적 연락처를 바로 고쳐 드릴 수 있어요. 번호를 넣고 동의 칸을 눌러 주세요.</div>' +
         '<button class="qa-go" id="go" disabled>출석하기</button>' +
-        '<div class="qa-tip">이름표가 없으면<br>봉사자에게 말씀해 주세요.</div>');
-      var vf = document.getElementById('vf'), okid = document.getElementById('okid'), go = document.getElementById('go'), nmI = document.getElementById('pname');
-      function upd() { go.disabled = !(pid && nmI.value.trim()); if (asked) go.textContent = document.getElementById('pphone').value.replace(/\D/g, '') ? '출석하기' : '번호 없이 출석하기'; }
+        '<div class="qa-tip">어려우시면<br>봉사자에게 말씀해 주세요.</div>');
+      var go = document.getElementById('go'), whoEl = document.getElementById('who'), sw = document.getElementById('sw');
+      function el(id) { return document.getElementById(id); }
+      function bd() { var b = el('pbirth'); return b ? b.value.replace(/\D/g, '') : ''; }
+      function upd() {
+        var nm = el('pname') ? el('pname').value.trim() : '';
+        go.disabled = !(nm && (mode === 'nb' ? bd().length === 8 : pid));
+        if (asked) go.textContent = el('pphone').value.replace(/\D/g, '') ? '출석하기' : '번호 없이 출석하기';
+      }
       function got(t) {
         var k = PD.personKey(t);
         if (!/^\d{5,}$/.test(k)) { toast('bad', '이름표 바코드를 찍어 주세요', '행사 QR이 아니라 내 이름표예요'); return; }
-        pid = k; stopScanner(); vf.hidden = true; okid.hidden = false; document.getElementById('phl').hidden = true; beep(true); upd(); nmI.focus();
+        pid = k; stopScanner(); el('vf').hidden = true; el('okid').hidden = false; el('phl').hidden = true; beep(true); upd(); el('pname').focus();
       }
-      nmI.oninput = upd; document.getElementById('pphone').oninput = upd;
-      nmI.onkeydown = function (e) { if (e.key === 'Enter' && !go.disabled) go.click(); };
-      fastScanner(vf, got).catch(function () { vf.innerHTML = '<div class="qa-vfmsg">카메라를 켤 수 없어요</div>'; document.getElementById('phl').hidden = false; });
-      document.getElementById('ph').onchange = function (e) {
-        var f = e.target.files && e.target.files[0]; if (!f) return;
-        readImageFile(f).then(got, function () { toast('bad', '바코드를 못 읽었어요', '이름표를 밝은 곳에서 크게 찍어 주세요'); });
-      };
+      function show(m) {
+        if (el('pname')) keepName = el('pname').value;
+        stopScanner(); mode = m; pid = ''; bap = '';
+        if (m === 'nb') {
+          whoEl.innerHTML = '<label class="qa-lb" for="pname">이름</label><input class="qa-in" id="pname" autocomplete="name" placeholder="이름">' +
+            '<label class="qa-lb" for="pbirth">생년월일</label><input class="qa-in" id="pbirth" inputmode="numeric" autocomplete="bday" placeholder="예: 1985 . 03 . 14" maxlength="16">' +
+            '<div class="qa-note">생년월일은 본인을 찾는 데만 쓰고 저장하지 않아요.</div><div id="dupw"></div>';
+          el('pbirth').oninput = function () {
+            var d = this.value.replace(/\D/g, '').slice(0, 8);
+            this.value = d.length > 6 ? d.slice(0, 4) + ' . ' + d.slice(4, 6) + ' . ' + d.slice(6) : d.length > 4 ? d.slice(0, 4) + ' . ' + d.slice(4) : d;
+            el('dupw').innerHTML = ''; upd();
+          };
+          el('pbirth').onkeydown = function (e) { if (e.key === 'Enter' && !go.disabled) go.click(); };
+          if (sw) sw.textContent = '이름표 바코드로 찾기';
+        } else {
+          whoEl.innerHTML = '<div class="qa-vf" id="vf"></div><div class="qa-ok" id="okid" hidden>✓ 이름표를 읽었어요</div>' +
+            '<label class="qa-photo" id="phl" hidden>카메라가 안 켜지면 <u>이름표 사진 찍기</u><input type="file" accept="image/*" capture="environment" id="ph" hidden></label>' +
+            '<label class="qa-lb" for="pname">이름</label><input class="qa-in" id="pname" autocomplete="name" placeholder="이름">';
+          fastScanner(el('vf'), got).catch(function () { el('vf').innerHTML = '<div class="qa-vfmsg">카메라를 켤 수 없어요</div>'; el('phl').hidden = false; });
+          el('ph').onchange = function (e) {
+            var f = e.target.files && e.target.files[0]; if (!f) return;
+            readImageFile(f).then(got, function () { toast('bad', '바코드를 못 읽었어요', '이름표를 밝은 곳에서 크게 찍어 주세요'); });
+          };
+          if (sw) sw.textContent = '이름·생년월일로 찾기';
+        }
+        el('pname').value = keepName;
+        el('pname').oninput = function () { if (el('dupw')) el('dupw').innerHTML = ''; upd(); };
+        el('pname').onkeydown = function (e) { if (e.key === 'Enter') { if (mode === 'nb' && el('pbirth') && bd().length < 8) el('pbirth').focus(); else if (!go.disabled) go.click(); } };
+        upd();
+      }
+      if (sw) sw.onclick = function (e) { e.preventDefault(); show(mode === 'nb' ? 'tag' : 'nb'); };
+      el('pphone').oninput = upd;
+      show(mode);
+      function reset() { go.disabled = false; go.textContent = asked && !el('pphone').value.replace(/\D/g, '') ? '번호 없이 출석하기' : '출석하기'; }
+      function find(nm) {   // 이름·생년월일 → 개인번호 한 분
+        if (mode !== 'nb') return Promise.resolve(true);
+        return api('findMe', { name: nm, birth: bd() }).then(function (r) {
+          var w = el('dupw');
+          if (r.ids.length === 1) { pid = r.ids[0]; bap = r.bap[0] || ''; return true; }
+          if (!r.ids.length) w.innerHTML = '<div class="qa-warn">명단에서 찾지 못했어요.<br>이름과 생년월일을 다시 확인해 주세요.</div>';
+          else { w.innerHTML = '<div class="qa-warn">이름과 생년월일이 같은 분이 계세요.<br>이름표 바코드를 찍어 주시거나<br>봉사자에게 말씀해 주세요.</div><button class="qa-go" id="totag">이름표 찍기</button>'; el('totag').onclick = function () { show('tag'); }; }
+          w.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          return false;
+        });
+      }
       go.onclick = function () {
-        var nm = nmI.value.trim(); if (!pid || !nm) return;
-        var ph = document.getElementById('pphone').value.replace(/\D/g, ''), okc = document.getElementById('pok').checked;
+        var nm = el('pname').value.trim(); if (!nm) return;
+        var ph = el('pphone').value.replace(/\D/g, ''), okc = el('pok').checked;
         if (ph && !okc) return toast('bad', '동의 칸을 눌러 주세요', '연락처 없이 출석하시려면 번호 칸을 비워 주세요');
         if (ph && !/^01\d{8,9}$/.test(ph)) return toast('bad', '휴대폰 번호를 확인해 주세요', '예: 010-1234-5678');
         if (!ph && !asked) {   // 번호 없이 누르면 한 번만 부드럽게 다시 부탁(그래도 누르면 출석은 됨)
-          asked = true; var ak = document.getElementById('askph'); ak.hidden = false; go.textContent = '번호 없이 출석하기';
-          document.getElementById('phc').scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(function () { document.getElementById('pphone').focus(); }, 400); return;
+          asked = true; el('askph').hidden = false; go.textContent = '번호 없이 출석하기';
+          el('phc').scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(function () { el('pphone').focus(); }, 400); return;
         }
         go.disabled = true; go.textContent = '확인하는 중…';
-        api('verifyMe', { personId: pid, name: nm }).then(function () {
-          LS.set('me', { id: pid, name: nm });
-          var p = ph && okc ? api('savePhone', { personId: pid, name: nm, phone: ph, consent: true }).catch(function () { toast('bad', '연락처는 저장하지 못했어요', '출석은 그대로 해 드릴게요'); }) : Promise.resolve();
-          return p.then(function () { submit(pid, nm, info); });
-        }, function (e) { go.disabled = false; go.textContent = '출석하기'; toast('bad', '확인이 안 돼요', e.message); });
+        find(nm).then(function (ok) {
+          if (!ok) return reset();
+          return api('verifyMe', { personId: pid, name: nm }).then(function () {
+            return mode === 'tag' ? api('bapOf', { personId: pid, name: nm }).then(function (r) { bap = r.bap; }, function () {}) : null;
+          }).then(function () {
+            LS.set('me', bap ? { id: pid, name: nm, bap: bap } : { id: pid, name: nm });
+            var p = ph && okc ? api('savePhone', { personId: pid, name: nm, phone: ph, consent: true }).catch(function () { toast('bad', '연락처는 저장하지 못했어요', '출석은 그대로 해 드릴게요'); }) : Promise.resolve();
+            return p.then(function () { submit(pid, nm, info, bap); });
+          });
+        }).catch(function (e) {
+          reset();
+          if (mode === 'nb' && el('dupw')) { el('dupw').innerHTML = '<div class="qa-warn">확인이 안 됐어요.<br>봉사자에게 말씀해 주세요.</div>'; return; }
+          toast('bad', '확인이 안 돼요', e.message);
+        });
       };
     }
-    function submit(id, nm, info) {
+    function submit(id, nm, info, bap) {
       stopScanner();
       api('self', { token: tok, personId: id, name: nm }).then(function (r) {
         if (r.check) r = { already: r.check.already, queued: r.check.queued };   // 체험 모드
-        var key = 'qa_' + tok + '_' + id, nameH = '<div class="qa-who">' + esc(nm) + ' <small>님</small></div>';
+        var key = 'qa_' + tok + '_' + id, nameH = '<div class="qa-who">' + esc(nm) + (bap ? ' <span class="qa-bp">' + esc(bap) + '</span>' : '') + ' <small>님</small></div>';
         if (!r.already) { LS.set(key, Date.now()); beep(true); }
         var at = LS.get(key, 0);
         if (r.already) page(info, '<div class="qa-st"><div class="qa-ic y">✓</div><h2>이미 출석했어요</h2>' + nameH + '<div class="qa-pg">' + (at ? hm(at) + '에 출석했어요' : '이 행사에 출석돼 있어요') + '</div></div><div class="qa-tip">한 번만 인정돼요.<br>따로 하실 일은 없어요.</div>');
         else page(info, '<div class="qa-st"><div class="qa-ic g">✓</div><h2>출석 완료</h2>' + nameH + '<div class="qa-pg">' + hm(at) + '</div></div>' +
           (r.queued ? '<div class="qa-msg">신호가 약해서 폰에 접수해 두었어요. 인터넷이 잡히면 저절로 저장돼요.</div>' : '') +
           '<div class="qa-tip">다음 행사에서도<br>QR만 찍으면 돼요.<br><a href="#" id="other">내가 아니에요</a></div>');
+        fitLine(document.querySelector('.qa-who'), 18);
         var o = document.getElementById('other');
         if (o) o.onclick = function (e) { e.preventDefault(); LS.del('me'); form(info); };
       }).catch(function (e) {
@@ -1153,35 +1223,49 @@
           var wb = window.XLSX.read(buf, { type: 'array' });
           var ws = wb.Sheets[wb.SheetNames[0]];
           var rows = window.XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: '' });
-          var parsed = parseRoster(rows);
+          var parsed = parseRoster(rows, window.XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' }));
           if (!parsed.rows.length) { pv.innerHTML = '<div class="note warn">개인번호·이름 칸을 찾지 못했어요. 첫 줄 제목을 "개인번호, 이름, 구역"으로 해 주세요.</div>'; return; }
           var uq = {}; parsed.rows.forEach(function (r) { uq[r.id] = 1; });
           pv.innerHTML = '<div class="note">' + Object.keys(uq).length + '명을 찾았어요 (칸: ' + esc(parsed.cols) + ').' + ' 미리보기:</div>' +
-            parsed.rows.slice(0, 5).map(function (r) { return '<div class="it"><b>' + esc(r.name) + '</b><span class="muted">' + esc(r.zone) + (r.ban ? ' ' + esc(r.ban) : '') + (r.groups ? ' · 단체 ' + esc(r.groups) : '') + ' · ' + esc(r.id) + '</span></div>'; }).join('') +
+            parsed.rows.slice(0, 5).map(function (r) { return '<div class="it"><b>' + esc(r.name) + (r.bap ? ' ' + esc(r.bap) : '') + '</b><span class="muted">' + esc(r.zone) + (r.ban ? ' ' + esc(r.ban) : '') + (r.groups ? ' · 단체 ' + esc(r.groups) : '') + ' · ' + esc(r.id) + '</span></div>'; }).join('') +
             (parsed.has.groups ? '<div class="note">단체 칸이 있어요. 한 분이 여러 단체면 쉼표로 나누거나 줄을 나눠 적어도 돼요.' + (parsed.has.zone ? '' : ' 구역 칸이 없으니 지금 구역은 그대로 둬요.') + '</div>' : '') +
+            (parsed.has.birth ? '<div class="note">생년월일 칸이 있어요. 생년월일은 앱에 저장하지 않고, 신자가 <b>이름·생년월일로 본인을 찾는 열쇠</b>만 만들어요. 올리는 데 1~2분 걸릴 수 있어요.</div>' : '') +
             '<button class="btn" id="up">이 명단 올리기 (더하고 고치기만)</button>';
           document.getElementById('up').onclick = function () {
-            var btn = this; btn.disabled = true;
+            var btn = this; btn.disabled = true; btn.textContent = '올리는 중… 창을 닫지 마세요';
             withSec(function () { return api('saveRoster', codeReq({ rows: parsed.rows, has: parsed.has })); }, '신자 명단을 올리려면 관리자들끼리 정한 보안 번호가 한 번 더 필요해요.').then(function (r) {
               state.boot = null;
               toast('', '성공: 명단 저장됨 (전체 ' + fmt(r.total) + '명)', '새로 ' + r.added + '명 · 고침 ' + r.changed + '명 · 엑셀에 없어 그대로 둔 기존 신자 ' + r.kept + '명' + (r.duplicates.length ? ' · 중복 번호 ' + r.duplicates.length + '개는 뺐어요' : ''), 8000);
               viewAdmin();
-            }).catch(function (e2) { btn.disabled = false; toast('bad', '실패: 명단 저장 안 됨', e2.message, 6000); });
+            }).catch(function (e2) { btn.disabled = false; btn.textContent = '이 명단 올리기 (더하고 고치기만)'; toast('bad', '실패: 명단 저장 안 됨', e2.message, 6000); });
           };
         }).catch(function (e2) { pv.innerHTML = '<div class="note warn">파일을 읽지 못했어요: ' + esc(e2.message) + '</div>'; });
       };
     }
   }
-  function parseRoster(rows) {
+  // 생년월일 칸 → '19850314'(엑셀 날짜·글자 모두). 저장하지 않고 찾기 열쇠를 만들 때만 씀
+  function birthOf(v) {
+    if (v == null || v === '') return '';
+    var d = null;
+    if (v instanceof Date) d = v;
+    else if (typeof v === 'number' && v > 300 && v < 80000) d = new Date(Math.round((v - 25569) * 864e5));
+    if (d) return d.getUTCFullYear() + ('0' + (d.getUTCMonth() + 1)).slice(-2) + ('0' + d.getUTCDate()).slice(-2);
+    var s2 = String(v).trim(), m = s2.match(/^(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);
+    if (m) return m[1] + ('0' + m[2]).slice(-2) + ('0' + m[3]).slice(-2);
+    s2 = s2.replace(/\D/g, ''); return /^(19|20)\d{6}$/.test(s2) ? s2 : '';
+  }
+  function parseRoster(rows, raw) {
     // 제목 줄을 찾아 개인번호(바코드)·이름·구역 칸을 고름. 구역 칸이 없고 교적번호(0101-01-001)가 있으면
     // 교적번호 앞 네 자리(지역 2자리 + 구역 2자리)로 구역을 만듦. 지역이 하나뿐이면 'N구역', 여럿이면 'N지역 N구역'.
     var hi = -1, ci = null;
-    function blank() { return { id: -1, name: -1, zone: -1, gj: -1, ban: -1, grp: -1 }; }
+    function blank() { return { id: -1, name: -1, zone: -1, gj: -1, ban: -1, grp: -1, bap: -1, bd: -1 }; }
     for (var r = 0; r < Math.min(rows.length, 10) && hi < 0; r++) {
       var row = (rows[r] || []).map(function (x) { return String(x == null ? '' : x).replace(/\s+/g, ''); });
       ci = blank();
       row.forEach(function (h, i) {
-        if (ci.grp < 0 && /단체/.test(h)) ci.grp = i;
+        if (ci.bap < 0 && /세례명/.test(h)) ci.bap = i;
+        else if (ci.bd < 0 && /(생년월일|생일)/.test(h)) ci.bd = i;
+        else if (ci.grp < 0 && /단체/.test(h)) ci.grp = i;
         else if (ci.gj < 0 && /교적번호/.test(h)) ci.gj = i;
         else if (ci.id < 0 && /(개인번호|바코드|번호|ID|아이디)/i.test(h)) ci.id = i;
         else if (ci.name < 0 && /^(이름|성명|성함)/.test(h)) ci.name = i;
@@ -1191,7 +1275,7 @@
       if (ci.id < 0 && ci.gj >= 0) { ci.id = ci.gj; ci.gj = -1; }
       if (ci.id >= 0 && ci.name >= 0) hi = r;
     }
-    if (hi < 0) { ci = { id: 0, name: 1, zone: 2, gj: -1, ban: -1, grp: -1 }; }
+    if (hi < 0) { ci = { id: 0, name: 1, zone: 2, gj: -1, ban: -1, grp: -1, bap: -1, bd: -1 }; }
     function cell(rr, k) { return k >= 0 && rr[k] != null ? String(rr[k]).trim() : ''; }
     var out = [], regions = {};
     for (var j = hi + 1; j < rows.length; j++) {
@@ -1206,15 +1290,15 @@
       }
       if (ban && /^\d+$/.test(ban)) ban = Number(ban) + '반';
       if (!ban && g && (m = g.match(/^\d{4}-?(\d{1,3})-/))) ban = Number(m[1]) + '반';   // 교적번호 0101-03-001 → 3반
-      out.push({ id: id, name: nm, zone: zone, ban: ban, groups: ci.grp >= 0 ? cell(rr, ci.grp) : '' });
+      out.push({ id: id, name: nm, zone: zone, ban: ban, groups: ci.grp >= 0 ? cell(rr, ci.grp) : '', bap: cell(rr, ci.bap), birth: ci.bd >= 0 ? birthOf(raw && raw[j] && typeof raw[j][ci.bd] === 'number' ? raw[j][ci.bd] : rr[ci.bd]) : '' });
     }
     var many = Object.keys(regions).length > 1;
     out.forEach(function (o) { if (o.zone && typeof o.zone === 'object') o.zone = (many ? o.zone.r + '지역 ' : '') + o.zone.z + '구역'; });
     var hdr = hi >= 0 ? rows[hi] : ['1열', '2열', '3열'];
     var zl = ci.zone >= 0 ? hdr[ci.zone] : ci.gj >= 0 ? '구역(교적번호 앞자리에서)' : '(구역 없음)';
     var bl = ci.ban >= 0 ? hdr[ci.ban] : ci.gj >= 0 ? '반(교적번호 가운데)' : '';
-    var has = { zone: ci.zone >= 0 || ci.gj >= 0, ban: ci.ban >= 0 || ci.gj >= 0, groups: ci.grp >= 0 };
-    return { rows: out, has: has, cols: [hdr[ci.id], hdr[ci.name]].concat(has.zone ? [zl] : []).concat(bl ? [bl] : []).concat(has.groups ? [hdr[ci.grp]] : []).join(' · ') };
+    var has = { zone: ci.zone >= 0 || ci.gj >= 0, ban: ci.ban >= 0 || ci.gj >= 0, groups: ci.grp >= 0, bap: ci.bap >= 0, birth: ci.bd >= 0 };
+    return { rows: out, has: has, cols: [hdr[ci.id], hdr[ci.name]].concat(has.zone ? [zl] : []).concat(bl ? [bl] : []).concat(has.groups ? [hdr[ci.grp]] : []).concat(has.bap ? [hdr[ci.bap]] : []).concat(has.birth ? [hdr[ci.bd] + '(찾기 열쇠로만)'] : []).join(' · ') };
   }
   // ---------- 인쇄 ----------
   function qrSvg(text) {

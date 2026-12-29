@@ -22,8 +22,7 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/rtry/$(request.auth.uid)).data.h == secrets().get('rh', '-')
         && get(/databases/$(database)/documents/rtry/$(request.auth.uid)).data.at > request.time - duration.value(30, 'm');
     }
-    // 참여자 QR 출석을 켰을 때만 참여자 화면이 순위·출석 묶음을 읽을 수 있음(꺼 두면 행사 코드가 있어야 읽음)
-    function qrOpen() { return cfg().get('qrOn', false) == true; }
+    // 12/28: 참여자 QR을 켜도 순위·출석 묶음은 봉사자만 읽음(개인번호가 밖에서 읽히지 않게)
     function inPeriodC(c) { return request.time >= c.startAt && request.time < c.endAt; }
 
     // 비밀: 행사 코드·관리자 비밀번호. 아무도 읽을 수 없음. 처음 한 번만 만들 수 있음.
@@ -90,11 +89,17 @@ service cloud.firestore {
     // 공개 설정(행사 이름·기간·프로그램·점수·구역). 누구나 읽기, 관리자만 쓰기.
     match /pub/config {
       allow read: if true;
-      allow write: if isAdmin();
+      // 행사 잠그기(lock): 잠그기(더하기)는 관리자, 풀기·빼기는 관리자+보안 번호
+      allow write: if isAdmin() && (lockKeep() || secOk());
+    }
+    function lockKeep() {
+      let o = resource == null ? {} : resource.data.get('lock', {});
+      let n = request.resource.data.get('lock', {});
+      return n.keys().hasAll(o.keys()) && n.values().hasOnly([true]);
     }
     // 순위 요약(이름 없이 번호·점수만). 현황판이 1분마다 새로 씀. 봉사자만 읽기(QR 켜면 참여자도).
     match /pub/rank {
-      allow read: if isStaff() || qrOpen();
+      allow read: if isStaff();
       allow write: if isStaff();
     }
     // 명단(이름·구역). 봉사자만 읽기.
@@ -157,6 +162,44 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // 본인 확인(QR 출석 처음 한 번): 이름표 번호+이름이 명단과 맞을 때만 써짐. 아무도 읽을 수 없음.
+    match /sv/{uid} {
+      allow read: if false;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['p', 'lh', 'at'])
+        && request.resource.data.at == request.time
+        && request.resource.data.p is string
+        && get(/databases/$(database)/documents/priv/roster).data.people[request.resource.data.p].h == request.resource.data.lh
+        && !('x' in get(/databases/$(database)/documents/priv/roster).data.people[request.resource.data.p]);
+      allow delete: if false;
+    }
+
+    // 신자 연락처(교적 연락처 고치기용, 12/28): QR 처음 본인 확인 때 동의(ok)한 분만. 개인번호+이름이 명단과 맞아야 써짐.
+    // 읽기·지우기는 관리자 + 보안 번호(30분)만. 신자·봉사자 기기는 못 읽음.
+    // 이름·생년월일로 본인 찾기(12/29): 열쇠 = SHA256('fd|이름|생년월일8자리') → {p:[개인번호], s:[세례명]}.
+    // 생년월일은 저장하지 않음. 열쇠를 아는 분만 하나씩 읽음(목록 보기 금지). 쓰기는 관리자+보안 번호(명단 올릴 때)
+    match /fd/{k} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow write: if isAdmin() && secOk();
+    }
+    // 세례명(이름표로 확인한 분에게 보여 주기): 열쇠 = 명단 해시(개인번호|이름)를 아는 분만 하나씩 읽음
+    match /pn/{h} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow write: if isAdmin() && secOk();
+    }
+    match /ph/{pid} {
+      allow read, delete: if isAdmin() && secOk();
+      allow create, update: if signedIn()
+        && request.resource.data.keys().hasOnly(['t', 'at', 'lh', 'ok'])
+        && request.resource.data.ok == true
+        && request.resource.data.at == request.time
+        && request.resource.data.t is string && request.resource.data.t.matches('01[0-9]{8,9}')
+        && get(/databases/$(database)/documents/priv/roster).data.people[pid].h == request.resource.data.lh
+        && !('x' in get(/databases/$(database)/documents/priv/roster).data.people[pid]);
+    }
+
     // 경품 추첨 결과
     match /draws/{id} {
       allow read: if isStaff();
@@ -174,13 +217,14 @@ service cloud.firestore {
     // 출석 기록: 64개 묶음 문서. 칸 이름 '개인번호__프로그램ID', 값 {p,g,t,b}.
     // 한 번 들어간 칸은 다시 쓸 수 없음(중복 출석 방지). 지우기는 봉사자 취소만.
     match /sc/{s} {
-      allow read: if isStaff() || qrOpen();
+      allow read: if isStaff();
       allow create, delete: if isAdmin();
       allow update: if adminFix() || addOkC(cfg(), isStaff(), true) || removeOkC(isStaff());
     }
     // 관리자 자료 고치기·지우기·복원: fx 칸에 지금 시각을 같이 써야 함(출석 찍기와 구분 → 관리자 폰도 중복 출석은 막힘)
     function adminFix() {
-      return request.resource.data.get('fx', null) == request.time && isAdmin();
+      return request.resource.data.get('fx', null) == request.time && isAdmin()
+        && (cfg().get('lock', {}).size() == 0 || secOk());   // 잠근 행사가 있으면 출석 고치기는 보안 번호까지
     }
     function addOkC(c, staffOk, selfAllowed) {
       let d = request.resource.data;
@@ -194,6 +238,7 @@ service cloud.firestore {
         && keyOk(c, k, v)
         && inPeriodC(c)
         && c.active.get(v.g, false) == true
+        && c.get('lock', {}).get(v.g, false) != true
         && ((staffOk && v.b in ['봉사자 바코드', '이름 찾기', '번호 입력'])
             || (selfAllowed && selfOk(d, v)));
     }
@@ -207,18 +252,23 @@ service cloud.firestore {
         ? (v.d == kstDay() && k == v.p + '__' + v.g + '__' + string(v.d))
         : (!('d' in v) && k == v.p + '__' + v.g);
     }
+    // 본인 QR: 이름표 번호+이름이 명단과 맞고(숨긴 분 제외), 날짜 있는 행사는 그 날(한국 날짜)에만
     function selfOk(d, v) {
+      let c = cfg();
+      let pp = get(/databases/$(database)/documents/priv/roster).data.people[v.p];
       return v.b == '본인QR'
-        && cfg().get('qrOn', false) == true
+        && c.get('qrOn', false) == true
+        && ('day' in c) && c.day.get(v.g, 0) in [0, kstDay()]
         && get(/databases/$(database)/documents/qr/$(d.lt)).data.prog == v.g
-        && get(/databases/$(database)/documents/priv/roster).data.people[v.p].h == d.lh;
+        && pp.h == d.lh && !('x' in pp);
     }
     function removeOkC(staffOk) {
       let d = request.resource.data;
       let k = d.last;
       return staffOk && k is string
         && d.diff(resource.data).affectedKeys().hasOnly([k, 'last'])
-        && (k in resource.data) && !(k in d);
+        && (k in resource.data) && !(k in d)
+        && cfg().get('lock', {}).get(k.split('__')[1], false) != true;
     }
   }
 }
