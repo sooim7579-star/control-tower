@@ -565,6 +565,8 @@ function makeFBAPI(Y) {
         var e = { n: nm, z: s(req.zone), h: h }; if (s(req.ban)) e.b = s(req.ban);
         var gl = req.groups === undefined && oldId ? groupsOf(people[oldId]) : cleanGroups(req.groups); if (gl.length) e.g = gl;
         if (oldId && people[oldId] && people[oldId].y) e.y = people[oldId].y;   // 태어난 해는 그대로
+        if (oldId && people[oldId] && people[oldId].s) e.s = people[oldId].s;   // 12/30: 세례명도 그대로(고치기 하면 세례명이 지워지던 문제)
+        if (oldId && people[oldId] && people[oldId].m) e.m = people[oldId].m;
         var ch = { roster: {} }; ch.roster[nid] = e;
         var label;
         if (!oldId) label = nm + ' 명단에 추가';
