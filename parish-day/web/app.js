@@ -365,10 +365,22 @@
   function resetLink(q) {
     return DEMO ? '' : '<div class="resetbar"><span>' + esc(q) + '</span><a class="btn ghost" href="#/reset" data-main>보안 번호로 새로 정하기</a><small>명단·행사·출석 기록은 지워지지 않아요</small></div>';
   }
+  // 화면이 '불러오는 중'에서 오래 멈추면: 12초 뒤 안내, 25초 뒤 한 번 새로 고침(2분 안에 두 번은 안 함)
+  function slowGuard(done, elId) {
+    setTimeout(function () { var el = document.getElementById(elId); if (!done() && el) el.textContent = '조금 오래 걸리네요. 잠시 뒤 자동으로 다시 불러올게요.'; }, 12000);
+    setTimeout(function () {
+      var el = document.getElementById(elId); if (done() || !el) return;
+      var last = +(sessionStorage.getItem('pd_slowReload') || 0);
+      if (Date.now() - last > 120000) { sessionStorage.setItem('pd_slowReload', String(Date.now())); location.reload(); }
+      else el.innerHTML = '불러오지 못했어요. 인터넷을 확인하고 <a href="#" id="slowRe">다시 불러오기</a>를 눌러 주세요.', document.getElementById('slowRe').onclick = function (e) { e.preventDefault(); location.reload(); };
+    }, 25000);
+  }
   function withBoot(render, hash) {
     if (!LS.get('code', '')) return needCodeScreen(hash);
-    $app.innerHTML = '<div class="wrap"><div class="body"><p class="muted" style="text-align:center;margin-top:40px">불러오는 중…</p></div></div>';
-    ensureBoot().then(render).catch(function (e) { needCodeScreen(hash, e.message); });
+    $app.innerHTML = '<div class="wrap"><div class="body"><p class="muted" style="text-align:center;margin-top:40px">불러오는 중…</p><p class="muted" id="slowBoot" style="text-align:center"></p></div></div>';
+    var ok = false;
+    ensureBoot().then(function (b) { ok = true; return render(b); }).catch(function (e) { ok = true; needCodeScreen(hash, e.message); });
+    slowGuard(function () { return ok || !document.getElementById('slowBoot'); }, 'slowBoot');
   }
 
   // ---------- 첫 화면 ----------
@@ -1801,8 +1813,10 @@
         api('restore', codeReq({ tids: order })).then(function (r) { toast('', r.restored + '개를 복원했어요', '', 3000); sel = {}; state.boot = null; load(); }).catch(function (e) { rs.disabled = false; toast('bad', '복원 안 됨', e.message, 4000); load(); });
       };
     }
-    $app.innerHTML = '<div class="wrap"><div class="body"><p class="muted" style="padding:30px;text-align:center">불러오는 중…</p></div></div>';
-    load(function () { if (params && params.id) personModal(params.id); });
+    $app.innerHTML = '<div class="wrap"><div class="body"><p class="muted" style="padding:30px;text-align:center">불러오는 중…</p><p class="muted" id="slowLoad" style="text-align:center"></p></div></div>';
+    var loaded = false;
+    load(function () { loaded = true; if (params && params.id) personModal(params.id); });
+    slowGuard(function () { return loaded || !document.getElementById('slowLoad'); }, 'slowLoad');   // 12/30: 가끔 '불러오는 중'에서 멈추면 스스로 다시 불러오기
   }
 
   function parseHash(h) {
