@@ -1011,7 +1011,7 @@
   }
   function lockDefault(list) {
     var i = -1; list.forEach(function (p, j) { if (/대림\s*특강/.test(p.name)) i = j; });
-    var d = {}; if (i >= 0) list.slice(i + 1).forEach(function (p) { d[p.id] = true; });
+    var d = {}; if (i >= 0) list.slice(i + 1).forEach(function (p) { if (!/시연|테스트/.test(p.name)) d[p.id] = true; });   // 12/30: 보안 번호 정한 날 '시연' 행사가 같이 잠겨 QR이 '마감'으로 막히지 않게
     return d;
   }
   function lockCard(b, st) {
