@@ -256,19 +256,22 @@ function makeFBAPI(Y) {
   }
   function resetStaff() { window.__PDstaff = null; }
   function live() {
-    // 현황판용 실시간 연결: 출석 묶음 16개 + 추첨. 바뀐 문서만 다시 받아요.
+    // 현황판용 실시간 연결: 출석 묶음 + 추첨. 바뀐 문서만 다시 받아요.
+    // 12/30: 묶음 64개를 하나씩 듣던 것을 '묶음 모음' 한 번 듣기로(보안 규칙 확인 읽기가 64번→1번).
+    //        화면을 2분 넘게 안 보면(다른 앱·화면 꺼짐) 잠시 끊고, 다시 보면 이어요(무료 읽기 한도 아끼기).
     if (cache.live) return cache.livePromise;
-    cache.live = true;
-    var need = SHARDS + 1, got = 0;
+    if (cache.paused && typeof document !== 'undefined' && document.hidden) return Promise.resolve();
+    cache.live = true; cache.paused = false;
+    var need = 2, got = 0;
     cache.livePromise = new Promise(function (res, rej) {
       function one() { got++; if (got === need) res(); }
-      for (var i = 0; i < SHARDS; i++) (function (id) {
-        var first = true;
-        cache.subs.push(F.onSnapshot(D('sc/' + id), function (snap) {
-          cache.shards[id] = snap.exists() ? snap.data({ serverTimestamps: 'estimate' }) : {};
-          if (first) { first = false; one(); }
-        }, function (e) { rej(e); }));
-      })('s' + i);
+      var firstS = true;
+      cache.subs.push(F.onSnapshot(C('sc'), function (qs) {
+        qs.docChanges().forEach(function (ch) {
+          cache.shards[ch.doc.id] = ch.type === 'removed' ? {} : ch.doc.data({ serverTimestamps: 'estimate' });
+        });
+        if (firstS) { firstS = false; one(); }
+      }, function (e) { if (firstS) rej(e); }));
       var firstD = true;
       cache.subs.push(F.onSnapshot(C('draws'), function (qs) {
         cache.draws = qs.docs.map(function (d) {
@@ -276,10 +279,23 @@ function makeFBAPI(Y) {
           return { ts: x.at && x.at.toDate ? kstStamp(x.at.toDate()) : '', label: x.label, id: x.id, name: x.name, zone: x.zone, _doc: d.id };
         }).sort(function (a, b) { return a.ts < b.ts ? -1 : 1; });
         if (firstD) { firstD = false; one(); }
-      }, function (e) { rej(e); }));
-      F.onSnapshot(D('pub/config'), function (snap) { if (snap.exists()) cache.cfg = snap.data(); });
+      }, function (e) { if (firstD) rej(e); }));
+      cache.subs.push(F.onSnapshot(D('pub/config'), function (snap) { if (snap.exists()) cache.cfg = snap.data(); }, function () {}));
     });
+    cache.livePromise.catch(function () { stopLive(); });
     return cache.livePromise;
+  }
+  function stopLive() {
+    cache.subs.forEach(function (u) { try { u(); } catch (e) {} });
+    cache.subs = []; cache.live = false;
+  }
+  if (typeof document !== 'undefined') {
+    var hideT = null;
+    document.addEventListener('visibilitychange', function () {
+      clearTimeout(hideT);
+      if (document.hidden) hideT = setTimeout(function () { if (cache.live && document.hidden) { stopLive(); cache.paused = true; } }, 120000);
+      else if (cache.paused) { cache.paused = false; live(); }
+    });
   }
   function stats() {
     var c = cache.cfg, today = kstDate(new Date());
@@ -655,6 +671,8 @@ function makeFBAPI(Y) {
         if (!nameKey(fn)) return Promise.reject(err('이름을 넣어 주세요.'));
         if (!fb) return Promise.reject(err('생년월일 8자리를 넣어 주세요. (예: 19850314)'));
         return fdKey(fn, fb).then(function (k) { return F.getDoc(MAIN('fd/' + k)); }).then(function (d) {
+          // 12/30: 서버에 못 닿아(사용 한도 초과·인터넷) 기기에 남은 자료로 답한 '없음'은 '못 찾았어요'가 아님
+          if (!d.exists() && d.metadata && d.metadata.fromCache) { var ne = err('서버에 연결하지 못했어요. 잠시 뒤 다시 해 보시고, 계속 안 되면 봉사자에게 이름표를 보여 주세요.'); ne.code = 'unavailable'; throw ne; }
           var v = d.exists() ? d.data() : {};
           return { ids: v.p || [], bap: v.s || [] };
         });

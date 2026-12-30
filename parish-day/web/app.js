@@ -75,6 +75,7 @@
       return (TRACK ? FBAPI_Y : FBAPI).call(action, req).catch(function (e) {
         if (e && e.userFacing) throw e;
         if (e && (e.code === 'unavailable' || e.code === 'deadline-exceeded')) throw new Error('인터넷 연결을 확인해 주세요.');
+        if (e && (e.code === 'resource-exhausted' || /quota/i.test(e.message || ''))) throw new Error('오늘 앱 사용량이 하루 한도를 넘었어요. 봉사자에게 이름표를 보여 주시거나 잠시 뒤 다시 해 주세요.');   // 12/30
         if (e && e.code === 'permission-denied') throw new Error('권한이 없어요. 행사 코드를 다시 넣어 주세요.');
         throw new Error('오류: ' + (e && e.message || e));
       });
