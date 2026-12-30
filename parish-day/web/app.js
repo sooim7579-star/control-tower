@@ -769,7 +769,7 @@
         var key = 'qa_' + tok + '_' + id, nameH = '<div class="qa-who">' + esc(nm) + (bap ? ' <span class="qa-bp">' + esc(bap) + '</span>' : '') + ' <small>님</small></div>';
         if (!r.already) { LS.set(key, Date.now()); beep(true); }
         var at = LS.get(key, 0);
-        if (r.already) page(info, '<div class="qa-st"><div class="qa-ic y">✓</div><h2>이미 출석했어요</h2>' + nameH + '<div class="qa-pg">' + (at ? hm(at) + '에 출석했어요' : '이 행사에 출석돼 있어요') + '</div></div><div class="qa-tip">한 번만 인정돼요.<br>따로 하실 일은 없어요.</div>');
+        if (r.already) page(info, '<div class="qa-st"><div class="qa-ic y">✓</div><h2>이미 출석했어요</h2>' + nameH + '<div class="qa-pg">' + (at ? hm(at) + '에 출석했어요' : '이 행사에 출석돼 있어요') + '</div></div><div class="qa-tip">한 번만 인정돼요.<br>따로 하실 일은 없어요.<br><a href="#" id="other">내가 아니에요</a></div>');   // 12/30: 가족이 한 폰을 같이 쓸 때 막히지 않게
         else page(info, '<div class="qa-st"><div class="qa-ic g">✓</div><h2>출석 완료</h2>' + nameH + '<div class="qa-pg">' + hm(at) + '</div></div>' +
           (r.queued ? '<div class="qa-msg">신호가 약해서 폰에 접수해 두었어요. 인터넷이 잡히면 저절로 저장돼요.</div>' : '') +
           '<div class="qa-tip">다음 행사에서도<br>QR만 찍으면 돼요.<br><a href="#" id="other">내가 아니에요</a></div>');
