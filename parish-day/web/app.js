@@ -1854,5 +1854,55 @@
     }
   }
   window.addEventListener('hashchange', function () { route(); });
+
+  // ---------- 새 버전 저절로 받기(12/31) ----------
+  // 열어 둔 화면이 옛 버전으로 계속 도는 일을 막아요. 5분마다 ver.txt(작은 글자 파일, 데이터 서버 읽기 아님)를 보고
+  // 버전이 바뀌었으면, 현황판·집계·TV·첫 화면은 1분 넘게 손대지 않았을 때 저절로 새로 고침.
+  // 출석 찍기·신자 화면·관리자·자료 고치기는 입력이 날아가지 않게 저절로 바꾸지 않고 위에 '새로 고침' 띠만 띄워요.
+  var APP_V = '20261231a', lastTouch = Date.now(), newV = '';
+  ['pointerdown', 'keydown', 'touchstart', 'input'].forEach(function (t) { document.addEventListener(t, function () { lastTouch = Date.now(); }, { passive: true, capture: true }); });
+  function verBar() {
+    if (document.getElementById('verbar')) return;
+    var b = document.createElement('div'); b.id = 'verbar'; b.className = 'verbar';
+    b.innerHTML = '새 버전이 나왔어요. <button type="button">새로 고침</button>';
+    b.querySelector('button').onclick = function () { location.reload(); };
+    document.body.appendChild(b);
+  }
+  function safeAuto() {
+    var p = parseHash().path.replace(/^\/y(?=\/|$)/, '') || '/';
+    if (['/board', '/people', '/tv', '/'].indexOf(p) < 0) return false;
+    var a = document.activeElement;
+    if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return false;
+    if (document.querySelector('.mdl')) return false;
+    return Date.now() - lastTouch > 60000;
+  }
+  function tryUpdate() {
+    if (!newV) return;
+    if (safeAuto()) { location.reload(); return; }
+    verBar();
+  }
+  function checkVer() {
+    if (!window.fetch || location.protocol === 'file:') return;
+    fetch('ver.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
+      t = (t || '').trim();
+      if (/^\d{8}[a-z]$/.test(t) && t !== APP_V) { newV = t; tryUpdate(); }
+    }).catch(function () {});
+  }
+  setInterval(function () { if (newV) tryUpdate(); else checkVer(); }, 5 * 60000);
+  setInterval(function () { if (newV) tryUpdate(); }, 60000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) checkVer(); });
+  window.addEventListener('online', checkVer);
+  setTimeout(checkVer, 20000);
+
+  // 오래 손대지 않아 실시간 연결을 멈췄을 때: 화면에 알리고, 누르면 다시 이어요.
+  function stopBar(id, msg, btn) {
+    if (document.getElementById(id)) return;
+    var b = document.createElement('div'); b.id = id; b.className = 'verbar warn';
+    b.innerHTML = msg + ' <button type="button">' + btn + '</button>';
+    b.querySelector('button').onclick = function () { b.remove(); [typeof FBAPI !== 'undefined' && FBAPI, typeof FBAPI_Y !== 'undefined' && FBAPI_Y].forEach(function (x) { if (x) x.wake(true); }); route(); };
+    document.body.appendChild(b);
+  }
+  document.addEventListener('pd-idle', function () { stopBar('idlebar', '⏸ 한참 동안 손대지 않아서 숫자 새로 받기를 멈췄어요. 지금 숫자는 최신이 아니에요.', '다시 보기'); });
+  document.addEventListener('pd-liveerr', function () { stopBar('errbar', '⚠ 서버 사용량이 한도에 닿아 숫자 새로 받기가 멈췄어요. 지금 숫자는 최신이 아닐 수 있어요.', '다시 시도'); });
   route();
 })();

@@ -259,19 +259,25 @@ function makeFBAPI(Y) {
     // 현황판용 실시간 연결: 출석 묶음 + 추첨. 바뀐 문서만 다시 받아요.
     // 12/30: 묶음 64개를 하나씩 듣던 것을 '묶음 모음' 한 번 듣기로(보안 규칙 확인 읽기가 64번→1번).
     //        화면을 2분 넘게 안 보면(다른 앱·화면 꺼짐) 잠시 끊고, 다시 보면 이어요(무료 읽기 한도 아끼기).
+    // 12/31: 한도 초과 오류면 30분 쉬기, 오래 손대지 않은 화면은 멈추기(idle). 둘 다 화면 위 띠로 알려요.
     if (cache.live) return cache.livePromise;
     if (cache.paused && typeof document !== 'undefined' && document.hidden) return Promise.resolve();
+    if (cache.idle) return Promise.resolve();
+    if (Date.now() < (cache.errUntil || 0)) return cache.everLive ? Promise.resolve() : Promise.reject(cache.lastErr || err('잠시 뒤 다시 해 주세요.'));
     cache.live = true; cache.paused = false;
     var need = 2, got = 0;
     cache.livePromise = new Promise(function (res, rej) {
       function one() { got++; if (got === need) res(); }
-      var firstS = true;
-      cache.subs.push(F.onSnapshot(C('sc'), function (qs) {
+      var firstS = true, cacheT = null;
+      // 처음 받은 것이 기기 안 저장본(옛 숫자)이면 서버 것을 4초까지 기다렸다가 넘겨요.
+      function doneS() { if (firstS) { firstS = false; clearTimeout(cacheT); one(); } }
+      cache.subs.push(F.onSnapshot(C('sc'), { includeMetadataChanges: true }, function (qs) {
         qs.docChanges().forEach(function (ch) {
           cache.shards[ch.doc.id] = ch.type === 'removed' ? {} : ch.doc.data({ serverTimestamps: 'estimate' });
         });
-        if (firstS) { firstS = false; one(); }
-      }, function (e) { if (firstS) rej(e); }));
+        if (firstS) { if (!qs.metadata.fromCache) doneS(); else if (!cacheT) cacheT = setTimeout(doneS, 4000); }
+        cache.everLive = true;
+      }, function (e) { clearTimeout(cacheT); liveErr(e); if (firstS) { firstS = false; rej(e); } }));
       var firstD = true;
       cache.subs.push(F.onSnapshot(C('draws'), function (qs) {
         cache.draws = qs.docs.map(function (d) {
@@ -279,7 +285,7 @@ function makeFBAPI(Y) {
           return { ts: x.at && x.at.toDate ? kstStamp(x.at.toDate()) : '', label: x.label, id: x.id, name: x.name, zone: x.zone, _doc: d.id };
         }).sort(function (a, b) { return a.ts < b.ts ? -1 : 1; });
         if (firstD) { firstD = false; one(); }
-      }, function (e) { if (firstD) rej(e); }));
+      }, function (e) { liveErr(e); if (firstD) rej(e); }));
       cache.subs.push(F.onSnapshot(D('pub/config'), function (snap) { if (snap.exists()) cache.cfg = snap.data(); }, function () {}));
     });
     cache.livePromise.catch(function () { stopLive(); });
@@ -289,6 +295,18 @@ function makeFBAPI(Y) {
     cache.subs.forEach(function (u) { try { u(); } catch (e) {} });
     cache.subs = []; cache.live = false;
   }
+  function liveErr(e) {
+    // 듣기가 오류로 끊기면 바로 다시 붙지 않고 쉬어요(다시 붙을 때마다 읽기가 쌓이니까).
+    // 한도 초과면 30분 쉬고 화면에 알려요. 그 밖의 오류는 다음 새로 받기 때(15초 뒤) 다시 붙어요.
+    var quota = e && (e.code === 'resource-exhausted' || /quota/i.test(e.message || ''));
+    try { console.warn('PD live error', e && e.code); } catch (x) {}
+    cache.lastErr = e; if (quota) cache.errUntil = Date.now() + 30 * 60000;
+    stopLive();
+    if (quota) try { document.dispatchEvent(new CustomEvent('pd-liveerr')); } catch (x) {}
+  }
+  // 오래 손대지 않으면 실시간 연결을 멈춰요. 보통 3시간, TV 큰 화면은 8시간(시험 때는 window.PD_IDLE_MS).
+  var lastAct = Date.now();
+  function wake(retry) { lastAct = Date.now(); if (cache.idle) { cache.idle = false; } if (retry) cache.errUntil = 0; }
   if (typeof document !== 'undefined') {
     var hideT = null;
     document.addEventListener('visibilitychange', function () {
@@ -296,6 +314,14 @@ function makeFBAPI(Y) {
       if (document.hidden) hideT = setTimeout(function () { if (cache.live && document.hidden) { stopLive(); cache.paused = true; } }, 120000);
       else if (cache.paused) { cache.paused = false; live(); }
     });
+    ['pointerdown', 'keydown', 'touchstart', 'wheel'].forEach(function (t) { document.addEventListener(t, wake, { passive: true, capture: true }); });
+    setInterval(function () {
+      var lim = window.PD_IDLE_MS || (/\/tv/.test(location.hash) ? 8 : 3) * 3600e3;
+      if (cache.live && Date.now() - lastAct > lim) {
+        stopLive(); cache.idle = true;
+        try { document.dispatchEvent(new CustomEvent('pd-idle')); } catch (e) {}
+      }
+    }, 60000);
   }
   function stats() {
     var c = cache.cfg, today = kstDate(new Date());
@@ -1057,7 +1083,7 @@ function makeFBAPI(Y) {
     });
   }
 
-  return { call: call, setup: setup, shardOf: shardOf, personHash: personHash, _cache: cache };
+  return { call: call, setup: setup, shardOf: shardOf, personHash: personHash, wake: wake, stopLive: stopLive, _cache: cache };
 }
 var FBAPI = makeFBAPI('');
 var FBAPI_Y = makeFBAPI('y');
