@@ -1268,7 +1268,7 @@
           var uq = {}; parsed.rows.forEach(function (r) { uq[r.id] = 1; });
           pv.innerHTML = '<div class="note">' + Object.keys(uq).length + '명을 찾았어요 (칸: ' + esc(parsed.cols) + ').' + ' 미리보기:</div>' +
             parsed.rows.slice(0, 5).map(function (r) { return '<div class="it"><b>' + esc(r.name) + (r.bap ? ' ' + esc(r.bap) : '') + '</b><span class="muted">' + esc(r.zone) + (r.ban ? ' ' + esc(r.ban) : '') + (r.groups ? ' · 단체 ' + esc(r.groups) : '') + ' · ' + esc(r.id) + '</span></div>'; }).join('') +
-            (parsed.has.groups ? '<div class="note">단체 칸이 있어요. 한 분이 여러 단체면 쉼표로 나누거나 줄을 나눠 적어도 돼요.' + (parsed.has.zone ? '' : ' 구역 칸이 없으니 지금 구역은 그대로 둬요.') + '</div>' : '') +
+            (parsed.has.groups ? '<div class="note">단체 칸이 있어요. 지금 들어 있는 단체는 그대로 두고 이 파일의 단체를 <b>더하기만</b> 해요(단체에서 빼기는 자료 고치기에서). 한 분이 여러 단체면 쉼표로 나누거나 줄을 나눠 적어도 돼요.' + (parsed.has.zone ? '' : ' 구역 칸이 없으니 지금 구역은 그대로 둬요.') + '</div>' : '') +
             (parsed.has.birth ? '<div class="note">생년월일 칸이 있어요. 생년월일은 앱에 저장하지 않고, 신자가 <b>이름·생년월일로 본인을 찾는 열쇠</b>만 만들어요. 올리는 데 1~2분 걸릴 수 있어요.</div>' : '') +
             '<button class="btn" id="up">이 명단 올리기 (더하고 고치기만)</button>';
           document.getElementById('up').onclick = function () {
@@ -1859,7 +1859,7 @@
   // 열어 둔 화면이 옛 버전으로 계속 도는 일을 막아요. 5분마다 ver.txt(작은 글자 파일, 데이터 서버 읽기 아님)를 보고
   // 버전이 바뀌었으면, 현황판·집계·TV·첫 화면은 1분 넘게 손대지 않았을 때 저절로 새로 고침.
   // 출석 찍기·신자 화면·관리자·자료 고치기는 입력이 날아가지 않게 저절로 바꾸지 않고 위에 '새로 고침' 띠만 띄워요.
-  var APP_V = '20270101a', lastTouch = Date.now(), newV = '';
+  var APP_V = '20270101b', lastTouch = Date.now(), newV = '';
   ['pointerdown', 'keydown', 'touchstart', 'input'].forEach(function (t) { document.addEventListener(t, function () { lastTouch = Date.now(); }, { passive: true, capture: true }); });
   function verBar() {
     if (document.getElementById('verbar')) return;

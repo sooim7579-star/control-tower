@@ -1006,7 +1006,8 @@ function makeFBAPI(Y) {
                 // 파일에 없는 칸(구역·반·단체)은 지금 값을 그대로 둬요(단체 명단만 올려도 구역이 지워지지 않게)
                 var e = { n: r[1], z: has.zone === false && o ? (o.z || '') : r[2], h: hs[i] };
                 var bn = has.ban === false && o ? (o.b || '') : r[3]; if (bn) e.b = bn;
-                var gl = has.groups ? r[4] : groupsOf(o); if (gl.length) e.g = gl;
+                // 1/1: 단체는 더하기만(지금 단체는 그대로 두고 파일의 단체를 보탬). 단체에서 빼기는 자료 고치기에서만
+                var gl = groupsOf(o).slice(); if (has.groups) r[4].forEach(function (g) { if (gl.indexOf(g) < 0) gl.push(g); }); if (gl.length) e.g = gl;
                 var sb = has.bap ? r[5] : (o && o.s) || ''; if (sb) e.s = sb;   // 세례명(봉사자만 보는 명단에만)
                 if (o && o.x) e.x = o.x;   // 12/29: 숨긴 분은 명단을 다시 올려도 숨긴 그대로(다시 보이기는 자료 고치기에서)
                 if (o && o.y) e.y = o.y;   // 예전에 저장된 값은 지우지 않고 그대로 둠(새로 저장하지는 않음)
