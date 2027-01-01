@@ -635,7 +635,7 @@
     function page(info, body) {
       var pr = info && info.program, nm = pr ? esc(pr.name).replace(/\s*\(/, '<br>(') : '';
       $app.innerHTML = '<div class="qa">' +
-        '<div class="qa-ev"><img class="qa-emb" src="icons/v4-192.png" alt=""><div class="qa-kk">' + esc((info && info.settings && info.settings.eventName) || '본당설립 50주년 기념행사') + '</div>' +
+        '<div class="qa-ev"><img class="qa-emb" src="icons/v5-192.png" alt=""><div class="qa-kk">' + esc((info && info.settings && info.settings.eventName) || '본당설립 50주년 기념행사') + '</div>' +
         (pr && pr.date ? '<div class="qa-dt">' + korDate(pr.date) + '</div>' : '') +
         (pr ? '<h1 class="' + (pr.name.length > 9 ? 'l' : '') + '">' + nm + '</h1><div class="qa-rule"></div>' : '') + '</div>' +
         '<div class="qa-bd">' + body + '</div></div>';
@@ -847,7 +847,7 @@
           '<div class="k"><p>오늘 출석</p><b>' + fmt(t.todayChecks) + '</b><i>회</i></div></div>' +
           '<div class="grid">' +
           '<div class="card"><h2>개인 순위 <a class="hlink" href="#/people">개인별 집계 보기 ›</a></h2>' + (people.length ? people.map(function (p) {
-            return '<div class="rk"><div class="' + medal(p.rank) + '">' + p.rank + '</div><div class="nm">' + esc(p.name) + '<small>' + esc(p.zone) + '</small></div><div class="pt">' + fmt(p.points) + '점</div></div>';
+            return '<div class="rk"><div class="' + medal(p.rank) + '">' + p.rank + '</div><div class="nm">' + esc(p.name) + '<small>' + esc(p.zone) + '</small></div><div class="pt">' + fmt(p.points) + '점<small class="rk-cn">참여 행사 ' + (p.count || 0) + '개</small></div></div>';
           }).join('') : '<p class="muted">아직 기록이 없어요.</p>') +
           (s.people.length > 10 ? '<button class="btn sm ghost" id="more" style="margin-top:10px">' + (showAll ? '10위까지만' : '전체 ' + s.people.length + '명 보기') + '</button>' : '') + '</div>' +
           '<div class="zcol"><div class="card"><h2>구역 순위 <small>참여율 · 구역 점수 합계</small></h2>' + (s.zones.length ? s.zones.map(function (z) {
@@ -976,16 +976,16 @@
         function exOf(r) { return up.filter(function (x) { return r.d[x.id]; }).map(function (x) { return esc(shortName(x.name)); }).join(' · '); }
         var html = !list.length ? '<p class="muted" style="padding:16px 0">' + (rows.length ? '조건에 맞는 사람이 없어요.' : '아직 출석 기록이 없어요.') + '</p>' :
           '<div class="tw"><table class="at"><tr><th>순위</th><th class="l">이름 · 구역</th>' + dp.map(function (x) { return '<th title="' + esc(x.name) + '">' + md(x.date) + '<br><span>' + esc(shortName(x.name).slice(0, 5)) + '</span></th>'; }).join('') +
-          '<th class="sep">날짜 행사</th>' + (up.length ? '<th>기타 ' + up.length + '개</th>' : '') + '<th class="tot">총점</th></tr>' +
+          '<th class="sep">날짜 행사</th>' + (up.length ? '<th>기타 ' + up.length + '개</th>' : '') + '<th class="cn">참여 행사</th><th class="tot">총점</th></tr>' +
           vis.map(function (r) {
             var fl = N && r.n === N;
             return '<tr' + (fl ? ' class="hi"' : '') + '><td><span class="rkn' + (r.p.rank <= 3 ? ' g' : '') + '">' + r.p.rank + '</span></td><td class="l nm"><a href="#/fix?id=' + encodeURIComponent(r.p.id) + '" title="고치기·지우기 (관리자)"><b>' + esc(r.p.name) + '</b></a><small>' + esc(zg(r.p)) + '</small></td>' +
               dp.map(function (x) { return '<td><span class="d' + (r.d[x.id] ? ' y' : '') + '"></span></td>'; }).join('') +
-              '<td class="sep"><span class="cnt' + (fl ? ' full' : '') + '">' + r.n + '/' + N + '</span></td>' + (up.length ? '<td class="ex">' + exOf(r) + '</td>' : '') + '<td class="tot">' + fmt(r.p.points) + '점</td></tr>';
+              '<td class="sep"><span class="cnt' + (fl ? ' full' : '') + '">' + r.n + '/' + N + '</span></td>' + (up.length ? '<td class="ex">' + exOf(r) + '</td>' : '') + '<td class="cn"><b>' + (r.p.count || 0) + '</b>개</td><td class="tot">' + fmt(r.p.points) + '점</td></tr>';
           }).join('') + '</table></div>' +
           '<div class="pcs">' + vis.map(function (r) {
             var fl = N && r.n === N;
-            return '<div class="pc"><div class="h"><div><span class="rkn' + (r.p.rank <= 3 ? ' g' : '') + '">' + r.p.rank + '</span> <b>' + esc(r.p.name) + '</b><small>' + esc(zg(r.p)) + '</small></div><div class="t">' + fmt(r.p.points) + '<i>점</i></div></div>' +
+            return '<div class="pc"><div class="h"><div><span class="rkn' + (r.p.rank <= 3 ? ' g' : '') + '">' + r.p.rank + '</span> <b>' + esc(r.p.name) + '</b><small>' + esc(zg(r.p)) + '</small></div><div class="t">' + fmt(r.p.points) + '<i>점</i><small class="pc-cn">참여 행사 ' + (r.p.count || 0) + '개</small></div></div>' +
               '<div class="dots" style="grid-template-columns:repeat(' + Math.max(N, 1) + ',1fr)">' + dp.map(function (x) { return '<span class="' + (r.d[x.id] ? 'y' : '') + '" title="' + esc(x.name) + '">' + md(x.date) + '</span>'; }).join('') + '</div>' +
               '<div class="f"><span>날짜 행사 <b>' + r.n + '/' + N + '</b>' + (fl ? ' 🎉' : '') + '</span>' + (up.length ? '<span>기타: ' + (exOf(r) || '-') + '</span>' : '') + '</div></div>';
           }).join('') + '</div>' +
@@ -1859,7 +1859,7 @@
   // 열어 둔 화면이 옛 버전으로 계속 도는 일을 막아요. 5분마다 ver.txt(작은 글자 파일, 데이터 서버 읽기 아님)를 보고
   // 버전이 바뀌었으면, 현황판·집계·TV·첫 화면은 1분 넘게 손대지 않았을 때 저절로 새로 고침.
   // 출석 찍기·신자 화면·관리자·자료 고치기는 입력이 날아가지 않게 저절로 바꾸지 않고 위에 '새로 고침' 띠만 띄워요.
-  var APP_V = '20261231a', lastTouch = Date.now(), newV = '';
+  var APP_V = '20270101a', lastTouch = Date.now(), newV = '';
   ['pointerdown', 'keydown', 'touchstart', 'input'].forEach(function (t) { document.addEventListener(t, function () { lastTouch = Date.now(); }, { passive: true, capture: true }); });
   function verBar() {
     if (document.getElementById('verbar')) return;

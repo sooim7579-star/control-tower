@@ -198,7 +198,7 @@
     // ---------- 2) 개인별 집계 ----------
     var hasG = c.groups.length > 0, ros2 = {}; d.roster.forEach(function (x) { ros2[x.id] = x; });
     var pe = sheet(S.people, [8, 19, 16, 10, 8, 14, 11, 12, 11, 11].concat(hasG ? [22] : []), false, 3);
-    header(pe, 4, ['순위', '개인번호', '이름', '구역', '반', '날짜 행사\n참여 (' + dN + '개)', '날짜 행사\n모두 참여', '참여\n행사 수', '총점', '추첨\n대상'].concat(hasG ? ['단체'] : []));
+    header(pe, 4, ['순위', '개인번호', '이름', '구역', '반', '날짜 행사\n참여 (' + dN + '개)', '날짜 행사\n모두 참여', '참여 행사\n(날짜 없는 것 포함)', '총점', '추첨\n대상'].concat(hasG ? ['단체'] : []));
     pe.getRow(4).height = 44;
     c.people.forEach(function (p, i) {
       var r = H + i;
